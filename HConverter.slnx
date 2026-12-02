@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HConverter.App/HConverter.App.csproj" />
+    <Project Path="src/HConverter.Core/HConverter.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HConverter.Core.Tests/HConverter.Core.Tests.csproj" />
+  </Folder>
+</Solution>
