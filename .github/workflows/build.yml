@@ -10,6 +10,11 @@ on:
 permissions:
   contents: write
 
+# Um build por branch/PR: um push novo cancela o anterior.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -19,6 +24,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: '**/*.csproj'
 
       - name: Baixar FFmpeg (build GPL do BtbN)
         shell: pwsh
