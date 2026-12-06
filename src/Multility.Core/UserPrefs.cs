@@ -11,6 +11,9 @@ public sealed class UserPrefs
 
     public List<string> Recents { get; set; } = [];
 
+    /// <summary>Modo do quadro da janela no Windows 11 (0 = padrão). Trocado com Ctrl+Shift+F.</summary>
+    public int FrameMode { get; set; }
+
     public static string DefaultPath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Multility", "prefs.json");
 

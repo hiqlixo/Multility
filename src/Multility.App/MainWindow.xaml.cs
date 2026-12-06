@@ -13,6 +13,7 @@ namespace Multility.App;
 public partial class MainWindow : Window
 {
     private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private FrameMode _frameMode;
 
     public MainWindow(ShellViewModel viewModel)
     {
@@ -22,17 +23,18 @@ public partial class MainWindow : Window
 
         SourceInitialized += (_, _) =>
         {
-            if (!Backdrop.TryApplyAcrylic(this))
+            _frameMode = (FrameMode)Math.Clamp(ViewModel.Prefs.FrameMode, 0, Backdrop.ModeCount - 1);
+            WorkArea.Attach(this);
+            if (!Backdrop.TryApply(this, _frameMode))
             {
                 Background = (Brush)FindResource("FallbackBackground");
             }
         };
         StateChanged += (_, _) =>
         {
-            // Maximizada, a janela "vaza" a borda de redimensionamento; compensa com margem.
-            Root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
-            Backdrop.HideNativeCaptionButtons(this); // o WPF pode recolocar WS_SYSMENU ao trocar de estado
+            Backdrop.ApplyStyle(this, _frameMode); // o WPF pode recolocar os bits de estilo ao trocar de estado
             MaxIcon.Data = (Geometry)FindResource(WindowState == WindowState.Maximized ? "GeoRestore" : "GeoMaximize");
+            Dispatcher.BeginInvoke(UpdateMaximizedMargin, DispatcherPriority.Loaded);
         };
 
         _noticeTimer.Tick += (_, _) =>
@@ -164,8 +166,30 @@ public partial class MainWindow : Window
 
     private void OnScrimClick(object sender, MouseButtonEventArgs e) => ViewModel.IsPaletteOpen = false;
 
+    /// <summary>Maximizada, a janela pode passar das bordas da tela; compensa com margem medida.</summary>
+    private void UpdateMaximizedMargin() =>
+        Root.Margin = WindowState == WindowState.Maximized ? WorkArea.Overhang(this) : new Thickness(0);
+
+    /// <summary>Ctrl+Shift+F: alterna o modo do quadro (para comparar Acrylic/Mica com e sem barra nativa).</summary>
+    private void CycleFrameMode()
+    {
+        if (!Backdrop.IsSupported) return;
+        _frameMode = (FrameMode)(((int)_frameMode + 1) % Backdrop.ModeCount);
+        ViewModel.Prefs.FrameMode = (int)_frameMode;
+        ViewModel.SavePrefs();
+        Backdrop.TryApply(this, _frameMode);
+        UpdateMaximizedMargin();
+        ViewModel.Notice = $"Quadro {(int)_frameMode + 1} de {Backdrop.ModeCount}: {Backdrop.Describe(_frameMode)}";
+    }
+
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
+        if (e.Key == Key.F && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+        {
+            CycleFrameMode();
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Escape && !ViewModel.IsPaletteOpen && ViewModel.IsToolOpen)
         {
             ViewModel.CloseToolCommand.Execute(null);

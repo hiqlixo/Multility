@@ -101,6 +101,8 @@ public sealed class ShellViewModel : Observable
     }
 
     public UserPrefs Prefs { get; }
+
+    public void SavePrefs() => Prefs.Save(_prefsPath);
     public ConverterViewModel Converter { get; }
 
     public ObservableCollection<NavItemViewModel> Nav { get; } = [];
