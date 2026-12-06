@@ -116,8 +116,8 @@
         </Grid>
 
         <!-- Coluna direita: opções de saída -->
-        <Border Grid.Column="1" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1,1,0,0"
-                CornerRadius="10,0,0,0">
+        <Border Grid.Column="1" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
+                CornerRadius="10" Margin="0,8,10,10">
             <DockPanel Margin="20">
                 <StackPanel DockPanel.Dock="Bottom">
                     <Button Style="{StaticResource AccentButton}" Content="{Binding ConvertLabel}" Command="{Binding ConvertCommand}" />

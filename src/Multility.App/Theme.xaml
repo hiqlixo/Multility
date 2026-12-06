@@ -19,7 +19,7 @@
     <SolidColorBrush x:Key="FallbackBackground" Color="#1B1E25" />
     <!-- Véu escuro sobre o Acrylic: mantém o vidro, mas garante contraste mesmo com o tema claro do Windows -->
     <SolidColorBrush x:Key="WindowTint" Color="#C8121520" />
-    <SolidColorBrush x:Key="SidebarTint" Color="#30000000" />
+    <SolidColorBrush x:Key="ContentSurface" Color="#12FFFFFF" />
     <SolidColorBrush x:Key="OverlayScrim" Color="#80050710" />
     <SolidColorBrush x:Key="PaletteBackground" Color="#F01A1D27" />
 
@@ -132,6 +132,17 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Ícones de traço (Icons.cs): grade 24×24; envolva num Viewbox para escalar -->
+    <Style x:Key="IconPath" TargetType="Path">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Stretch" Value="None" />
+        <Setter Property="StrokeThickness" Value="1.9" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
     </Style>
 
     <!-- Botões da barra de título -->

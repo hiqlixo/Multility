@@ -10,13 +10,13 @@ using Multility.Core.Tools;
 namespace Multility.App.ViewModels;
 
 /// <summary>Item da barra lateral (Início, Favoritos, Recentes ou uma categoria).</summary>
-public sealed class NavItemViewModel(string id, string label, string monogram, Brush tint, Func<string> count) : Observable
+public sealed class NavItemViewModel(string id, string label, Geometry icon, Brush tint, Func<string> count) : Observable
 {
     private bool _isSelected;
 
     public string Id { get; } = id;
     public string Label { get; } = label;
-    public string Monogram { get; } = monogram;
+    public Geometry Icon { get; } = icon;
     public Brush Tint { get; } = tint;
     public string Count => count();
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
@@ -34,9 +34,10 @@ public sealed class ToolCardViewModel : Observable
         Tool = tool;
         _shell = shell;
         var category = ToolCatalog.Category(tool.CategoryId);
-        Monogram = category.Monogram;
+        Icon = Icons.ForTool(tool.Id, tool.CategoryId);
         CategoryName = category.Name;
         Tint = ShellViewModel.BrushFrom(category.Accent);
+        TintSoft = ShellViewModel.BrushFrom(category.Accent, 0x2E);
         OpenCommand = new RelayCommand(_ => _shell.OpenTool(Tool));
         ToggleFavoriteCommand = new RelayCommand(_ => _shell.ToggleFavorite(Tool.Id));
     }
@@ -45,9 +46,11 @@ public sealed class ToolCardViewModel : Observable
     public string Name => Tool.Name;
     public string Description => Tool.Description;
     public bool IsAvailable => Tool.IsAvailable;
-    public string Monogram { get; }
+    public Geometry Icon { get; }
     public string CategoryName { get; }
     public Brush Tint { get; }
+    /// <summary>Cor da categoria translúcida, para o fundo do selo do ícone.</summary>
+    public Brush TintSoft { get; }
     public bool IsFavorite => _shell.Prefs.IsFavorite(Tool.Id);
     public RelayCommand OpenCommand { get; }
     public RelayCommand ToggleFavoriteCommand { get; }
@@ -79,13 +82,13 @@ public sealed class ShellViewModel : Observable
         Prefs = UserPrefs.Load(_prefsPath);
 
         var neutral = BrushFrom("#F2F3F5");
-        Nav.Add(new NavItemViewModel("home", "Início", "⌂", neutral, () => ""));
-        Nav.Add(new NavItemViewModel("favorites", "Favoritos", "★", BrushFrom("#FFB070"), () => Prefs.Favorites.Count.ToString()));
-        Nav.Add(new NavItemViewModel("recents", "Recentes", "↺", neutral, () => ""));
+        Nav.Add(new NavItemViewModel("home", "Início", Icons.Get("home"), neutral, () => ""));
+        Nav.Add(new NavItemViewModel("favorites", "Favoritos", Icons.Get("star"), BrushFrom("#FFB070"), () => Prefs.Favorites.Count.ToString()));
+        Nav.Add(new NavItemViewModel("recents", "Recentes", Icons.Get("history"), neutral, () => ""));
         foreach (var c in ToolCatalog.Categories)
         {
             var count = ToolCatalog.InCategory(c.Id).Count.ToString();
-            Categories.Add(new NavItemViewModel(c.Id, c.Name, c.Monogram, BrushFrom(c.Accent), () => count));
+            Categories.Add(new NavItemViewModel(c.Id, c.Name, Icons.ForCategory(c.Id), BrushFrom(c.Accent), () => count));
         }
 
         _selectedNav = Nav[0];
@@ -343,9 +346,11 @@ public sealed class ShellViewModel : Observable
         }
     }
 
-    public static Brush BrushFrom(string hex)
+    public static Brush BrushFrom(string hex, byte? alpha = null)
     {
-        var brush = (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
+        var color = (Color)ColorConverter.ConvertFromString(hex)!;
+        if (alpha is { } a) color.A = a;
+        var brush = new SolidColorBrush(color);
         brush.Freeze();
         return brush;
     }

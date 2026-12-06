@@ -57,12 +57,11 @@
                     Command="{Binding DataContext.SelectNavCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                     CommandParameter="{Binding}">
                 <DockPanel>
-                    <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="6" Background="{Binding Tint}">
-                        <TextBlock Text="{Binding Monogram}" Foreground="{StaticResource OnAccent}" FontSize="11" FontWeight="Bold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <Viewbox DockPanel.Dock="Left" Width="18" Height="18" VerticalAlignment="Center">
+                        <Path Style="{StaticResource IconPath}" Data="{Binding Icon}" Stroke="{Binding Tint}" />
+                    </Viewbox>
                     <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Label}" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Label}" FontSize="13" Margin="12,0,0,0" VerticalAlignment="Center" />
                 </DockPanel>
             </Button>
         </DataTemplate>
@@ -80,9 +79,10 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="36" Height="36" CornerRadius="9" Background="{Binding Tint}" VerticalAlignment="Top">
-                        <TextBlock Text="{Binding Monogram}" Foreground="{StaticResource OnAccent}" FontSize="14" FontWeight="Bold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Border Width="38" Height="38" CornerRadius="10" Background="{Binding TintSoft}" VerticalAlignment="Top">
+                        <Viewbox Width="20" Height="20">
+                            <Path Style="{StaticResource IconPath}" Data="{Binding Icon}" Stroke="{Binding Tint}" />
+                        </Viewbox>
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,8,0">
                         <StackPanel Orientation="Horizontal">
@@ -136,44 +136,56 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Barra de título -->
-        <Grid Grid.Row="0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="228" />
-                <ColumnDefinition Width="*" MaxWidth="520" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="228" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-            <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
-                <Border Width="24" Height="24" CornerRadius="7" Background="{StaticResource Accent}">
-                    <TextBlock Text="M" Foreground="{StaticResource OnAccent}" FontWeight="Bold" FontSize="13"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <!-- Barra lateral: ocupa a altura toda, sem linhas separadoras -->
+        <DockPanel Grid.RowSpan="2">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="52" Margin="20,0,0,0">
+                <Border Width="26" Height="26" CornerRadius="8" Background="{StaticResource Accent}" VerticalAlignment="Center">
+                    <Viewbox Width="15" Height="15">
+                        <Path Style="{StaticResource IconPath}" Data="M4,19 L4,5 L12,13 L20,5 L20,19" Stroke="{StaticResource OnAccent}" StrokeThickness="2.6" />
+                    </Viewbox>
                 </Border>
-                <TextBlock Text="Multility" Margin="10,0,0,0" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="Multility" Margin="10,0,0,0" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
             </StackPanel>
 
-            <Button Grid.Column="1" Style="{StaticResource GhostButton}" Height="34" Padding="12,0" Margin="0,0,16,0"
-                    HorizontalContentAlignment="Stretch" Command="{Binding OpenPaletteCommand}"
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="24,8,0,18"
+                        ToolTip="Todo o processamento acontece no seu computador">
+                <Ellipse Width="7" Height="7" Fill="{StaticResource Success}" VerticalAlignment="Center" />
+                <TextBlock Text="Offline · nada sai do PC" FontSize="12" Foreground="{StaticResource Success}" Margin="8,0,0,0" />
+            </StackPanel>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="12,6,12,14">
+                    <ItemsControl ItemsSource="{Binding Nav}" ItemTemplate="{StaticResource NavItemTemplate}" />
+                    <TextBlock Text="CATEGORIAS" Style="{StaticResource Muted}" FontSize="11" FontWeight="SemiBold" Margin="10,18,0,6" />
+                    <ItemsControl ItemsSource="{Binding Categories}" ItemTemplate="{StaticResource NavItemTemplate}" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- Barra de título: busca centralizada sobre o painel + botões da janela -->
+        <Grid Grid.Column="1">
+            <Button Style="{StaticResource GhostButton}" Height="34" Padding="12,0" Margin="150,0" MaxWidth="480"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Center" HorizontalContentAlignment="Stretch"
+                    Command="{Binding OpenPaletteCommand}"
                     WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Buscar ferramentas (Ctrl+K)">
                 <DockPanel>
-                    <Path DockPanel.Dock="Left" Data="{StaticResource GeoSearch}" Width="14" Height="14" Stretch="Uniform"
-                          Stroke="{StaticResource TextMuted}" StrokeThickness="1.6" VerticalAlignment="Center" />
-                    <Border DockPanel.Dock="Right" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1" CornerRadius="4" Padding="6,1">
-                        <TextBlock Text="Ctrl K" FontSize="11" />
+                    <Viewbox DockPanel.Dock="Left" Width="15" Height="15" VerticalAlignment="Center">
+                        <Path Style="{StaticResource IconPath}" Data="{x:Static local:Icons.Search}" Stroke="{StaticResource TextMuted}" />
+                    </Viewbox>
+                    <Border DockPanel.Dock="Right" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1" CornerRadius="4"
+                            Padding="6,1" VerticalAlignment="Center">
+                        <TextBlock Text="Ctrl K" FontSize="11" Foreground="{StaticResource TextMuted}" />
                     </Border>
                     <TextBlock Text="Buscar ferramentas…" Style="{StaticResource Muted}" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center" />
                 </DockPanel>
             </Button>
 
-            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0"
-                        ToolTip="Todo o processamento acontece no seu computador">
-                <Ellipse Width="8" Height="8" Fill="{StaticResource Success}" />
-                <TextBlock Text="Offline · nada sai do PC" FontSize="12" Foreground="{StaticResource Success}" Margin="6,0,0,0" />
-            </StackPanel>
-
-            <StackPanel Grid.Column="4" Orientation="Horizontal">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
                 <Button Style="{StaticResource CaptionButton}" Click="OnMinimize" ToolTip="Minimizar"
                         WindowChrome.IsHitTestVisibleInChrome="True">
                     <Path Data="{StaticResource GeoMinimize}" Stroke="{StaticResource Text}" StrokeThickness="1" Width="10" Height="10" />
@@ -189,38 +201,26 @@
             </StackPanel>
         </Grid>
 
-        <!-- Corpo -->
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="228" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <!-- Barra lateral -->
-            <Border Background="{StaticResource SidebarTint}" BorderBrush="{StaticResource Stroke}" BorderThickness="0,1,1,0">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="12,14,12,14">
-                        <ItemsControl ItemsSource="{Binding Nav}" ItemTemplate="{StaticResource NavItemTemplate}" />
-                        <TextBlock Text="CATEGORIAS" Style="{StaticResource Muted}" FontSize="11" FontWeight="SemiBold" Margin="10,16,0,6" />
-                        <ItemsControl ItemsSource="{Binding Categories}" ItemTemplate="{StaticResource NavItemTemplate}" />
-                    </StackPanel>
-                </ScrollViewer>
-            </Border>
-
+        <!-- Painel principal: cartão com os quatro cantos arredondados -->
+        <Border Grid.Row="1" Grid.Column="1" Margin="0,0,10,10" CornerRadius="12"
+                Background="{StaticResource ContentSurface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1">
             <!-- Conteúdo -->
-            <Grid Grid.Column="1">
+            <Grid>
                 <!-- Seção (Início, Favoritos, categoria...) -->
                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                               Visibility="{Binding IsToolOpen, Converter={StaticResource InverseBoolToVis}}">
-                    <StackPanel Margin="28,22,16,22">
+                    <StackPanel Margin="26,22,14,22">
                         <!-- Área de soltar universal -->
                         <Border x:Name="DropZone" Visibility="{Binding ShowDropZone, Converter={StaticResource BoolToVis}}"
                                 Background="{StaticResource Glass1}" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1.5"
                                 CornerRadius="12" Padding="20,16" Margin="0,0,12,22">
                             <StackPanel>
                                 <DockPanel>
-                                    <Path DockPanel.Dock="Left" Data="{StaticResource GeoUpload}" Stroke="{StaticResource Accent}"
-                                          StrokeThickness="2" Width="28" Height="28" Stretch="Uniform" VerticalAlignment="Center" />
+                                    <Border DockPanel.Dock="Left" Width="44" Height="44" CornerRadius="12" Background="{StaticResource AccentSoft}" VerticalAlignment="Center">
+                                        <Viewbox Width="22" Height="22">
+                                            <Path Style="{StaticResource IconPath}" Data="{x:Static local:Icons.Upload}" Stroke="{StaticResource Accent}" />
+                                        </Viewbox>
+                                    </Border>
                                     <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Escolher arquivos…"
                                             Height="32" Click="OnBrowse" />
                                     <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Limpar" Height="32"
@@ -287,10 +287,10 @@
                     <TextBlock Text="{Binding Notice}" FontSize="13" />
                 </Border>
             </Grid>
-        </Grid>
+        </Border>
 
         <!-- Paleta Ctrl+K -->
-        <Grid Grid.RowSpan="2" Visibility="{Binding IsPaletteOpen, Converter={StaticResource BoolToVis}}">
+        <Grid Grid.RowSpan="2" Grid.ColumnSpan="2" Visibility="{Binding IsPaletteOpen, Converter={StaticResource BoolToVis}}">
             <Border Background="{StaticResource OverlayScrim}" MouseLeftButtonDown="OnScrimClick" />
             <Border Width="600" VerticalAlignment="Top" Margin="0,90,0,0" CornerRadius="14"
                     Background="{StaticResource PaletteBackground}" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1">
@@ -299,8 +299,9 @@
                 </Border.Effect>
                 <StackPanel>
                     <DockPanel Height="56" Margin="16,0">
-                        <Path DockPanel.Dock="Left" Data="{StaticResource GeoSearch}" Width="18" Height="18" Stretch="Uniform"
-                              Stroke="{StaticResource Accent}" StrokeThickness="1.8" VerticalAlignment="Center" />
+                        <Viewbox DockPanel.Dock="Left" Width="18" Height="18" VerticalAlignment="Center">
+                            <Path Style="{StaticResource IconPath}" Data="{x:Static local:Icons.Search}" Stroke="{StaticResource Accent}" />
+                        </Viewbox>
                         <Border DockPanel.Dock="Right" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1" CornerRadius="4"
                                 Padding="6,1" VerticalAlignment="Center">
                             <TextBlock Text="Esc" FontSize="11" Foreground="{StaticResource TextMuted}" />
@@ -344,9 +345,10 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:ToolCardViewModel}">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Left" Width="24" Height="24" CornerRadius="6" Background="{Binding Tint}">
-                                        <TextBlock Text="{Binding Monogram}" Foreground="{StaticResource OnAccent}" FontSize="11" FontWeight="Bold"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Border DockPanel.Dock="Left" Width="28" Height="28" CornerRadius="7" Background="{Binding TintSoft}">
+                                        <Viewbox Width="16" Height="16">
+                                            <Path Style="{StaticResource IconPath}" Data="{Binding Icon}" Stroke="{Binding Tint}" />
+                                        </Viewbox>
                                     </Border>
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding CategoryName}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
                                     <TextBlock x:Name="Soon" DockPanel.Dock="Right" Text="Em breve · " Style="{StaticResource Muted}"

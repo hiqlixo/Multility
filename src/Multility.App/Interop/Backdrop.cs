@@ -30,6 +30,28 @@ internal static class Backdrop
     [DllImport("dwmapi.dll")]
     private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
 
+    private const int GwlStyle = -16;
+    private const int WsSysMenu = 0x00080000;
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern int GetWindowLong(IntPtr hwnd, int index);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
+    private static extern int SetWindowLong(IntPtr hwnd, int index, int value);
+
+    /// <summary>
+    /// Com o quadro estendido sobre a área cliente, o DWM desenha os botões nativos
+    /// (minimizar/maximizar/fechar) por trás dos nossos, como "fantasmas". Tirar WS_SYSMENU
+    /// impede esse desenho; os botões próprios da barra de título continuam funcionando.
+    /// </summary>
+    public static void HideNativeCaptionButtons(Window window)
+    {
+        var hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        var style = GetWindowLong(hwnd, GwlStyle);
+        if ((style & WsSysMenu) != 0) SetWindowLong(hwnd, GwlStyle, style & ~WsSysMenu);
+    }
+
     public static bool TryApplyAcrylic(Window window)
     {
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return false;
@@ -49,6 +71,8 @@ internal static class Backdrop
 
         var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
         DwmExtendFrameIntoClientArea(hwnd, ref margins);
+
+        HideNativeCaptionButtons(window);
 
         var backdrop = DwmsbtTransientWindow;
         return DwmSetWindowAttribute(hwnd, DwmwaSystemBackdropType, ref backdrop, sizeof(int)) == 0;

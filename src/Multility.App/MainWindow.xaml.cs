@@ -31,6 +31,7 @@ public partial class MainWindow : Window
         {
             // Maximizada, a janela "vaza" a borda de redimensionamento; compensa com margem.
             Root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
+            Backdrop.HideNativeCaptionButtons(this); // o WPF pode recolocar WS_SYSMENU ao trocar de estado
             MaxIcon.Data = (Geometry)FindResource(WindowState == WindowState.Maximized ? "GeoRestore" : "GeoMaximize");
         };
 
