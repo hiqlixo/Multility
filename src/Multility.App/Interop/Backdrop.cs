@@ -16,9 +16,7 @@ internal static class Backdrop
     private const int DwmwaWindowCornerPreference = 33;
     private const int DwmwaSystemBackdropType = 38;
     private const int DwmwaBorderColor = 34;
-    private const int DwmwaCaptionColor = 35;
     // COLORREF é 0x00BBGGRR.
-    private const int CaptionColor = 0x0029201E; // RGB(30,32,41), igual ao fundo da janela
     private const int BorderColor = 0x00383434;  // RGB(52,52,56), borda discreta
     private const int DwmsbtTransientWindow = 3; // Acrylic
     private const int DwmwcpRound = 2;
@@ -79,9 +77,8 @@ internal static class Backdrop
 
         HideNativeCaptionButtons(window);
 
-        // Sem isto o DWM pinta a faixa de título nativa e deixa uma linha clara no topo da janela.
-        var caption = CaptionColor;
-        DwmSetWindowAttribute(hwnd, DwmwaCaptionColor, ref caption, sizeof(int));
+        // A borda de 1 px do Windows 11 fica clara no topo em janelas ativas; com cor fixa ela fica uniforme.
+        // Não definir DWMWA_CAPTION_COLOR (35): ele pinta a faixa de título nativa (~30 px) opaca por cima do Acrylic.
         var border = BorderColor;
         DwmSetWindowAttribute(hwnd, DwmwaBorderColor, ref border, sizeof(int));
 
