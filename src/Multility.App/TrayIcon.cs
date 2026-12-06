@@ -1,8 +1,5 @@
 using System;
 using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Drawing.Text;
-using System.Runtime.InteropServices;
 using Forms = System.Windows.Forms;
 
 namespace Multility.App;
@@ -41,35 +38,13 @@ internal sealed class TrayIcon : IDisposable
     {
         _icon.Visible = false;
         _icon.Dispose();
-        DestroyIcon(_image.Handle);
         _image.Dispose();
     }
 
+    /// <summary>Ícone do app (Assets/Multility.ico) no tamanho pequeno do sistema.</summary>
     public static Icon CreateIcon()
     {
-        // Quadrado laranja arredondado com "M" (mesmo selo da barra de título).
-        using var bmp = new Bitmap(32, 32);
-        using (var g = Graphics.FromImage(bmp))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            using var path = new GraphicsPath();
-            const int r = 8;
-            path.AddArc(0, 0, r * 2, r * 2, 180, 90);
-            path.AddArc(31 - r * 2, 0, r * 2, r * 2, 270, 90);
-            path.AddArc(31 - r * 2, 31 - r * 2, r * 2, r * 2, 0, 90);
-            path.AddArc(0, 31 - r * 2, r * 2, r * 2, 90, 90);
-            path.CloseFigure();
-            using var fill = new SolidBrush(Color.FromArgb(0xFF, 0xB0, 0x70));
-            g.FillPath(fill, path);
-            using var font = new Font("Segoe UI", 15, FontStyle.Bold, GraphicsUnit.Pixel);
-            using var text = new SolidBrush(Color.FromArgb(0x1A, 0x1A, 0x1A));
-            var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            g.DrawString("M", font, text, new RectangleF(0, 1, 32, 32), format);
-        }
-        return Icon.FromHandle(bmp.GetHicon());
+        using var stream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/Multility.ico")).Stream;
+        return new Icon(stream, Forms.SystemInformation.SmallIconSize);
     }
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool DestroyIcon(IntPtr handle);
 }

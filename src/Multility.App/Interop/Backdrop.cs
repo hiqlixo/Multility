@@ -15,6 +15,11 @@ internal static class Backdrop
     private const int DwmwaUseImmersiveDarkMode = 20;
     private const int DwmwaWindowCornerPreference = 33;
     private const int DwmwaSystemBackdropType = 38;
+    private const int DwmwaBorderColor = 34;
+    private const int DwmwaCaptionColor = 35;
+    // COLORREF é 0x00BBGGRR.
+    private const int CaptionColor = 0x0029201E; // RGB(30,32,41), igual ao fundo da janela
+    private const int BorderColor = 0x00383434;  // RGB(52,52,56), borda discreta
     private const int DwmsbtTransientWindow = 3; // Acrylic
     private const int DwmwcpRound = 2;
 
@@ -73,6 +78,12 @@ internal static class Backdrop
         DwmExtendFrameIntoClientArea(hwnd, ref margins);
 
         HideNativeCaptionButtons(window);
+
+        // Sem isto o DWM pinta a faixa de título nativa e deixa uma linha clara no topo da janela.
+        var caption = CaptionColor;
+        DwmSetWindowAttribute(hwnd, DwmwaCaptionColor, ref caption, sizeof(int));
+        var border = BorderColor;
+        DwmSetWindowAttribute(hwnd, DwmwaBorderColor, ref border, sizeof(int));
 
         var backdrop = DwmsbtTransientWindow;
         return DwmSetWindowAttribute(hwnd, DwmwaSystemBackdropType, ref backdrop, sizeof(int)) == 0;

@@ -134,6 +134,33 @@
         </Setter>
     </Style>
 
+    <!-- Logo do app (mesmo desenho de Assets/Multility.ico e assets/Multility.svg) -->
+    <Viewbox x:Key="AppLogo" x:Shared="False" Stretch="Uniform">
+        <Canvas Width="256" Height="256">
+            <Rectangle Canvas.Left="12" Canvas.Top="12" Width="232" Height="232" RadiusX="58" RadiusY="58">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Offset="0" Color="#FFB877" />
+                        <GradientStop Offset="1" Color="#FF6B3D" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Rectangle Canvas.Left="12" Canvas.Top="12" Width="232" Height="232" RadiusX="58" RadiusY="58">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Offset="0" Color="#59FFFFFF" />
+                        <GradientStop Offset="0.5" Color="#00FFFFFF" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Rectangle Canvas.Left="60" Canvas.Top="60" Width="58" Height="58" RadiusX="14" RadiusY="14" Fill="White" />
+            <Ellipse Canvas.Left="137" Canvas.Top="59" Width="60" Height="60" Fill="White" />
+            <Path Data="M89,147 L116,192 L62,192 Z" Fill="White" Stroke="White" StrokeThickness="10" StrokeLineJoin="Round" />
+            <Path Data="M167,143 L167,195 M141,169 L193,169" Stroke="White" StrokeThickness="18"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+        </Canvas>
+    </Viewbox>
+
     <!-- Ícones de traço (Icons.cs): grade 24×24; envolva num Viewbox para escalar -->
     <Style x:Key="IconPath" TargetType="Path">
         <Setter Property="Width" Value="24" />

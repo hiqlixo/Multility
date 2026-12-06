@@ -5,7 +5,7 @@
         xmlns:views="clr-namespace:Multility.App.Views"
         xmlns:local="clr-namespace:Multility.App"
         Title="Multility" Width="1180" Height="760" MinWidth="900" MinHeight="580"
-        WindowStartupLocation="CenterScreen" Background="Transparent"
+        WindowStartupLocation="CenterScreen" Background="Transparent" Icon="Assets/Multility.ico"
         FontFamily="{StaticResource UiFont}" Foreground="{StaticResource Text}"
         AllowDrop="True" DragEnter="OnDragEnter" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
 
@@ -144,12 +144,8 @@
         <!-- Barra lateral: ocupa a altura toda, sem linhas separadoras -->
         <DockPanel Grid.RowSpan="2">
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="52" Margin="20,0,0,0">
-                <Border Width="26" Height="26" CornerRadius="8" Background="{StaticResource Accent}" VerticalAlignment="Center">
-                    <Viewbox Width="15" Height="15">
-                        <Path Style="{StaticResource IconPath}" Data="M4,19 L4,5 L12,13 L20,5 L20,19" Stroke="{StaticResource OnAccent}" StrokeThickness="2.6" />
-                    </Viewbox>
-                </Border>
-                <TextBlock Text="Multility" Margin="10,0,0,0" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+<ContentControl Content="{StaticResource AppLogo}" Width="28" Height="28" VerticalAlignment="Center" />
+                <TextBlock Text="Multility" Margin="11,0,0,0" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
             </StackPanel>
 
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="24,8,0,18"
@@ -216,8 +212,8 @@
                                 CornerRadius="12" Padding="20,16" Margin="0,0,12,22">
                             <StackPanel>
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Left" Width="44" Height="44" CornerRadius="12" Background="{StaticResource AccentSoft}" VerticalAlignment="Center">
-                                        <Viewbox Width="22" Height="22">
+                                    <Border DockPanel.Dock="Left" Width="44" Height="44" CornerRadius="12" Background="{StaticResource Glass3}" VerticalAlignment="Center">
+                                        <Viewbox Width="20" Height="20">
                                             <Path Style="{StaticResource IconPath}" Data="{x:Static local:Icons.Upload}" Stroke="{StaticResource Accent}" />
                                         </Viewbox>
                                     </Border>
@@ -226,7 +222,7 @@
                                     <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Limpar" Height="32"
                                             Margin="0,0,8,0" Command="{Binding ClearDropCommand}"
                                             Visibility="{Binding HasDrop, Converter={StaticResource BoolToVis}}" />
-                                    <StackPanel Margin="14,0,12,0" VerticalAlignment="Center">
+                                    <StackPanel Margin="18,0,12,0" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding DropTitle}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding DropSubtitle}" Style="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
