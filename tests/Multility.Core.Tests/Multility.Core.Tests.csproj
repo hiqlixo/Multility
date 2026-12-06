@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\HConverter.Core\HConverter.Core.csproj" />
+    <ProjectReference Include="..\..\src\Multility.Core\Multility.Core.csproj" />
     <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.1" />
   </ItemGroup>
 

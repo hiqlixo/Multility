@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 
-namespace HConverter.App.Interop;
+namespace Multility.App.Interop;
 
 /// <summary>
 /// Aplica o material "Acrylic" do Windows 11 (efeito vidro) à janela.

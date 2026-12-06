@@ -4,7 +4,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
-namespace HConverter.App.ViewModels;
+namespace Multility.App.ViewModels;
 
 public abstract class Observable : INotifyPropertyChanged
 {

@@ -1,7 +1,7 @@
 using System.IO;
-using HConverter.Core;
+using Multility.Core;
 
-namespace HConverter.App.ViewModels;
+namespace Multility.App.ViewModels;
 
 public enum JobState
 {

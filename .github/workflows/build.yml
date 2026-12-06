@@ -35,14 +35,14 @@ jobs:
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-tmp
           New-Item -ItemType Directory -Force ffmpeg | Out-Null
           Copy-Item (Get-ChildItem ffmpeg-tmp -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName ffmpeg/
-          "HCONVERTER_FFMPEG=$PWD\ffmpeg\ffmpeg.exe" | Out-File -Append $env:GITHUB_ENV
+          "MULTILITY_FFMPEG=$PWD\ffmpeg\ffmpeg.exe" | Out-File -Append $env:GITHUB_ENV
 
       - name: Testes
-        run: dotnet test tests/HConverter.Core.Tests -c Release
+        run: dotnet test tests/Multility.Core.Tests -c Release
 
-      - name: Publicar HConverter.exe
+      - name: Publicar Multility.exe
         run: >
-          dotnet publish src/HConverter.App -c Release -r win-x64 --self-contained true
+          dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
           -p:EnableCompressionInSingleFile=true -o publish
 
@@ -52,15 +52,15 @@ jobs:
           New-Item -ItemType Directory -Force publish/ffmpeg | Out-Null
           Copy-Item ffmpeg/ffmpeg.exe publish/ffmpeg/
           Remove-Item publish/*.pdb -ErrorAction SilentlyContinue
-          Compress-Archive -Path publish/* -DestinationPath HConverter-win-x64.zip
+          Compress-Archive -Path publish/* -DestinationPath Multility-win-x64.zip
 
       - uses: actions/upload-artifact@v4
         with:
-          name: HConverter-win-x64
+          name: Multility-win-x64
           path: publish/
 
       - name: Release (tags v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: HConverter-win-x64.zip
+          files: Multility-win-x64.zip

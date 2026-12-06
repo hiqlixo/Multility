@@ -1,7 +1,7 @@
-using HConverter.Core;
+using Multility.Core;
 using ImageMagick;
 
-namespace HConverter.Core.Tests;
+namespace Multility.Core.Tests;
 
 public class FormatsTests
 {

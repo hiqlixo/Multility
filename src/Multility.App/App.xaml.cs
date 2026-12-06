@@ -5,18 +5,18 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using HConverter.App.ViewModels;
+using Multility.App.ViewModels;
 
-namespace HConverter.App;
+namespace Multility.App;
 
 /// <summary>
 /// Inicialização: instância única, ícone na bandeja e recebimento de arquivos pela linha de comando.
-/// Uso: HConverter.exe [--tray] [arquivos...]
+/// Uso: Multility.exe [--tray] [arquivos...]
 /// </summary>
 public partial class App : Application
 {
-    private const string InstanceName = "HConverter.SingleInstance.v1";
-    private const string PipeName = "HConverter.Pipe.v1";
+    private const string InstanceName = "Multility.SingleInstance.v1";
+    private const string PipeName = "Multility.Pipe.v1";
 
     private Mutex? _mutex;
     private TrayIcon? _tray;
@@ -33,7 +33,7 @@ public partial class App : Application
         _mutex = new Mutex(initiallyOwned: true, InstanceName, out var isFirst);
         if (!isFirst)
         {
-            // Já existe um HConverter aberto: entrega os arquivos para ele e sai.
+            // Já existe um Multility aberto: entrega os arquivos para ele e sai.
             ForwardToRunningInstance(files);
             Shutdown();
             return;
@@ -49,7 +49,7 @@ public partial class App : Application
             var text = r.Failed == 0
                 ? $"{r.Done} arquivo(s) convertido(s)."
                 : $"{r.Done} concluído(s), {r.Failed} com erro.";
-            _tray.Notify("HConverter", text);
+            _tray.Notify("Multility", text);
         };
 
         _pipeCts = new CancellationTokenSource();
