@@ -5,6 +5,13 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 
 ## O que já faz
 
+- **Painel** com barra lateral (Início, Favoritos, Recentes e 6 categorias), cartões de ferramentas e estrela para favoritar.
+- **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "glicose"… e Enter abre a ferramenta. Busca sem acentos.
+- **Área de soltar universal**: solte qualquer arquivo na janela; o Multility detecta o tipo e sugere as ferramentas certas.
+- Ferramentas prontas: Converter imagem, Converter áudio/vídeo e Extrair áudio. As demais aparecem como "Em breve".
+- Favoritos e recentes ficam em `%APPDATA%\Multility\prefs.json`.
+
+### Conversor
 - Janela de lote com efeito vidro (Acrylic do Windows 11; fundo sólido no Windows 10).
 - Arraste arquivos ou pastas para a janela, ou use "procure no computador".
 - **Imagens:** JPG, PNG, WebP, HEIC, AVIF, TIFF, BMP, GIF, ICO, SVG → PNG, JPG, WebP, AVIF, TIFF, BMP, GIF, ICO, PDF.
@@ -40,7 +47,5 @@ Para rodar localmente, coloque `ffmpeg.exe` em `ffmpeg\` ao lado do executável 
 
 ## Próximos passos
 
-- Painel com barra lateral por categorias, busca universal (Ctrl+K), favoritos e recentes.
-- Área de soltar universal: detecta o tipo do arquivo e sugere as ferramentas certas.
-- Ferramentas da v1: Imagens (comprimir, redimensionar, recortar, remover EXIF/GPS), PDF (juntar, dividir, reordenar, comprimir, imagens → PDF, OCR), Mídia (aparar, extrair áudio, vídeo → GIF, comprimir), Texto (contador, limpeza, Markdown), Utilidades (unidades clínicas, conversor de unidades, calculadora, QR Code) e Segurança (gerador de senhas, remover metadados).
+- Ferramentas da v1: Imagens (comprimir, redimensionar, recortar, remover EXIF/GPS), PDF (juntar, dividir, reordenar, comprimir, imagens → PDF, OCR), Mídia (aparar, vídeo → GIF, comprimir), Texto (contador, limpeza, Markdown), Utilidades (unidades clínicas, conversor de unidades, calculadora, QR Code) e Segurança (gerador de senhas, remover metadados).
 - Depois: roda radial ao arrastar com tecla, menu do Explorer, instalador, pastas monitoradas.

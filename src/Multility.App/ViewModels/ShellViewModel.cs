@@ -1,0 +1,352 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Windows.Media;
+using Multility.Core;
+using Multility.Core.Tools;
+
+namespace Multility.App.ViewModels;
+
+/// <summary>Item da barra lateral (Início, Favoritos, Recentes ou uma categoria).</summary>
+public sealed class NavItemViewModel(string id, string label, string monogram, Brush tint, Func<string> count) : Observable
+{
+    private bool _isSelected;
+
+    public string Id { get; } = id;
+    public string Label { get; } = label;
+    public string Monogram { get; } = monogram;
+    public Brush Tint { get; } = tint;
+    public string Count => count();
+    public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
+
+    public void RefreshCount() => Raise(nameof(Count));
+}
+
+/// <summary>Cartão de ferramenta (grade, busca e sugestões).</summary>
+public sealed class ToolCardViewModel : Observable
+{
+    private readonly ShellViewModel _shell;
+
+    public ToolCardViewModel(ToolInfo tool, ShellViewModel shell)
+    {
+        Tool = tool;
+        _shell = shell;
+        var category = ToolCatalog.Category(tool.CategoryId);
+        Monogram = category.Monogram;
+        CategoryName = category.Name;
+        Tint = ShellViewModel.BrushFrom(category.Accent);
+        OpenCommand = new RelayCommand(_ => _shell.OpenTool(Tool));
+        ToggleFavoriteCommand = new RelayCommand(_ => _shell.ToggleFavorite(Tool.Id));
+    }
+
+    public ToolInfo Tool { get; }
+    public string Name => Tool.Name;
+    public string Description => Tool.Description;
+    public bool IsAvailable => Tool.IsAvailable;
+    public string Monogram { get; }
+    public string CategoryName { get; }
+    public Brush Tint { get; }
+    public bool IsFavorite => _shell.Prefs.IsFavorite(Tool.Id);
+    public RelayCommand OpenCommand { get; }
+    public RelayCommand ToggleFavoriteCommand { get; }
+
+    public void RefreshFavorite() => Raise(nameof(IsFavorite));
+}
+
+/// <summary>Estado do painel: navegação, busca Ctrl+K, área de soltar universal e ferramenta aberta.</summary>
+public sealed class ShellViewModel : Observable
+{
+    private readonly string _prefsPath;
+    private NavItemViewModel _selectedNav;
+    private string _sectionTitle = "";
+    private string _sectionSubtitle = "";
+    private object? _currentTool;
+    private string _currentToolName = "";
+    private bool _isPaletteOpen;
+    private string _paletteQuery = "";
+    private ToolCardViewModel? _paletteSelection;
+    private string[] _droppedPaths = [];
+    private string _dropTitle = "Solte qualquer arquivo aqui";
+    private string _dropSubtitle = "O Multility detecta o tipo e sugere as ferramentas certas. Nada sai do seu computador.";
+    private string? _notice;
+
+    public ShellViewModel(ConverterViewModel converter, string? prefsPath = null)
+    {
+        Converter = converter;
+        _prefsPath = prefsPath ?? UserPrefs.DefaultPath;
+        Prefs = UserPrefs.Load(_prefsPath);
+
+        var neutral = BrushFrom("#F2F3F5");
+        Nav.Add(new NavItemViewModel("home", "Início", "⌂", neutral, () => ""));
+        Nav.Add(new NavItemViewModel("favorites", "Favoritos", "★", BrushFrom("#FFB070"), () => Prefs.Favorites.Count.ToString()));
+        Nav.Add(new NavItemViewModel("recents", "Recentes", "↺", neutral, () => ""));
+        foreach (var c in ToolCatalog.Categories)
+        {
+            var count = ToolCatalog.InCategory(c.Id).Count.ToString();
+            Categories.Add(new NavItemViewModel(c.Id, c.Name, c.Monogram, BrushFrom(c.Accent), () => count));
+        }
+
+        _selectedNav = Nav[0];
+        SelectNavCommand = new RelayCommand(p => { if (p is NavItemViewModel n) Select(n); });
+        OpenPaletteCommand = new RelayCommand(_ => OpenPalette());
+        ClosePaletteCommand = new RelayCommand(_ => IsPaletteOpen = false);
+        CloseToolCommand = new RelayCommand(_ => CloseTool());
+        ClearDropCommand = new RelayCommand(_ => ClearDrop());
+        Select(_selectedNav);
+    }
+
+    public UserPrefs Prefs { get; }
+    public ConverterViewModel Converter { get; }
+
+    public ObservableCollection<NavItemViewModel> Nav { get; } = [];
+    public ObservableCollection<NavItemViewModel> Categories { get; } = [];
+    public ObservableCollection<ToolCardViewModel> Tools { get; } = [];
+    public ObservableCollection<ToolCardViewModel> Suggestions { get; } = [];
+    public ObservableCollection<ToolCardViewModel> PaletteResults { get; } = [];
+
+    public RelayCommand SelectNavCommand { get; }
+    public RelayCommand OpenPaletteCommand { get; }
+    public RelayCommand ClosePaletteCommand { get; }
+    public RelayCommand CloseToolCommand { get; }
+    public RelayCommand ClearDropCommand { get; }
+
+    public string SectionTitle { get => _sectionTitle; private set => Set(ref _sectionTitle, value); }
+    public string SectionSubtitle { get => _sectionSubtitle; private set => Set(ref _sectionSubtitle, value); }
+    public bool IsSectionEmpty => Tools.Count == 0;
+    public bool ShowDropZone => _selectedNav.Id == "home";
+
+    /// <summary>Conteúdo da ferramenta aberta; null mostra a seção selecionada.</summary>
+    public object? CurrentTool
+    {
+        get => _currentTool;
+        private set
+        {
+            if (Set(ref _currentTool, value)) Raise(nameof(IsToolOpen));
+        }
+    }
+
+    public bool IsToolOpen => CurrentTool is not null;
+    public string CurrentToolName { get => _currentToolName; private set => Set(ref _currentToolName, value); }
+
+    public string DropTitle { get => _dropTitle; private set => Set(ref _dropTitle, value); }
+    public string DropSubtitle { get => _dropSubtitle; private set => Set(ref _dropSubtitle, value); }
+    public bool HasDrop => _droppedPaths.Length > 0;
+
+    /// <summary>Mensagem curta mostrada no rodapé (ex.: "Em breve").</summary>
+    public string? Notice
+    {
+        get => _notice;
+        set
+        {
+            if (Set(ref _notice, value)) Raise(nameof(HasNotice));
+        }
+    }
+
+    public bool HasNotice => !string.IsNullOrEmpty(Notice);
+
+    public bool IsPaletteOpen
+    {
+        get => _isPaletteOpen;
+        set
+        {
+            if (!Set(ref _isPaletteOpen, value)) return;
+            if (value)
+            {
+                PaletteQuery = "";
+                RefreshPalette();
+            }
+        }
+    }
+
+    public string PaletteQuery
+    {
+        get => _paletteQuery;
+        set
+        {
+            if (Set(ref _paletteQuery, value ?? "")) RefreshPalette();
+        }
+    }
+
+    public ToolCardViewModel? PaletteSelection { get => _paletteSelection; set => Set(ref _paletteSelection, value); }
+
+    public void OpenPalette() => IsPaletteOpen = true;
+
+    public void MovePaletteSelection(int delta)
+    {
+        if (PaletteResults.Count == 0) return;
+        var i = PaletteSelection is null ? -1 : PaletteResults.IndexOf(PaletteSelection);
+        i = Math.Clamp(i + delta, 0, PaletteResults.Count - 1);
+        PaletteSelection = PaletteResults[i];
+    }
+
+    public void ActivatePaletteSelection()
+    {
+        var target = PaletteSelection ?? PaletteResults.FirstOrDefault();
+        if (target is null) return;
+        IsPaletteOpen = false;
+        OpenTool(target.Tool);
+    }
+
+    private void RefreshPalette()
+    {
+        PaletteResults.Clear();
+        foreach (var t in ToolCatalog.Search(PaletteQuery)) PaletteResults.Add(new ToolCardViewModel(t, this));
+        PaletteSelection = PaletteResults.FirstOrDefault();
+    }
+
+    public void Select(NavItemViewModel item)
+    {
+        foreach (var n in Nav.Concat(Categories)) n.IsSelected = n == item;
+        _selectedNav = item;
+        CurrentTool = null;
+
+        IEnumerable<ToolInfo> tools;
+        switch (item.Id)
+        {
+            case "home":
+                var favorites = Prefs.Favorites.Select(ToolCatalog.ById).OfType<ToolInfo>().ToList();
+                var available = ToolCatalog.All.Where(t => t.IsAvailable && !favorites.Contains(t));
+                tools = favorites.Concat(available);
+                SectionTitle = "Início";
+                SectionSubtitle = "Favoritos e ferramentas prontas para usar";
+                break;
+            case "favorites":
+                tools = Prefs.Favorites.Select(ToolCatalog.ById).OfType<ToolInfo>();
+                SectionTitle = "Favoritos";
+                SectionSubtitle = "Clique na estrela de uma ferramenta para fixá-la aqui";
+                break;
+            case "recents":
+                tools = Prefs.Recents.Select(ToolCatalog.ById).OfType<ToolInfo>();
+                SectionTitle = "Recentes";
+                SectionSubtitle = "Últimas ferramentas abertas";
+                break;
+            default:
+                tools = ToolCatalog.InCategory(item.Id);
+                var all = ToolCatalog.InCategory(item.Id);
+                SectionTitle = item.Label;
+                SectionSubtitle = $"{all.Count(t => t.IsAvailable)} de {all.Count} prontas · tudo offline";
+                break;
+        }
+
+        Tools.Clear();
+        foreach (var t in tools) Tools.Add(new ToolCardViewModel(t, this));
+        Raise(nameof(IsSectionEmpty));
+        Raise(nameof(ShowDropZone));
+    }
+
+    public void ToggleFavorite(string toolId)
+    {
+        Prefs.ToggleFavorite(toolId);
+        Prefs.Save(_prefsPath);
+        foreach (var card in Tools.Concat(Suggestions).Concat(PaletteResults).Where(c => c.Tool.Id == toolId)) card.RefreshFavorite();
+        Nav[1].RefreshCount();
+        if (_selectedNav.Id == "favorites") Select(_selectedNav);
+    }
+
+    /// <summary>Arquivos soltos na janela fora de uma ferramenta: mostra sugestões no Início.</summary>
+    public void HandleDrop(IEnumerable<string> paths)
+    {
+        var files = ExpandFolders(paths).ToArray();
+        if (files.Length == 0) return;
+
+        if (CurrentTool is ConverterViewModel converter)
+        {
+            converter.AddPaths(files);
+            return;
+        }
+
+        _droppedPaths = files;
+        var kinds = files.Select(FileKinds.Detect).ToList();
+        var groups = kinds.GroupBy(k => k).OrderByDescending(g => g.Count()).ToList();
+
+        DropTitle = files.Length == 1
+            ? $"{Path.GetFileName(files[0])} · {FileKinds.Describe(kinds[0])}"
+            : $"{files.Length} arquivos · " + string.Join(", ", groups.Select(g => $"{g.Count()} {FileKinds.Describe(g.Key, g.Count())}"));
+
+        Suggestions.Clear();
+        foreach (var t in ToolCatalog.SuggestFor(kinds)) Suggestions.Add(new ToolCardViewModel(t, this));
+        DropSubtitle = Suggestions.Count > 0
+            ? "Escolha o que fazer com " + (files.Length == 1 ? "ele" : "eles")
+            : "Ainda não há ferramenta para este tipo de arquivo";
+
+        Raise(nameof(HasDrop));
+        if (_selectedNav.Id != "home") Select(Nav[0]);
+        CurrentTool = null;
+    }
+
+    private void ClearDrop()
+    {
+        _droppedPaths = [];
+        Suggestions.Clear();
+        DropTitle = "Solte qualquer arquivo aqui";
+        DropSubtitle = "O Multility detecta o tipo e sugere as ferramentas certas. Nada sai do seu computador.";
+        Raise(nameof(HasDrop));
+    }
+
+    public void OpenTool(ToolInfo tool)
+    {
+        if (!tool.IsAvailable)
+        {
+            Notice = $"{tool.Name} chega numa próxima versão.";
+            return;
+        }
+
+        Notice = null;
+        Prefs.Touch(tool.Id);
+        Prefs.Save(_prefsPath);
+
+        switch (tool.Id)
+        {
+            case "convert-image":
+                Converter.Configure(MediaKind.Image, null, autoSelectCategory: true);
+                break;
+            case "convert-media":
+                var firstAudioOnly = _droppedPaths.Length > 0 && _droppedPaths.All(p => Formats.KindOf(p) == MediaKind.Audio);
+                Converter.Configure(firstAudioOnly ? MediaKind.Audio : MediaKind.Video, null, autoSelectCategory: true);
+                break;
+            case "extract-audio":
+                Converter.Configure(MediaKind.Audio, "mp3", autoSelectCategory: false);
+                break;
+            default:
+                Notice = $"{tool.Name} ainda não está disponível.";
+                return;
+        }
+
+        var accepted = _droppedPaths.Where(p => tool.AcceptsKind(FileKinds.Detect(p))).ToList();
+        if (accepted.Count > 0) Converter.AddPaths(accepted);
+        ClearDrop();
+
+        CurrentToolName = tool.Name;
+        CurrentTool = Converter;
+    }
+
+    private void CloseTool()
+    {
+        CurrentTool = null;
+        Select(_selectedNav);
+    }
+
+    private static IEnumerable<string> ExpandFolders(IEnumerable<string> paths)
+    {
+        foreach (var p in paths)
+        {
+            if (Directory.Exists(p))
+            {
+                foreach (var f in Directory.EnumerateFiles(p, "*", SearchOption.AllDirectories)) yield return f;
+            }
+            else if (File.Exists(p))
+            {
+                yield return p;
+            }
+        }
+    }
+
+    public static Brush BrushFrom(string hex)
+    {
+        var brush = (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
+        brush.Freeze();
+        return brush;
+    }
+}

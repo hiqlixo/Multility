@@ -39,11 +39,12 @@ public partial class App : Application
             return;
         }
 
-        var viewModel = new MainViewModel();
-        _window = new MainWindow(viewModel);
+        var converter = new ConverterViewModel();
+        var shell = new ShellViewModel(converter);
+        _window = new MainWindow(shell);
         _tray = new TrayIcon(open: () => _window.ShowAndActivate(), exit: ExitApp);
 
-        viewModel.Completed += (_, r) =>
+        converter.Completed += (_, r) =>
         {
             if (_window.IsActive) return;
             var text = r.Failed == 0
@@ -55,7 +56,7 @@ public partial class App : Application
         _pipeCts = new CancellationTokenSource();
         _ = ListenForOtherInstancesAsync(_pipeCts.Token);
 
-        if (files.Length > 0) viewModel.AddPaths(files);
+        if (files.Length > 0) shell.HandleDrop(files);
         if (!startInTray || files.Length > 0) _window.ShowAndActivate();
     }
 
@@ -109,7 +110,7 @@ public partial class App : Application
 
                 await Dispatcher.InvokeAsync(() =>
                 {
-                    if (files.Length > 0) _window?.ViewModel.AddPaths(files);
+                    if (files.Length > 0) _window?.ViewModel.HandleDrop(files);
                     _window?.ShowAndActivate();
                 });
             }

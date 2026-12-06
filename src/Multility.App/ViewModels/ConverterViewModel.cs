@@ -17,7 +17,7 @@ public sealed class CategoryOption(MediaKind kind, string label)
     public string Label { get; } = label;
 }
 
-public sealed class MainViewModel : Observable
+public sealed class ConverterViewModel : Observable
 {
     private CategoryOption _category;
     private OutputFormat? _format;
@@ -28,7 +28,7 @@ public sealed class MainViewModel : Observable
     private bool _isBusy;
     private CancellationTokenSource? _cts;
 
-    public MainViewModel()
+    public ConverterViewModel()
     {
         Categories =
         [
@@ -152,6 +152,24 @@ public sealed class MainViewModel : Observable
     public RelayCommand RemoveCommand { get; }
     public RelayCommand RevealCommand { get; }
 
+    /// <summary>
+    /// Se true, a categoria de saída acompanha o tipo dos arquivos adicionados.
+    /// Ferramentas com destino fixo (ex.: Extrair áudio) desligam isso.
+    /// </summary>
+    public bool AutoSelectCategory { get; set; } = true;
+
+    /// <summary>Prepara o conversor para uma ferramenta do painel.</summary>
+    public void Configure(MediaKind category, string? formatId, bool autoSelectCategory)
+    {
+        if (IsBusy) return;
+        AutoSelectCategory = autoSelectCategory;
+        Category = Categories.First(c => c.Kind == category);
+        if (formatId is not null)
+        {
+            Format = OutputFormats.FirstOrDefault(f => f.Id == formatId) ?? Format;
+        }
+    }
+
     public void AddPaths(IEnumerable<string> paths)
     {
         var files = new List<string>();
@@ -175,7 +193,7 @@ public sealed class MainViewModel : Observable
         // Seleciona automaticamente a categoria do tipo mais comum entre os arquivos novos.
         var dominant = added.Where(j => j.Kind != MediaKind.Unknown)
             .GroupBy(j => j.Kind).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
-        if (dominant is { } kind && !IsBusy)
+        if (AutoSelectCategory && dominant is { } kind && !IsBusy)
         {
             Category = Categories.First(c => c.Kind == kind);
         }
