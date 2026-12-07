@@ -1,11 +1,14 @@
 name: ui-capture
 
-# Abre o Multility no Windows do runner em cada modo de quadro, captura a tela e publica
-# as imagens e o relatório na branch ci-capturas (para conferir o visual sem um PC Windows).
+# Abre o Multility no Windows do runner, captura a tela (normal e maximizada) e publica as imagens
+# e o relatório na branch ci-capturas, para conferir o visual sem um PC Windows.
+# Também é teste de regressão da faixa no topo (ver Interop/Backdrop.cs).
 on:
   push:
-    branches: [passo-3-painel]
-    paths: ['src/**', '.github/workflows/ui-capture.yml']
+    branches: [main]
+    paths: ['src/Multility.App/**', '.github/workflows/ui-capture.yml']
+  pull_request:
+    paths: ['src/Multility.App/**', '.github/workflows/ui-capture.yml']
   workflow_dispatch:
 
 permissions:
