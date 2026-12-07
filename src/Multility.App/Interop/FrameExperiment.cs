@@ -15,6 +15,8 @@ internal static class FrameExperiment
     public static bool NoExtend;
     public static bool Glass0;
     public static bool GlassBottom;
+    public static double GlassBottomFixed;
+    public static bool Maximize;
 
     public static void Parse(string[] args)
     {
@@ -30,7 +32,8 @@ internal static class FrameExperiment
                 case "--no-system-backdrop": NoSystemBackdrop = true; break;
                 case "--no-extend": NoExtend = true; break;
                 case "--glass0": Glass0 = true; break;
-                case "--glass-bottom": GlassBottom = true; NoExtend = true; break;
+                case "--glass-bottom": GlassBottom = true; NoExtend = true; if (v.Length > 0) GlassBottomFixed = double.Parse(v, CultureInfo.InvariantCulture); break;
+                case "--maximize": Maximize = true; break;
             }
         }
     }

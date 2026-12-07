@@ -45,6 +45,7 @@ internal static class FrameDiagnostics
         window.Height = 640;
         var hwnd = new WindowInteropHelper(window).Handle;
         SetForegroundWindow(hwnd);
+        if (FrameExperiment.Maximize) window.WindowState = WindowState.Maximized;
         await Task.Delay(3000);
 
         var sb = new StringBuilder();
@@ -92,6 +93,16 @@ internal static class FrameDiagnostics
             }
             sb.AppendLine();
         }
+
+        // Pixels vermelhos puros na faixa do topo: com --caption-color=000000FF, indicam que o DWM pintou a barra de título.
+        var red = 0;
+        for (var y = 0; y < Math.Min(h, pad + 60); y++)
+            for (var x = 0; x < w; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                if (c.R > 200 && c.G < 60 && c.B < 60) red++;
+            }
+        sb.AppendLine($"redCaptionPixels: {red}");
 
         File.WriteAllText(Path.Combine(dir, name + ".txt"), sb.ToString());
     }

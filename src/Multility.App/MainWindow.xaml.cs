@@ -34,7 +34,8 @@ public partial class MainWindow : Window
             // o DWM não pinta a faixa de título por cima do material.
             var c = (System.Windows.Shell.WindowChrome)System.Windows.Shell.WindowChrome.GetWindowChrome(this).Clone();
             System.Windows.Shell.WindowChrome.SetWindowChrome(this, c);
-            void Update() => c.GlassFrameThickness = new Thickness(0, 0, 0, Math.Max(1, ActualHeight > 0 ? ActualHeight : Height));
+            void Update() => c.GlassFrameThickness = new Thickness(0, 0, 0,
+                FrameExperiment.GlassBottomFixed > 0 ? FrameExperiment.GlassBottomFixed : Math.Max(1, ActualHeight > 0 ? ActualHeight : Height));
             Update();
             SizeChanged += (_, _) => Update();
         }
