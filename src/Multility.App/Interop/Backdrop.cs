@@ -91,20 +91,22 @@ internal static class Backdrop
         source.CompositionTarget.BackgroundColor = Colors.Transparent;
 
         var dark = 1;
-        DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
+        var hrDark = DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
         var corner = DwmwcpRound;
-        DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref corner, sizeof(int));
+        var hrCorner = DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref corner, sizeof(int));
         // A borda de 1 px do Windows 11 fica mais clara no topo da janela ativa; com cor fixa ela fica uniforme.
         var border = BorderColor;
-        DwmSetWindowAttribute(hwnd, DwmwaBorderColor, ref border, sizeof(int));
+        var hrBorder = DwmSetWindowAttribute(hwnd, DwmwaBorderColor, ref border, sizeof(int));
 
         ApplyStyle(window, mode);
 
         var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
-        DwmExtendFrameIntoClientArea(hwnd, ref margins);
+        var hrExtend = DwmExtendFrameIntoClientArea(hwnd, ref margins);
 
         var backdrop = mode is FrameMode.MicaNoCaption or FrameMode.MicaWithCaption ? DwmsbtMainWindow : DwmsbtTransientWindow;
-        return DwmSetWindowAttribute(hwnd, DwmwaSystemBackdropType, ref backdrop, sizeof(int)) == 0;
+        var hrBackdrop = DwmSetWindowAttribute(hwnd, DwmwaSystemBackdropType, ref backdrop, sizeof(int));
+        FrameDiagnostics.Log.Add($"TryApply mode={mode} dark=0x{hrDark:X8} corner=0x{hrCorner:X8} border=0x{hrBorder:X8} extend=0x{hrExtend:X8} backdrop={backdrop} hr=0x{hrBackdrop:X8}");
+        return hrBackdrop == 0;
     }
 
     /// <summary>
@@ -121,6 +123,7 @@ internal static class Backdrop
         wanted = mode is FrameMode.AcrylicNoCaption or FrameMode.MicaNoCaption ? wanted & ~WsCaption : wanted | WsCaption;
         if (wanted == style) return;
 
+        FrameDiagnostics.Log.Add($"ApplyStyle 0x{style:X8} -> 0x{wanted:X8}");
         SetWindowLong(hwnd, GwlStyle, wanted);
         SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SwpFrameChanged | SwpNoMove | SwpNoSize | SwpNoZOrder | SwpNoActivate);
     }

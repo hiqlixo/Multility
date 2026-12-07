@@ -1,0 +1,74 @@
+name: ui-capture
+
+# Abre o Multility no Windows do runner em cada modo de quadro, captura a tela e publica
+# as imagens e o relatório na branch ci-capturas (para conferir o visual sem um PC Windows).
+on:
+  push:
+    branches: [passo-3-painel]
+    paths: ['src/**', '.github/workflows/ui-capture.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ui-capture-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      - name: Publicar
+        run: dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -o app
+
+      - name: Tema escuro e transparência
+        shell: pwsh
+        run: |
+          $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+          New-Item -Path $k -Force | Out-Null
+          Set-ItemProperty $k AppsUseLightTheme 0 -Type DWord
+          Set-ItemProperty $k SystemUsesLightTheme 0 -Type DWord
+          Set-ItemProperty $k EnableTransparency 1 -Type DWord
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber | Format-List
+
+      - name: Capturar
+        shell: pwsh
+        run: |
+          $out = "$PWD\capturas"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $runs = @(
+            @{ name = 'm0-acrylic-sem-barra'; args = @('--frame-mode=0') },
+            @{ name = 'm0-acrylic-sem-barra-sem-tinta'; args = @('--frame-mode=0', '--no-tint') },
+            @{ name = 'm1-mica-sem-barra'; args = @('--frame-mode=1') },
+            @{ name = 'm2-mica-com-barra'; args = @('--frame-mode=2') },
+            @{ name = 'm3-acrylic-com-barra'; args = @('--frame-mode=3') },
+            @{ name = 'm3-acrylic-com-barra-sem-tinta'; args = @('--frame-mode=3', '--no-tint') }
+          )
+          foreach ($r in $runs) {
+            $a = @("--diag=$out", "--name=$($r.name)") + $r.args
+            $p = Start-Process -FilePath app\Multility.exe -ArgumentList $a -PassThru
+            if (-not $p.WaitForExit(60000)) { Stop-Process $p -Force; "timeout" | Out-File "$out\$($r.name).txt" -Append }
+            Get-Content "$out\$($r.name).txt" -ErrorAction SilentlyContinue
+          }
+
+      - name: Publicar capturas na branch ci-capturas
+        shell: pwsh
+        run: |
+          Set-Location capturas
+          "commit: $env:GITHUB_SHA" | Out-File origem.txt
+          git init -q
+          git checkout -q -b ci-capturas
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "Capturas de $env:GITHUB_SHA"
+          git push -f -q "https://x-access-token:$env:TOKEN@github.com/$env:GITHUB_REPOSITORY.git" ci-capturas
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}

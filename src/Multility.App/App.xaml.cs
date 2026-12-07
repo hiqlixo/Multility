@@ -28,10 +28,12 @@ public partial class App : Application
         base.OnStartup(e);
 
         var startInTray = e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
+        string? Arg(string key) => e.Args.FirstOrDefault(a => a.StartsWith(key + "=", StringComparison.OrdinalIgnoreCase))?[(key.Length + 1)..];
+        var diagDir = Arg("--diag");
         var files = e.Args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToArray();
 
         _mutex = new Mutex(initiallyOwned: true, InstanceName, out var isFirst);
-        if (!isFirst)
+        if (!isFirst && diagDir is null)
         {
             // Já existe um Multility aberto: entrega os arquivos para ele e sai.
             ForwardToRunningInstance(files);
@@ -41,7 +43,11 @@ public partial class App : Application
 
         var converter = new ConverterViewModel();
         var shell = new ShellViewModel(converter);
-        _window = new MainWindow(shell);
+        _window = new MainWindow(shell)
+        {
+            FrameModeOverride = int.TryParse(Arg("--frame-mode"), out var mode) ? mode : null,
+            NoTint = e.Args.Contains("--no-tint"),
+        };
         _tray = new TrayIcon(open: () => _window.ShowAndActivate(), exit: ExitApp);
 
         converter.Completed += (_, r) =>
@@ -58,6 +64,16 @@ public partial class App : Application
 
         if (files.Length > 0) shell.HandleDrop(files);
         if (!startInTray || files.Length > 0) _window.ShowAndActivate();
+
+        if (diagDir is not null)
+        {
+            var window = _window;
+            window.ContentRendered += async (_, _) =>
+            {
+                try { await Interop.FrameDiagnostics.RunAsync(window, diagDir, Arg("--name") ?? "diag"); }
+                finally { ExitApp(); }
+            };
+        }
     }
 
     private void ExitApp()

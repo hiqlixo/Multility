@@ -23,7 +23,8 @@ public partial class MainWindow : Window
 
         SourceInitialized += (_, _) =>
         {
-            _frameMode = (FrameMode)Math.Clamp(ViewModel.Prefs.FrameMode, 0, Backdrop.ModeCount - 1);
+            _frameMode = (FrameMode)Math.Clamp(FrameModeOverride ?? ViewModel.Prefs.FrameMode, 0, Backdrop.ModeCount - 1);
+            if (NoTint) Root.Background = Brushes.Transparent;
             WorkArea.Attach(this);
             if (!Backdrop.TryApply(this, _frameMode))
             {
@@ -46,6 +47,12 @@ public partial class MainWindow : Window
     }
 
     public ShellViewModel ViewModel { get; }
+
+    /// <summary>Diagnóstico (--frame-mode=N): ignora o modo salvo nas preferências.</summary>
+    public int? FrameModeOverride { get; init; }
+
+    /// <summary>Diagnóstico (--no-tint): sem a camada escura, mostra só o que o DWM desenha.</summary>
+    public bool NoTint { get; init; }
 
     /// <summary>Se true, fechar a janela encerra o app em vez de ir para a bandeja.</summary>
     public bool AllowClose { get; set; }
