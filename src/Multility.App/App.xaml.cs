@@ -28,10 +28,13 @@ public partial class App : Application
         base.OnStartup(e);
 
         var startInTray = e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
+        string? Arg(string key) => e.Args.FirstOrDefault(a => a.StartsWith(key + "=", StringComparison.OrdinalIgnoreCase))?[(key.Length + 1)..];
+        var diagDir = Arg("--diag");
+        if (diagDir is not null) Interop.FrameExperiment.Parse(e.Args);
         var files = e.Args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToArray();
 
         _mutex = new Mutex(initiallyOwned: true, InstanceName, out var isFirst);
-        if (!isFirst)
+        if (!isFirst && diagDir is null)
         {
             // Já existe um Multility aberto: entrega os arquivos para ele e sai.
             ForwardToRunningInstance(files);
@@ -39,11 +42,15 @@ public partial class App : Application
             return;
         }
 
-        var viewModel = new MainViewModel();
-        _window = new MainWindow(viewModel);
+        var converter = new ConverterViewModel();
+        var shell = new ShellViewModel(converter);
+        _window = new MainWindow(shell)
+        {
+            NoTint = e.Args.Contains("--no-tint"),
+        };
         _tray = new TrayIcon(open: () => _window.ShowAndActivate(), exit: ExitApp);
 
-        viewModel.Completed += (_, r) =>
+        converter.Completed += (_, r) =>
         {
             if (_window.IsActive) return;
             var text = r.Failed == 0
@@ -55,8 +62,18 @@ public partial class App : Application
         _pipeCts = new CancellationTokenSource();
         _ = ListenForOtherInstancesAsync(_pipeCts.Token);
 
-        if (files.Length > 0) viewModel.AddPaths(files);
+        if (files.Length > 0) shell.HandleDrop(files);
         if (!startInTray || files.Length > 0) _window.ShowAndActivate();
+
+        if (diagDir is not null)
+        {
+            var window = _window;
+            window.ContentRendered += async (_, _) =>
+            {
+                try { await Interop.FrameDiagnostics.RunAsync(window, diagDir, Arg("--name") ?? "diag"); }
+                finally { ExitApp(); }
+            };
+        }
     }
 
     private void ExitApp()
@@ -109,7 +126,7 @@ public partial class App : Application
 
                 await Dispatcher.InvokeAsync(() =>
                 {
-                    if (files.Length > 0) _window?.ViewModel.AddPaths(files);
+                    if (files.Length > 0) _window?.ViewModel.HandleDrop(files);
                     _window?.ShowAndActivate();
                 });
             }

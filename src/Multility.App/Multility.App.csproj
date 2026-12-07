@@ -14,10 +14,15 @@
     <Product>Multility</Product>
     <Version>0.1.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Multility.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <!-- O DPI é gerenciado pelo WPF via app.manifest; o aviso é do analisador do WinForms. -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Multility.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Multility.Core\Multility.Core.csproj" />

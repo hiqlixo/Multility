@@ -7,16 +7,36 @@
     <SolidColorBrush x:Key="AccentSoft" Color="#38FFB070" />
     <SolidColorBrush x:Key="OnAccent" Color="#1A1A1A" />
     <SolidColorBrush x:Key="Text" Color="#F2F3F5" />
-    <SolidColorBrush x:Key="TextMuted" Color="#B4B9C2" />
+    <SolidColorBrush x:Key="TextMuted" Color="#C6CBD3" />
     <SolidColorBrush x:Key="Success" Color="#6FD39A" />
     <SolidColorBrush x:Key="Danger" Color="#FF8A8A" />
-    <SolidColorBrush x:Key="Glass1" Color="#12FFFFFF" />
-    <SolidColorBrush x:Key="Glass2" Color="#1CFFFFFF" />
+    <SolidColorBrush x:Key="Glass1" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="Glass2" Color="#1FFFFFFF" />
     <SolidColorBrush x:Key="Glass3" Color="#2AFFFFFF" />
     <SolidColorBrush x:Key="Stroke" Color="#30FFFFFF" />
     <SolidColorBrush x:Key="StrokeStrong" Color="#55FFFFFF" />
     <!-- Usado quando o Acrylic não está disponível (Windows 10) -->
     <SolidColorBrush x:Key="FallbackBackground" Color="#1B1E25" />
+    <!-- Véu escuro sobre o Acrylic: mantém o vidro, mas garante contraste mesmo com o tema claro do Windows -->
+    <SolidColorBrush x:Key="WindowTint" Color="#C8121520" />
+    <SolidColorBrush x:Key="ContentSurface" Color="#12FFFFFF" />
+    <SolidColorBrush x:Key="OverlayScrim" Color="#80050710" />
+    <SolidColorBrush x:Key="PaletteBackground" Color="#F01A1D27" />
+
+    <!-- Ícones vetoriais (não dependem das fontes Segoe Fluent/MDL2) -->
+    <Geometry x:Key="GeoMinimize">M0,5 L10,5</Geometry>
+    <Geometry x:Key="GeoMaximize">M0.5,0.5 L9.5,0.5 L9.5,9.5 L0.5,9.5 Z</Geometry>
+    <Geometry x:Key="GeoRestore">M2.5,0.5 L9.5,0.5 L9.5,7.5 M0.5,2.5 L7.5,2.5 L7.5,9.5 L0.5,9.5 Z</Geometry>
+    <Geometry x:Key="GeoClose">M0,0 L10,10 M10,0 L0,10</Geometry>
+    <Geometry x:Key="GeoSearch">M17,10 A7,7 0 1 0 3,10 A7,7 0 1 0 17,10 M15,15 L21,21</Geometry>
+    <Geometry x:Key="GeoStar">M12,2 L15,8.6 L22,9.3 L16.8,14 L18.2,21 L12,17.4 L5.8,21 L7.2,14 L2,9.3 L9,8.6 Z</Geometry>
+    <Geometry x:Key="GeoBack">M15,5 L8,12 L15,19</Geometry>
+    <Geometry x:Key="GeoUpload">M12,16 L12,4 M7,9 L12,4 L17,9 M4,20 L20,20</Geometry>
+
+    <Path x:Key="FolderIcon" x:Shared="False" Data="M1,3 L6,3 L7.5,4.5 L13,4.5 L13,12 L1,12 Z" Width="14" Height="14"
+          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" />
+    <Path x:Key="RemoveIcon" x:Shared="False" Data="M1,1 L9,9 M9,1 L1,9" Width="10" Height="10"
+          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" />
 
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
 
@@ -53,7 +73,7 @@
                             <Setter TargetName="Bd" Property="Opacity" Value="0.75" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.55" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -70,19 +90,20 @@
         <Setter Property="Height" Value="36" />
         <Setter Property="Padding" Value="14,0" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource Glass3}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.55" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -113,13 +134,49 @@
         </Setter>
     </Style>
 
+    <!-- Logo do app (mesmo desenho de Assets/Multility.ico e assets/Multility.svg) -->
+    <Viewbox x:Key="AppLogo" x:Shared="False" Stretch="Uniform">
+        <Canvas Width="256" Height="256">
+            <Rectangle Canvas.Left="12" Canvas.Top="12" Width="232" Height="232" RadiusX="58" RadiusY="58">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Offset="0" Color="#FFB877" />
+                        <GradientStop Offset="1" Color="#FF6B3D" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Rectangle Canvas.Left="12" Canvas.Top="12" Width="232" Height="232" RadiusX="58" RadiusY="58">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Offset="0" Color="#59FFFFFF" />
+                        <GradientStop Offset="0.5" Color="#00FFFFFF" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Rectangle Canvas.Left="60" Canvas.Top="60" Width="58" Height="58" RadiusX="14" RadiusY="14" Fill="White" />
+            <Ellipse Canvas.Left="137" Canvas.Top="59" Width="60" Height="60" Fill="White" />
+            <Path Data="M89,147 L116,192 L62,192 Z" Fill="White" Stroke="White" StrokeThickness="10" StrokeLineJoin="Round" />
+            <Path Data="M167,143 L167,195 M141,169 L193,169" Stroke="White" StrokeThickness="18"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+        </Canvas>
+    </Viewbox>
+
+    <!-- Ícones de traço (Icons.cs): grade 24×24; envolva num Viewbox para escalar -->
+    <Style x:Key="IconPath" TargetType="Path">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Stretch" Value="None" />
+        <Setter Property="StrokeThickness" Value="1.9" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+    </Style>
+
     <!-- Botões da barra de título -->
     <Style x:Key="CaptionButton" TargetType="Button">
         <Setter Property="Foreground" Value="{StaticResource Text}" />
         <Setter Property="Width" Value="46" />
-        <Setter Property="Height" Value="44" />
-        <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
-        <Setter Property="FontSize" Value="10" />
+        <Setter Property="Height" Value="52" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">

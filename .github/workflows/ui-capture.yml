@@ -1,0 +1,87 @@
+name: ui-capture
+
+# Abre o Multility no Windows do runner, captura a tela (normal e maximizada) e publica as imagens
+# e o relatório na branch ci-capturas, para conferir o visual sem um PC Windows.
+# Também é teste de regressão da faixa no topo (ver Interop/Backdrop.cs).
+on:
+  push:
+    branches: [main]
+    paths: ['src/Multility.App/**', '.github/workflows/ui-capture.yml']
+  pull_request:
+    paths: ['src/Multility.App/**', '.github/workflows/ui-capture.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ui-capture-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      - name: Publicar
+        run: dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -o app
+
+      - name: Tema escuro e transparência
+        shell: pwsh
+        run: |
+          $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+          New-Item -Path $k -Force | Out-Null
+          Set-ItemProperty $k AppsUseLightTheme 0 -Type DWord
+          Set-ItemProperty $k SystemUsesLightTheme 0 -Type DWord
+          Set-ItemProperty $k EnableTransparency 1 -Type DWord
+          # Obs.: no runner (VM sem GPU) o Acrylic cai para cor sólida; a faixa da barra continua mensurável.
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber | Format-List
+
+      - name: Capturar
+        shell: pwsh
+        run: |
+          $out = "$PWD\capturas"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $runs = @(
+            @{ name = 'janela'; args = @() },
+            @{ name = 'janela-maximizada'; args = @('--maximize') },
+            @{ name = 'sem-tinta'; args = @('--no-tint') },
+            # Regressão da faixa no topo: com a barra nativa pintada de vermelho, não pode sobrar vermelho.
+            @{ name = 'barra-vermelha'; args = @('--no-tint', '--caption-color=000000FF') },
+            @{ name = 'barra-vermelha-maximizada'; args = @('--no-tint', '--caption-color=000000FF', '--maximize') }
+          )
+          foreach ($r in $runs) {
+            $a = @("--diag=$out", "--name=$($r.name)") + $r.args
+            $p = Start-Process -FilePath app\Multility.exe -ArgumentList $a -PassThru
+            if (-not $p.WaitForExit(60000)) { Stop-Process $p -Force; "timeout" | Out-File "$out\$($r.name).txt" -Append }
+            Get-Content "$out\$($r.name).txt" -ErrorAction SilentlyContinue
+          }
+
+      - name: Conferir que o DWM não pinta a barra de título
+        shell: pwsh
+        run: |
+          $bad = Select-String -Path capturas\barra-vermelha*.txt -Pattern '^redCaptionPixels: (\d+)' |
+            Where-Object { [int]$_.Matches[0].Groups[1].Value -gt 0 }
+          Select-String -Path capturas\*.txt -Pattern '^redCaptionPixels' | ForEach-Object { $_.Line }
+          if ($bad) { $bad | ForEach-Object { "::error::Faixa da barra de título visível: $($_.Filename) $($_.Line)" }; exit 1 }
+
+      - name: Publicar capturas na branch ci-capturas
+        if: always()
+        shell: pwsh
+        run: |
+          Set-Location capturas
+          "commit: $env:GITHUB_SHA" | Out-File origem.txt
+          git init -q
+          git checkout -q -b ci-capturas
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "Capturas de $env:GITHUB_SHA"
+          git push -f -q "https://x-access-token:$env:TOKEN@github.com/$env:GITHUB_REPOSITORY.git" ci-capturas
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}

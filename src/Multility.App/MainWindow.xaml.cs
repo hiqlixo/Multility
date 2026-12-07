@@ -1,6 +1,9 @@
 using System;
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Multility.App.Interop;
 using Multility.App.ViewModels;
 using Microsoft.Win32;
@@ -9,17 +12,18 @@ namespace Multility.App;
 
 public partial class MainWindow : Window
 {
-    private readonly Brush _idleStroke;
+    private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(3) };
 
-    public MainWindow(MainViewModel viewModel)
+    public MainWindow(ShellViewModel viewModel)
     {
         InitializeComponent();
         DataContext = viewModel;
         ViewModel = viewModel;
-        _idleStroke = DropOutline.Stroke;
 
         SourceInitialized += (_, _) =>
         {
+            if (NoTint) Root.Background = Brushes.Transparent;
+            WorkArea.Attach(this);
             if (!Backdrop.TryApplyAcrylic(this))
             {
                 Background = (Brush)FindResource("FallbackBackground");
@@ -27,18 +31,28 @@ public partial class MainWindow : Window
         };
         StateChanged += (_, _) =>
         {
-            // Maximizada, a janela "vaza" a borda de redimensionamento; compensa com margem.
-            Root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
-            MaxButton.Content = WindowState == WindowState.Maximized ? "" : "";
+            Backdrop.HideNativeCaptionButtons(this); // o WPF pode recolocar WS_SYSMENU ao trocar de estado
+            MaxIcon.Data = (Geometry)FindResource(WindowState == WindowState.Maximized ? "GeoRestore" : "GeoMaximize");
+            Dispatcher.BeginInvoke(UpdateMaximizedMargin, DispatcherPriority.Loaded);
         };
+
+        _noticeTimer.Tick += (_, _) =>
+        {
+            _noticeTimer.Stop();
+            ViewModel.Notice = null;
+        };
+        viewModel.PropertyChanged += OnViewModelChanged;
     }
 
-    public MainViewModel ViewModel { get; }
+    public ShellViewModel ViewModel { get; }
+
+    /// <summary>Diagnóstico (--no-tint): sem a camada escura, mostra só o que o DWM desenha.</summary>
+    public bool NoTint { get; init; }
 
     /// <summary>Se true, fechar a janela encerra o app em vez de ir para a bandeja.</summary>
     public bool AllowClose { get; set; }
 
-    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    protected override void OnClosing(CancelEventArgs e)
     {
         if (!AllowClose)
         {
@@ -58,9 +72,31 @@ public partial class MainWindow : Window
         Focus();
     }
 
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(ShellViewModel.IsPaletteOpen) when ViewModel.IsPaletteOpen:
+                Dispatcher.BeginInvoke(() =>
+                {
+                    PaletteBox.Focus();
+                    Keyboard.Focus(PaletteBox);
+                }, DispatcherPriority.Input);
+                break;
+            case nameof(ShellViewModel.Notice) when ViewModel.HasNotice:
+                _noticeTimer.Stop();
+                _noticeTimer.Start();
+                break;
+        }
+    }
+
+    // ---- Arrastar e soltar (janela inteira) ----
+
     private void OnDragEnter(object sender, DragEventArgs e)
     {
-        SetDropHighlight(e.Data.GetDataPresent(DataFormats.FileDrop));
+        var hasFiles = e.Data.GetDataPresent(DataFormats.FileDrop);
+        DragOverlay.Visibility = hasFiles ? Visibility.Visible : Visibility.Collapsed;
+        DragOverlayText.Text = ViewModel.IsToolOpen ? "Solte para adicionar à fila" : "Solte para ver o que dá para fazer";
         OnDragOver(sender, e);
     }
 
@@ -70,41 +106,83 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private void OnDragLeave(object sender, DragEventArgs e) => SetDropHighlight(false);
+    private void OnDragLeave(object sender, DragEventArgs e)
+    {
+        // DragLeave também dispara ao passar sobre elementos filhos; só esconde se saiu da janela.
+        var p = e.GetPosition(this);
+        if (p.X <= 0 || p.Y <= 0 || p.X >= ActualWidth || p.Y >= ActualHeight)
+        {
+            DragOverlay.Visibility = Visibility.Collapsed;
+        }
+    }
 
     private void OnDrop(object sender, DragEventArgs e)
     {
-        SetDropHighlight(false);
+        DragOverlay.Visibility = Visibility.Collapsed;
         if (e.Data.GetData(DataFormats.FileDrop) is string[] paths)
         {
-            ViewModel.AddPaths(paths);
+            ViewModel.HandleDrop(paths);
         }
     }
-
-    private void SetDropHighlight(bool on) =>
-        DropOutline.Stroke = on ? (Brush)FindResource("Accent") : _idleStroke;
 
     private void OnBrowse(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog
-        {
-            Title = "Escolher arquivos para converter",
-            Multiselect = true,
-            Filter = "Imagens, áudio e vídeo|*.jpg;*.jpeg;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.avif;*.bmp;*.gif;*.ico;*.svg;" +
-                     "*.mp3;*.m4a;*.aac;*.wav;*.flac;*.ogg;*.opus;*.aiff;*.wma;*.mp4;*.mov;*.mkv;*.webm;*.avi;*.wmv;*.m4v|Todos os arquivos|*.*",
-        };
-        if (dialog.ShowDialog(this) == true) ViewModel.AddPaths(dialog.FileNames);
+        var dialog = new OpenFileDialog { Title = "Escolher arquivos", Multiselect = true, Filter = "Todos os arquivos|*.*" };
+        if (dialog.ShowDialog(this) == true) ViewModel.HandleDrop(dialog.FileNames);
     }
 
-    private void OnChooseFolder(object sender, RoutedEventArgs e)
+    // ---- Paleta Ctrl+K ----
+
+    private void OnPaletteKeyDown(object sender, KeyEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "Pasta de saída" };
-        if (dialog.ShowDialog(this) == true)
+        switch (e.Key)
         {
-            ViewModel.OutputFolder = dialog.FolderName;
-            ViewModel.KeepBesideOriginal = false;
+            case Key.Down:
+                ViewModel.MovePaletteSelection(1);
+                PaletteList.ScrollIntoView(ViewModel.PaletteSelection);
+                e.Handled = true;
+                break;
+            case Key.Up:
+                ViewModel.MovePaletteSelection(-1);
+                PaletteList.ScrollIntoView(ViewModel.PaletteSelection);
+                e.Handled = true;
+                break;
+            case Key.Enter:
+                ViewModel.ActivatePaletteSelection();
+                e.Handled = true;
+                break;
+            case Key.Escape:
+                ViewModel.IsPaletteOpen = false;
+                e.Handled = true;
+                break;
         }
     }
+
+    private void OnPaletteTextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
+        PalettePlaceholder.Visibility = string.IsNullOrEmpty(PaletteBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnPaletteClick(object sender, MouseButtonEventArgs e)
+    {
+        if (PaletteList.SelectedItem is not null) ViewModel.ActivatePaletteSelection();
+    }
+
+    private void OnScrimClick(object sender, MouseButtonEventArgs e) => ViewModel.IsPaletteOpen = false;
+
+    /// <summary>Maximizada, a janela pode passar das bordas da tela; compensa com margem medida.</summary>
+    private void UpdateMaximizedMargin() =>
+        Root.Margin = WindowState == WindowState.Maximized ? WorkArea.Overhang(this) : new Thickness(0);
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && !ViewModel.IsPaletteOpen && ViewModel.IsToolOpen)
+        {
+            ViewModel.CloseToolCommand.Execute(null);
+            e.Handled = true;
+        }
+        base.OnPreviewKeyDown(e);
+    }
+
+    // ---- Barra de título ----
 
     private void OnMinimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
