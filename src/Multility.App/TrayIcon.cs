@@ -5,7 +5,7 @@ using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using Forms = System.Windows.Forms;
 
-namespace HConverter.App;
+namespace Multility.App;
 
 /// <summary>Ícone na bandeja do sistema com menu (Abrir / Sair).</summary>
 internal sealed class TrayIcon : IDisposable
@@ -17,14 +17,14 @@ internal sealed class TrayIcon : IDisposable
     {
         _image = CreateIcon();
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Abrir HConverter", null, (_, _) => open());
+        menu.Items.Add("Abrir Multility", null, (_, _) => open());
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Sair", null, (_, _) => exit());
 
         _icon = new Forms.NotifyIcon
         {
             Icon = _image,
-            Text = "HConverter",
+            Text = "Multility",
             ContextMenuStrip = menu,
             Visible = true,
         };
@@ -47,7 +47,7 @@ internal sealed class TrayIcon : IDisposable
 
     public static Icon CreateIcon()
     {
-        // Quadrado laranja arredondado com "H" (mesmo selo da barra de título).
+        // Quadrado laranja arredondado com "M" (mesmo selo da barra de título).
         using var bmp = new Bitmap(32, 32);
         using (var g = Graphics.FromImage(bmp))
         {
@@ -65,7 +65,7 @@ internal sealed class TrayIcon : IDisposable
             using var font = new Font("Segoe UI", 15, FontStyle.Bold, GraphicsUnit.Pixel);
             using var text = new SolidBrush(Color.FromArgb(0x1A, 0x1A, 0x1A));
             var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            g.DrawString("H", font, text, new RectangleF(0, 1, 32, 32), format);
+            g.DrawString("M", font, text, new RectangleF(0, 1, 32, 32), format);
         }
         return Icon.FromHandle(bmp.GetHicon());
     }

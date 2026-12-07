@@ -1,4 +1,4 @@
-namespace HConverter.Core;
+namespace Multility.Core;
 
 /// <summary>Tipo de mídia de um arquivo de entrada ou de um formato de saída.</summary>
 public enum MediaKind

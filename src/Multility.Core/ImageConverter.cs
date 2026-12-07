@@ -1,6 +1,6 @@
 using ImageMagick;
 
-namespace HConverter.Core;
+namespace Multility.Core;
 
 /// <summary>Conversão de imagens com Magick.NET (ImageMagick embutido, 100% local).</summary>
 public static class ImageConverter

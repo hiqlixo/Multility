@@ -7,9 +7,9 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using HConverter.Core;
+using Multility.Core;
 
-namespace HConverter.App.ViewModels;
+namespace Multility.App.ViewModels;
 
 public sealed class CategoryOption(MediaKind kind, string label)
 {

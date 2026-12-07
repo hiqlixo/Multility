@@ -1,11 +1,11 @@
 using System;
 using System.Windows;
 using System.Windows.Media;
-using HConverter.App.Interop;
-using HConverter.App.ViewModels;
+using Multility.App.Interop;
+using Multility.App.ViewModels;
 using Microsoft.Win32;
 
-namespace HConverter.App;
+namespace Multility.App;
 
 public partial class MainWindow : Window
 {

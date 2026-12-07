@@ -11,7 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="HConverter.Core.Tests" />
+    <InternalsVisibleTo Include="Multility.Core.Tests" />
   </ItemGroup>
 
 </Project>

@@ -1,4 +1,4 @@
-namespace HConverter.Core;
+namespace Multility.Core;
 
 /// <summary>Ponto único de entrada: escolhe o motor certo, resolve o nome de saída e mede o resultado.</summary>
 public static class ConversionService

@@ -1,4 +1,4 @@
-namespace HConverter.Core;
+namespace Multility.Core;
 
 public sealed record ConversionOptions
 {

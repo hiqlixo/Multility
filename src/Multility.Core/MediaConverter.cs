@@ -2,18 +2,18 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace HConverter.Core;
+namespace Multility.Core;
 
 /// <summary>Conversão de áudio e vídeo chamando o FFmpeg local (sem upload).</summary>
 public static partial class MediaConverter
 {
     /// <summary>
-    /// Procura o ffmpeg: pasta "ffmpeg" ao lado do app, ao lado do app, variável HCONVERTER_FFMPEG e PATH.
+    /// Procura o ffmpeg: pasta "ffmpeg" ao lado do app, ao lado do app, variável MULTILITY_FFMPEG e PATH.
     /// </summary>
     public static string? LocateFfmpeg()
     {
         var exe = OperatingSystem.IsWindows() ? "ffmpeg.exe" : "ffmpeg";
-        var env = Environment.GetEnvironmentVariable("HCONVERTER_FFMPEG");
+        var env = Environment.GetEnvironmentVariable("MULTILITY_FFMPEG");
         if (!string.IsNullOrWhiteSpace(env) && File.Exists(env)) return env;
 
         var baseDir = AppContext.BaseDirectory;
@@ -104,7 +104,7 @@ public static partial class MediaConverter
         IProgress<double>? progress = null, CancellationToken ct = default)
     {
         var ffmpeg = LocateFfmpeg()
-            ?? throw new ConversionException("FFmpeg não encontrado. Coloque ffmpeg.exe na pasta \"ffmpeg\" ao lado do HConverter.");
+            ?? throw new ConversionException("FFmpeg não encontrado. Coloque ffmpeg.exe na pasta \"ffmpeg\" ao lado do Multility.");
 
         var psi = new ProcessStartInfo(ffmpeg)
         {

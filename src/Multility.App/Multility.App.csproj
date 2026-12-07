@@ -9,9 +9,9 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>HConverter</AssemblyName>
-    <RootNamespace>HConverter.App</RootNamespace>
-    <Product>HConverter</Product>
+    <AssemblyName>Multility</AssemblyName>
+    <RootNamespace>Multility.App</RootNamespace>
+    <Product>Multility</Product>
     <Version>0.1.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -20,7 +20,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\HConverter.Core\HConverter.Core.csproj" />
+    <ProjectReference Include="..\Multility.Core\Multility.Core.csproj" />
   </ItemGroup>
 
 </Project>

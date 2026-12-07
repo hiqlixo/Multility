@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 
-namespace HConverter.App;
+namespace Multility.App;
 
 public sealed class InverseBoolToVisibilityConverter : IValueConverter
 {
