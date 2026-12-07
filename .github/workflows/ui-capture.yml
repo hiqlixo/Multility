@@ -51,7 +51,15 @@ jobs:
             @{ name = 'm1-mica-sem-barra'; args = @('--frame-mode=1') },
             @{ name = 'm2-mica-com-barra'; args = @('--frame-mode=2') },
             @{ name = 'm3-acrylic-com-barra'; args = @('--frame-mode=3') },
-            @{ name = 'm3-acrylic-com-barra-sem-tinta'; args = @('--frame-mode=3', '--no-tint') }
+            @{ name = 'm3-acrylic-com-barra-sem-tinta'; args = @('--frame-mode=3', '--no-tint') },
+            @{ name = 'x1-caption-none'; args = @('--frame-mode=0', '--no-tint', '--caption-color=FFFFFFFE') },
+            @{ name = 'x2-caption-default'; args = @('--frame-mode=0', '--no-tint', '--caption-color=FFFFFFFF') },
+            @{ name = 'x3-caption-none-com-barra'; args = @('--frame-mode=3', '--no-tint', '--caption-color=FFFFFFFE') },
+            @{ name = 'x4-popup'; args = @('--frame-mode=0', '--no-tint', '--style-add=80000000') },
+            @{ name = 'x5-accent'; args = @('--frame-mode=0', '--no-tint', '--accent', '--no-system-backdrop') },
+            @{ name = 'x6-accent-sem-extend'; args = @('--frame-mode=0', '--no-tint', '--accent', '--no-system-backdrop', '--no-extend') },
+            @{ name = 'x7-sem-backdrop'; args = @('--frame-mode=0', '--no-tint', '--no-system-backdrop') },
+            @{ name = 'x8-sem-extend'; args = @('--frame-mode=0', '--no-tint', '--no-extend') }
           )
           foreach ($r in $runs) {
             $a = @("--diag=$out", "--name=$($r.name)") + $r.args

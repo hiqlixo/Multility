@@ -30,6 +30,7 @@ public partial class App : Application
         var startInTray = e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
         string? Arg(string key) => e.Args.FirstOrDefault(a => a.StartsWith(key + "=", StringComparison.OrdinalIgnoreCase))?[(key.Length + 1)..];
         var diagDir = Arg("--diag");
+        if (diagDir is not null) Interop.FrameExperiment.Parse(e.Args);
         var files = e.Args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToArray();
 
         _mutex = new Mutex(initiallyOwned: true, InstanceName, out var isFirst);

@@ -100,11 +100,32 @@ internal static class Backdrop
 
         ApplyStyle(window, mode);
 
-        var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
-        var hrExtend = DwmExtendFrameIntoClientArea(hwnd, ref margins);
+        if (FrameExperiment.StyleAdd != 0 || FrameExperiment.StyleRemove != 0)
+        {
+            var st = GetWindowLong(hwnd, GwlStyle);
+            SetWindowLong(hwnd, GwlStyle, (st | FrameExperiment.StyleAdd) & ~FrameExperiment.StyleRemove);
+            SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SwpFrameChanged | SwpNoMove | SwpNoSize | SwpNoZOrder | SwpNoActivate);
+        }
+        if (FrameExperiment.CaptionColor is { } cc)
+        {
+            var c = unchecked((int)cc);
+            FrameDiagnostics.Log.Add($"captionColor 0x{cc:X8} hr=0x{DwmSetWindowAttribute(hwnd, 35, ref c, sizeof(int)):X8}");
+        }
+
+        var hrExtend = 0;
+        if (!FrameExperiment.NoExtend)
+        {
+            var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+            hrExtend = DwmExtendFrameIntoClientArea(hwnd, ref margins);
+        }
+
+        if (FrameExperiment.Accent)
+        {
+            FrameDiagnostics.Log.Add($"accent hr={FrameExperiment.ApplyAccentAcrylic(hwnd, 0x99201512)}");
+        }
 
         var backdrop = mode is FrameMode.MicaNoCaption or FrameMode.MicaWithCaption ? DwmsbtMainWindow : DwmsbtTransientWindow;
-        var hrBackdrop = DwmSetWindowAttribute(hwnd, DwmwaSystemBackdropType, ref backdrop, sizeof(int));
+        var hrBackdrop = FrameExperiment.NoSystemBackdrop ? 0 : DwmSetWindowAttribute(hwnd, DwmwaSystemBackdropType, ref backdrop, sizeof(int));
         FrameDiagnostics.Log.Add($"TryApply mode={mode} dark=0x{hrDark:X8} corner=0x{hrCorner:X8} border=0x{hrBorder:X8} extend=0x{hrExtend:X8} backdrop={backdrop} hr=0x{hrBackdrop:X8}");
         return hrBackdrop == 0;
     }
