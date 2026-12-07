@@ -14,6 +14,7 @@ internal static class FrameExperiment
     public static bool NoSystemBackdrop;
     public static bool NoExtend;
     public static bool Glass0;
+    public static bool GlassBottom;
 
     public static void Parse(string[] args)
     {
@@ -29,6 +30,7 @@ internal static class FrameExperiment
                 case "--no-system-backdrop": NoSystemBackdrop = true; break;
                 case "--no-extend": NoExtend = true; break;
                 case "--glass0": Glass0 = true; break;
+                case "--glass-bottom": GlassBottom = true; NoExtend = true; break;
             }
         }
     }

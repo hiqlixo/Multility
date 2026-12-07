@@ -28,6 +28,17 @@ public partial class MainWindow : Window
             System.Windows.Shell.WindowChrome.SetWindowChrome(this, c);
         }
 
+        if (FrameExperiment.GlassBottom)
+        {
+            // Vidro estendido só a partir da borda de baixo, cobrindo a altura toda: sem a "folha de vidro" (-1),
+            // o DWM não pinta a faixa de título por cima do material.
+            var c = (System.Windows.Shell.WindowChrome)System.Windows.Shell.WindowChrome.GetWindowChrome(this).Clone();
+            System.Windows.Shell.WindowChrome.SetWindowChrome(this, c);
+            void Update() => c.GlassFrameThickness = new Thickness(0, 0, 0, Math.Max(1, ActualHeight > 0 ? ActualHeight : Height));
+            Update();
+            SizeChanged += (_, _) => Update();
+        }
+
         SourceInitialized += (_, _) =>
         {
             _frameMode = (FrameMode)Math.Clamp(FrameModeOverride ?? ViewModel.Prefs.FrameMode, 0, Backdrop.ModeCount - 1);

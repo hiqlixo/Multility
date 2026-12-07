@@ -51,6 +51,11 @@ jobs:
           $out = "$PWD\capturas"
           New-Item -ItemType Directory -Force $out | Out-Null
           $runs = @(
+            @{ name = 'r1-vermelho-vidro-total'; args = @('--frame-mode=0', '--no-tint', '--caption-color=000000FF') },
+            @{ name = 'r2-vermelho-vidro-de-baixo'; args = @('--frame-mode=0', '--no-tint', '--caption-color=000000FF', '--glass-bottom') },
+            @{ name = 'r3-vermelho-com-barra-vidro-de-baixo'; args = @('--frame-mode=3', '--no-tint', '--caption-color=000000FF', '--glass-bottom') },
+            @{ name = 'r4-vermelho-vidro-zero'; args = @('--frame-mode=0', '--no-tint', '--caption-color=000000FF', '--glass0', '--no-extend') },
+            @{ name = 'r5-vidro-de-baixo-final'; args = @('--frame-mode=0', '--glass-bottom') },
             @{ name = 'm0-acrylic-sem-barra'; args = @('--frame-mode=0') },
             @{ name = 'm0-acrylic-sem-barra-sem-tinta'; args = @('--frame-mode=0', '--no-tint') },
             @{ name = 'm1-mica-sem-barra'; args = @('--frame-mode=1') },
