@@ -13,7 +13,6 @@ namespace Multility.App;
 public partial class MainWindow : Window
 {
     private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(3) };
-    private FrameMode _frameMode;
 
     public MainWindow(ShellViewModel viewModel)
     {
@@ -21,38 +20,18 @@ public partial class MainWindow : Window
         DataContext = viewModel;
         ViewModel = viewModel;
 
-        if (FrameExperiment.Glass0)
-        {
-            var c = (System.Windows.Shell.WindowChrome)System.Windows.Shell.WindowChrome.GetWindowChrome(this).Clone();
-            c.GlassFrameThickness = new Thickness(0);
-            System.Windows.Shell.WindowChrome.SetWindowChrome(this, c);
-        }
-
-        if (FrameExperiment.GlassBottom)
-        {
-            // Vidro estendido só a partir da borda de baixo, cobrindo a altura toda: sem a "folha de vidro" (-1),
-            // o DWM não pinta a faixa de título por cima do material.
-            var c = (System.Windows.Shell.WindowChrome)System.Windows.Shell.WindowChrome.GetWindowChrome(this).Clone();
-            System.Windows.Shell.WindowChrome.SetWindowChrome(this, c);
-            void Update() => c.GlassFrameThickness = new Thickness(0, 0, 0,
-                FrameExperiment.GlassBottomFixed > 0 ? FrameExperiment.GlassBottomFixed : Math.Max(1, ActualHeight > 0 ? ActualHeight : Height));
-            Update();
-            SizeChanged += (_, _) => Update();
-        }
-
         SourceInitialized += (_, _) =>
         {
-            _frameMode = (FrameMode)Math.Clamp(FrameModeOverride ?? ViewModel.Prefs.FrameMode, 0, Backdrop.ModeCount - 1);
             if (NoTint) Root.Background = Brushes.Transparent;
             WorkArea.Attach(this);
-            if (!Backdrop.TryApply(this, _frameMode))
+            if (!Backdrop.TryApplyAcrylic(this))
             {
                 Background = (Brush)FindResource("FallbackBackground");
             }
         };
         StateChanged += (_, _) =>
         {
-            Backdrop.ApplyStyle(this, _frameMode); // o WPF pode recolocar os bits de estilo ao trocar de estado
+            Backdrop.HideNativeCaptionButtons(this); // o WPF pode recolocar WS_SYSMENU ao trocar de estado
             MaxIcon.Data = (Geometry)FindResource(WindowState == WindowState.Maximized ? "GeoRestore" : "GeoMaximize");
             Dispatcher.BeginInvoke(UpdateMaximizedMargin, DispatcherPriority.Loaded);
         };
@@ -66,9 +45,6 @@ public partial class MainWindow : Window
     }
 
     public ShellViewModel ViewModel { get; }
-
-    /// <summary>Diagnóstico (--frame-mode=N): ignora o modo salvo nas preferências.</summary>
-    public int? FrameModeOverride { get; init; }
 
     /// <summary>Diagnóstico (--no-tint): sem a camada escura, mostra só o que o DWM desenha.</summary>
     public bool NoTint { get; init; }
@@ -196,26 +172,8 @@ public partial class MainWindow : Window
     private void UpdateMaximizedMargin() =>
         Root.Margin = WindowState == WindowState.Maximized ? WorkArea.Overhang(this) : new Thickness(0);
 
-    /// <summary>Ctrl+Shift+F: alterna o modo do quadro (para comparar Acrylic/Mica com e sem barra nativa).</summary>
-    private void CycleFrameMode()
-    {
-        if (!Backdrop.IsSupported) return;
-        _frameMode = (FrameMode)(((int)_frameMode + 1) % Backdrop.ModeCount);
-        ViewModel.Prefs.FrameMode = (int)_frameMode;
-        ViewModel.SavePrefs();
-        Backdrop.TryApply(this, _frameMode);
-        UpdateMaximizedMargin();
-        ViewModel.Notice = $"Quadro {(int)_frameMode + 1} de {Backdrop.ModeCount}: {Backdrop.Describe(_frameMode)}";
-    }
-
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
-        if (e.Key == Key.F && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
-        {
-            CycleFrameMode();
-            e.Handled = true;
-            return;
-        }
         if (e.Key == Key.Escape && !ViewModel.IsPaletteOpen && ViewModel.IsToolOpen)
         {
             ViewModel.CloseToolCommand.Execute(null);

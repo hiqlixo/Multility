@@ -46,7 +46,6 @@ public partial class App : Application
         var shell = new ShellViewModel(converter);
         _window = new MainWindow(shell)
         {
-            FrameModeOverride = int.TryParse(Arg("--frame-mode"), out var mode) ? mode : null,
             NoTint = e.Args.Contains("--no-tint"),
         };
         _tray = new TrayIcon(open: () => _window.ShowAndActivate(), exit: ExitApp);

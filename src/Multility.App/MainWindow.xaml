@@ -10,7 +10,9 @@
         AllowDrop="True" DragEnter="OnDragEnter" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
 
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="52" GlassFrameThickness="-1" ResizeBorderThickness="6"
+        <!-- Vidro estendido só a partir da borda de baixo, cobrindo a janela toda. Não usar -1 ("folha de vidro"):
+             com ele o DWM pinta a barra de título nativa (~30 px) por cima do Acrylic. Ver Interop/Backdrop.cs. -->
+        <WindowChrome CaptionHeight="52" GlassFrameThickness="0,0,0,10000" ResizeBorderThickness="6"
                       CornerRadius="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
 
