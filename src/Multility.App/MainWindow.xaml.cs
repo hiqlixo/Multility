@@ -21,6 +21,13 @@ public partial class MainWindow : Window
         DataContext = viewModel;
         ViewModel = viewModel;
 
+        if (FrameExperiment.Glass0)
+        {
+            var c = (System.Windows.Shell.WindowChrome)System.Windows.Shell.WindowChrome.GetWindowChrome(this).Clone();
+            c.GlassFrameThickness = new Thickness(0);
+            System.Windows.Shell.WindowChrome.SetWindowChrome(this, c);
+        }
+
         SourceInitialized += (_, _) =>
         {
             _frameMode = (FrameMode)Math.Clamp(FrameModeOverride ?? ViewModel.Prefs.FrameMode, 0, Backdrop.ModeCount - 1);

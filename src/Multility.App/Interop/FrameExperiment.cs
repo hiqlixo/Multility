@@ -13,6 +13,7 @@ internal static class FrameExperiment
     public static bool Accent;
     public static bool NoSystemBackdrop;
     public static bool NoExtend;
+    public static bool Glass0;
 
     public static void Parse(string[] args)
     {
@@ -27,6 +28,7 @@ internal static class FrameExperiment
                 case "--accent": Accent = true; break;
                 case "--no-system-backdrop": NoSystemBackdrop = true; break;
                 case "--no-extend": NoExtend = true; break;
+                case "--glass0": Glass0 = true; break;
             }
         }
     }

@@ -38,6 +38,11 @@ jobs:
           Set-ItemProperty $k AppsUseLightTheme 0 -Type DWord
           Set-ItemProperty $k SystemUsesLightTheme 0 -Type DWord
           Set-ItemProperty $k EnableTransparency 1 -Type DWord
+          # Em VM sem GPU o DWM desliga desfoque/Acrylic; ForceEffectMode=2 força os efeitos.
+          reg add "HKLM\SOFTWARE\Microsoft\Windows\Dwm" /v ForceEffectMode /t REG_DWORD /d 2 /f
+          Stop-Process -Name dwm -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 8
+          Get-Process dwm -ErrorAction SilentlyContinue | Select-Object Id, StartTime
           Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber | Format-List
 
       - name: Capturar
@@ -59,7 +64,9 @@ jobs:
             @{ name = 'x5-accent'; args = @('--frame-mode=0', '--no-tint', '--accent', '--no-system-backdrop') },
             @{ name = 'x6-accent-sem-extend'; args = @('--frame-mode=0', '--no-tint', '--accent', '--no-system-backdrop', '--no-extend') },
             @{ name = 'x7-sem-backdrop'; args = @('--frame-mode=0', '--no-tint', '--no-system-backdrop') },
-            @{ name = 'x8-sem-extend'; args = @('--frame-mode=0', '--no-tint', '--no-extend') }
+            @{ name = 'x8-sem-extend'; args = @('--frame-mode=0', '--no-tint', '--no-extend') },
+            @{ name = 'x9-glass0-accent'; args = @('--frame-mode=0', '--no-tint', '--glass0', '--accent', '--no-system-backdrop', '--no-extend') },
+            @{ name = 'x10-glass0-accent-tinta'; args = @('--frame-mode=0', '--glass0', '--accent', '--no-system-backdrop', '--no-extend') }
           )
           foreach ($r in $runs) {
             $a = @("--diag=$out", "--name=$($r.name)") + $r.args
