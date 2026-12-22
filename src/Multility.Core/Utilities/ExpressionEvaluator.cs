@@ -76,21 +76,15 @@ public static class ExpressionEvaluator
             if (startsNumber)
             {
                 var start = i;
-                var sb = new StringBuilder();
-                var seenDecimal = false;
+                var raw = new StringBuilder();
                 while (i < s.Length)
                 {
                     var ch = s[i];
-                    if (char.IsDigit(ch)) { sb.Append(ch); i++; }
-                    else if ((ch == ',' || ch == '.') && i + 1 < s.Length && char.IsDigit(s[i + 1]))
-                    {
-                        if (seenDecimal) throw new ExpressionException($"Número inválido perto de “{Snippet(s, start)}”.");
-                        seenDecimal = true;
-                        sb.Append('.');
-                        i++;
-                    }
+                    if (char.IsDigit(ch) || ((ch == ',' || ch == '.') && i + 1 < s.Length && char.IsDigit(s[i + 1]))) { raw.Append(ch); i++; }
                     else break;
                 }
+                var sb = new StringBuilder(NormalizeNumber(raw.ToString())
+                    ?? throw new ExpressionException($"Número inválido perto de “{Snippet(s, start)}”."));
                 // Notação científica: 1,5e3, 2E-4 (só quando seguido de dígito; "2e" é 2 × e).
                 if (i < s.Length && (s[i] == 'e' || s[i] == 'E'))
                 {
@@ -142,6 +136,36 @@ public static class ExpressionEvaluator
         }
         list.Add(new Token(T.End, "", 0, s.Length));
         return list;
+    }
+
+    /// <summary>
+    /// "1,5" e "1.5" são decimais; com os dois sinais ("1.250,75" colado de um extrato, "1,250.75"), o último é o decimal e o
+    /// outro separa milhar; o mesmo sinal repetido em grupos de 3 ("1.234.567") é milhar. null = número malformado ("1,2,3").
+    /// </summary>
+    internal static string? NormalizeNumber(string raw)
+    {
+        var lastComma = raw.LastIndexOf(',');
+        var lastDot = raw.LastIndexOf('.');
+        char? decimalSep = null, groupSep = null;
+        if (lastComma >= 0 && lastDot >= 0)
+        {
+            (decimalSep, groupSep) = lastComma > lastDot ? (',', '.') : ('.', ',');
+            if (raw.IndexOf(decimalSep.Value) != raw.LastIndexOf(decimalSep.Value)) return null;
+        }
+        else if (lastComma >= 0 || lastDot >= 0)
+        {
+            var sep = lastComma >= 0 ? ',' : '.';
+            if (raw.IndexOf(sep) == raw.LastIndexOf(sep)) decimalSep = sep;
+            else groupSep = sep;
+        }
+        var intPart = decimalSep is { } d ? raw[..raw.IndexOf(d)] : raw;
+        if (groupSep is { } g)
+        {
+            var groups = intPart.Split(g);
+            if (groups[0].Length is 0 or > 3 || groups.Skip(1).Any(x => x.Length != 3)) return null;
+            intPart = string.Concat(groups);
+        }
+        return decimalSep is { } dec ? intPart + "." + raw[(raw.IndexOf(dec) + 1)..] : intPart;
     }
 
     private static string Snippet(string s, int start) => s.Substring(start, Math.Min(12, s.Length - start)).Trim();

@@ -20,6 +20,12 @@ public class UnitConverterTests
     [InlineData("2e3", 2000)]
     [InlineData("1,5 × 10^20", 1.5e20)]
     [InlineData("2 × 10^-3", 0.002)]
+    [InlineData("1.250", 1250)]
+    [InlineData("-12.500", -12500)]
+    [InlineData("0.250", 0.25)]
+    [InlineData("1.2500", 1.25)]
+    [InlineData("3.14159", 3.14159)]
+    [InlineData("1.250e3", 1250)]
     public void Parse_AcceptsCommaAndDot(string text, double expected)
     {
         Assert.True(NumberText.TryParse(text, out var v));
@@ -41,6 +47,20 @@ public class UnitConverterTests
     [InlineData(1e20, "1 × 10^20")]
     [InlineData(1.5e-12, "1,5 × 10^-12")]
     public void Format_IsReadable(double value, string expected) => Assert.Equal(expected, NumberText.Format(value));
+
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(15998.7)]
+    [InlineData(1250)]
+    [InlineData(-40)]
+    [InlineData(0.000123457)]
+    [InlineData(1.5e20)]
+    public void Format_ThenParse_RoundTrips(double value)
+    {
+        // Clicar numa linha do conversor reaproveita o texto mostrado: "1.000" não pode virar 1.
+        Assert.True(NumberText.TryParse(NumberText.Format(value), out var back));
+        Assert.Equal(value, back, 6);
+    }
 
     [Fact]
     public void Length_InchesAndMiles()
@@ -242,6 +262,9 @@ public class ExpressionEvaluatorTests
     [InlineData("3²", 9)]
     [InlineData("e", Math.E)]
     [InlineData("1,5e3", 1500)]
+    [InlineData("1.250,75 + 0,25", 1251)]
+    [InlineData("1,250.5", 1250.5)]
+    [InlineData("1.234.567 / 1000", 1234.567)]
     public void Precedence_AndSyntax(string expression, double expected) => Assert.Equal(expected, Eval(expression), 10);
 
     [Theory]
@@ -299,6 +322,8 @@ public class ExpressionEvaluatorTests
     [InlineData("sqrt(-1)", "Raiz quadrada de número negativo.", false)]
     [InlineData("log(0)", "Logaritmo só de número positivo.", false)]
     [InlineData("2 3", "Faltou um operador antes de “3”.", false)]
+    [InlineData("1,2,3", "Número inválido perto de “1,2,3”.", false)]
+    [InlineData("1.250,7,5", "Número inválido perto de “1.250,7,5”.", false)]
     [InlineData("2 # 3", "Caractere inválido: “#”.", false)]
     [InlineData("foo(2)", "Função ou nome desconhecido: “foo”.", false)]
     [InlineData("2.5!", "Fatorial só de inteiros não negativos.", false)]
