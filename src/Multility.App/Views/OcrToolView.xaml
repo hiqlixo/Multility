@@ -22,7 +22,7 @@
                                Visibility="{Binding TesseractMissing, Converter={StaticResource BoolToVis}}"
                                Text="Tesseract não encontrado. Mantenha a pasta &quot;tesseract&quot; ao lado do Multility.exe." />
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
-                               Text="Salva &quot;_ocr.pdf&quot; ao lado do original: a mesma página, com o texto invisível por cima para pesquisar e copiar. Nada sai do computador." />
+                               Text="Salva &quot;_ocr.pdf&quot; ao lado do original, com o texto invisível por cima para pesquisar e copiar." />
                     <Button Style="{StaticResource AccentButton}" Content="{Binding RunLabel}" Command="{Binding RunCommand}" />
                     <Button Style="{StaticResource GhostButton}" Content="Cancelar" Margin="0,8,0,0" Command="{Binding CancelCommand}"
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
