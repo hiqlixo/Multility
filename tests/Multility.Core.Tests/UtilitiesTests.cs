@@ -18,6 +18,8 @@ public class UnitConverterTests
     [InlineData("1.234.567", 1234567)]
     [InlineData(" -3 ", -3)]
     [InlineData("2e3", 2000)]
+    [InlineData("1,5 × 10^20", 1.5e20)]
+    [InlineData("2 × 10^-3", 0.002)]
     public void Parse_AcceptsCommaAndDot(string text, double expected)
     {
         Assert.True(NumberText.TryParse(text, out var v));

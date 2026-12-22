@@ -17,6 +17,15 @@ public static class NumberText
         value = 0;
         if (string.IsNullOrWhiteSpace(text)) return false;
         var s = text.Trim().Replace(" ", "").Replace("\u00A0", "").Replace('−', '-');
+        // "1,5 × 10^20", como o próprio Format escreve.
+        var times = s.IndexOfAny(['×', 'x', 'X', '*']);
+        if (times > 0 && s.IndexOf("10^", times, StringComparison.Ordinal) == times + 1)
+        {
+            if (!TryParse(s[..times], out var mantissa) ||
+                !int.TryParse(s[(times + 4)..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var exponent)) return false;
+            value = mantissa * Math.Pow(10, exponent);
+            return double.IsFinite(value);
+        }
         var lastComma = s.LastIndexOf(',');
         var lastDot = s.LastIndexOf('.');
         if (lastComma >= 0 && lastDot >= 0)

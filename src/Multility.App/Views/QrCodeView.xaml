@@ -1,0 +1,212 @@
+<UserControl x:Class="Multility.App.Views.QrCodeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Multility.App">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <local:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
+        <local:EmptyToVisibilityConverter x:Key="EmptyToVis" />
+
+        <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+            <Setter Property="Margin" Value="0,12,0,6" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="20,8,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1" HorizontalAlignment="Left">
+            <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Width="240" />
+        </Border>
+
+        <!-- ================= Gerar ================= -->
+        <Grid Grid.Row="1" Margin="0,14,0,0" Visibility="{Binding IsGenerator, Converter={StaticResource BoolToVis}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="460" />
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" />
+
+                    <!-- Texto ou link -->
+                    <StackPanel Visibility="{Binding IsText, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Texto ou endereço (https://…)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Style="{StaticResource TextArea}" Height="120"
+                                 Text="{Binding Text, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+                    </StackPanel>
+
+                    <!-- Wi-Fi -->
+                    <StackPanel Visibility="{Binding IsWifi, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Nome da rede (SSID)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Style="{StaticResource Field}" Text="{Binding Ssid, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+                        <TextBlock Text="Segurança" Style="{StaticResource FieldLabel}" />
+                        <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Securities}" SelectedItem="{Binding Security}" />
+                        <StackPanel Visibility="{Binding NeedsPassword, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Senha" Style="{StaticResource FieldLabel}" />
+                            <TextBox Style="{StaticResource Field}" FontFamily="Cascadia Mono, Consolas"
+                                     Text="{Binding WifiPassword, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+                        </StackPanel>
+                        <CheckBox Content="Rede oculta (não aparece na lista)" IsChecked="{Binding Hidden}" Margin="0,14,0,0" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,10,0,0"
+                                   Text="Quem apontar a câmera entra na rede sem digitar a senha. Bom para imprimir e deixar na sala ou no consultório." />
+                    </StackPanel>
+
+                    <!-- E-mail -->
+                    <StackPanel Visibility="{Binding IsEmail, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Para" Style="{StaticResource FieldLabel}" />
+                        <TextBox Style="{StaticResource Field}" Text="{Binding EmailTo, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+                        <TextBlock Text="Assunto (opcional)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Style="{StaticResource Field}" Text="{Binding EmailSubject, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+                        <TextBlock Text="Mensagem (opcional)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Style="{StaticResource TextArea}" Height="90"
+                                 Text="{Binding EmailBody, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+                    </StackPanel>
+
+                    <!-- Telefone -->
+                    <StackPanel Visibility="{Binding IsPhone, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Número com DDD" Style="{StaticResource FieldLabel}" />
+                        <TextBox Style="{StaticResource Field}" Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Text="Sem código do país, assume Brasil (+55). Para outro país, comece com +." />
+                    </StackPanel>
+
+                    <!-- WhatsApp -->
+                    <StackPanel Visibility="{Binding IsWhatsApp, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Número do WhatsApp com DDD" Style="{StaticResource FieldLabel}" />
+                        <TextBox Style="{StaticResource Field}" Text="{Binding WaNumber, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+                        <TextBlock Text="Mensagem já escrita (opcional)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Style="{StaticResource TextArea}" Height="90"
+                                 Text="{Binding WaMessage, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Text="Abre a conversa no WhatsApp (link wa.me). Sem código do país, assume Brasil (55)." />
+                    </StackPanel>
+
+                    <TextBlock Text="Correção de erros" Style="{StaticResource OptionLabel}" />
+                    <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                        <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding Levels}" SelectedItem="{Binding Level}" />
+                    </Border>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="Mais correção aguenta sujeira e dobras, mas deixa o código mais denso." />
+
+                    <TextBlock Text="Tamanho do PNG" Style="{StaticResource OptionLabel}" />
+                    <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Sizes}" SelectedItem="{Binding Size}" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Prévia -->
+            <StackPanel Grid.Column="2" Width="340">
+                <Border Width="340" Height="340" CornerRadius="12" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}"
+                        BorderThickness="1">
+                    <Grid>
+                        <Border Background="White" CornerRadius="8" Margin="10"
+                                Visibility="{Binding HasPreview, Converter={StaticResource BoolToVis}}">
+                            <Image Source="{Binding Preview}" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor" Margin="6" />
+                        </Border>
+                        <TextBlock Text="A prévia aparece aqui enquanto você digita." Style="{StaticResource Muted}" TextWrapping="Wrap"
+                                   TextAlignment="Center" Margin="40,0" VerticalAlignment="Center"
+                                   Visibility="{Binding HasPayload, Converter={StaticResource InverseBoolToVis}}" />
+                        <TextBlock Text="{Binding GenerateError}" Foreground="{StaticResource Danger}" TextWrapping="Wrap" TextAlignment="Center"
+                                   Margin="30,0" VerticalAlignment="Center"
+                                   Visibility="{Binding HasGenerateError, Converter={StaticResource BoolToVis}}" />
+                    </Grid>
+                </Border>
+                <TextBlock Text="{Binding SizeInfo}" Style="{StaticResource Muted}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                <UniformGrid Columns="3" Margin="0,10,0,0">
+                    <Button Style="{StaticResource GhostButton}" Content="Salvar PNG…" Margin="0,0,4,0" Click="OnSavePng"
+                            IsEnabled="{Binding CanExport}" />
+                    <Button Style="{StaticResource GhostButton}" Content="Salvar SVG…" Margin="4,0" Click="OnSaveSvg"
+                            IsEnabled="{Binding CanExport}" ToolTip="Vetorial: fica nítido em qualquer tamanho (gráficas, banners)" />
+                    <Button Style="{StaticResource AccentButton}" Content="Copiar" Height="36" FontSize="13" Margin="4,0,0,0" Click="OnCopyImage"
+                            IsEnabled="{Binding CanExport}" ToolTip="Copia a imagem do QR Code" />
+                </UniformGrid>
+                <TextBlock Text="Conteúdo do código" Style="{StaticResource Muted}" Margin="0,14,0,4"
+                           Visibility="{Binding HasPayload, Converter={StaticResource BoolToVis}}" />
+                <TextBox Text="{Binding Payload, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                         Foreground="{StaticResource TextMuted}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" TextWrapping="Wrap"
+                         MaxHeight="80" VerticalScrollBarVisibility="Auto"
+                         Visibility="{Binding HasPayload, Converter={StaticResource BoolToVis}}" />
+                <TextBlock Text="{Binding Notice}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
+                           Visibility="{Binding HasNotice, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ================= Ler ================= -->
+        <Grid Grid.Row="1" Margin="0,14,0,0" Visibility="{Binding IsReader, Converter={StaticResource BoolToVis}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Height="84" CornerRadius="10" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1.5"
+                    Background="{StaticResource Glass1}">
+                <DockPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Path DockPanel.Dock="Left" Data="{StaticResource GeoUpload}" Stroke="{StaticResource Accent}" StrokeThickness="1.6"
+                          Width="20" Height="20" Stretch="Uniform" Margin="0,0,12,0" />
+                    <TextBlock VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap">
+                        <Run Text="Solte uma imagem com QR Code · " Foreground="{StaticResource TextMuted}" />
+                        <Hyperlink Click="OnBrowse" Foreground="{StaticResource Accent}">abra do computador</Hyperlink>
+                        <Run Text=" ou " Foreground="{StaticResource TextMuted}" />
+                        <Hyperlink Click="OnPaste" Foreground="{StaticResource Accent}">cole um print (Ctrl+V)</Hyperlink>
+                    </TextBlock>
+                </DockPanel>
+            </Border>
+
+            <Grid Grid.Row="1" Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Width="260" Height="260" CornerRadius="12" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}"
+                        BorderThickness="1" VerticalAlignment="Top">
+                    <Grid>
+                        <Image Source="{Binding ReadImage}" Stretch="Uniform" Margin="10" />
+                        <TextBlock Text="Nenhuma imagem" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Visibility="{Binding HasReadImage, Converter={StaticResource InverseBoolToVis}}" />
+                    </Grid>
+                </Border>
+
+                <StackPanel Grid.Column="2" MaxWidth="560" HorizontalAlignment="Left">
+                    <TextBlock Text="{Binding ReadSource}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="Procurando QR Code…" Margin="0,8,0,0" FontSize="15"
+                               Visibility="{Binding IsReading, Converter={StaticResource BoolToVis}}" />
+                    <TextBlock Text="{Binding ReadError}" Foreground="{StaticResource Danger}" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Visibility="{Binding HasReadError, Converter={StaticResource BoolToVis}}" />
+
+                    <StackPanel Visibility="{Binding HasReadText, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding ReadKind}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Success}"
+                                   TextWrapping="Wrap" Margin="0,8,0,10" />
+                        <Border Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="10"
+                                Padding="12,10">
+                            <TextBox Text="{Binding ReadText, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                                     Foreground="{StaticResource Text}" SelectionBrush="{StaticResource Accent}" FontFamily="Cascadia Mono, Consolas"
+                                     FontSize="13" TextWrapping="Wrap" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
+                        </Border>
+                        <WrapPanel Margin="0,12,0,0">
+                            <Button Style="{StaticResource AccentButton}" Content="Copiar texto" Height="36" FontSize="13" Padding="16,0"
+                                    Margin="0,0,8,8" Command="{Binding CopyReadCommand}" />
+                            <Button Style="{StaticResource GhostButton}" Content="Abrir link" Margin="0,0,8,8" Command="{Binding OpenLinkCommand}"
+                                    Visibility="{Binding ReadIsLink, Converter={StaticResource BoolToVis}}" />
+                            <Button Style="{StaticResource GhostButton}" Content="Copiar senha do Wi-Fi" Margin="0,0,8,8"
+                                    Command="{Binding CopyPasswordCommand}"
+                                    Visibility="{Binding HasWifiPassword, Converter={StaticResource BoolToVis}}" />
+                            <Button Style="{StaticResource GhostButton}" Content="Gerar de novo" Margin="0,0,8,8" Command="{Binding UseReadCommand}"
+                                    ToolTip="Leva o conteúdo para a aba Gerar (para outro tamanho ou SVG)" />
+                        </WrapPanel>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Notice}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Visibility="{Binding HasNotice, Converter={StaticResource BoolToVis}}" />
+                    <TextBlock Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,14,0,0"
+                               Text="Lê prints, fotos e PDFs convertidos em imagem. Links não são abertos sozinhos: confira o endereço antes." />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>
