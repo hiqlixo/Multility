@@ -102,6 +102,8 @@ public static class ExternalTool
         catch (OperationCanceledException)
         {
             try { process.Kill(entireProcessTree: true); } catch { /* já terminou */ }
+            // No Windows o arquivo de saída só é liberado quando o processo termina de fato.
+            try { process.WaitForExit(5000); } catch { /* já terminou */ }
             throw;
         }
 

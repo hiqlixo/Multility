@@ -129,7 +129,11 @@ public static class MediaToolRunner
         }
         finally
         {
-            try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { /* melhor esforço */ }
+            for (var attempt = 0; attempt < 5 && File.Exists(temp); attempt++)
+            {
+                try { File.Delete(temp); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Thread.Sleep(100); }
+            }
         }
     }
 
