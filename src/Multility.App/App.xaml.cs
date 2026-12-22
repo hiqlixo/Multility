@@ -58,11 +58,13 @@ public partial class App : Application
                 : $"{r.Done} concluído(s), {r.Failed} com erro.";
             _tray.Notify("Multility", text);
         };
-        shell.Pdf.Completed += (_, r) =>
+        EventHandler<(int Done, int Failed)> notify = (_, r) =>
         {
             if (_window.IsActive) return;
-            _tray.Notify("Multility", r.Failed == 0 ? "PDF pronto." : $"{r.Done} concluído(s), {r.Failed} com erro.");
+            _tray.Notify("Multility", r.Failed == 0 ? "Pronto." : $"{r.Done} concluído(s), {r.Failed} com erro.");
         };
+        shell.Pdf.Completed += notify;
+        shell.Images.Completed += notify;
 
         _pipeCts = new CancellationTokenSource();
         _ = ListenForOtherInstancesAsync(_pipeCts.Token);
@@ -73,10 +75,11 @@ public partial class App : Application
         {
             shell.OpenTool(tool);
             // --run (só no diagnóstico): executa a ferramenta, para a captura mostrar o resultado e o CI conferir os arquivos.
-            if (diagDir is not null && shell.CurrentTool is PdfToolViewModel pdf)
+            if (diagDir is not null && shell.CurrentTool is FileToolViewModel fileTool)
             {
-                if (Arg("--password") is { } password) pdf.Password = pdf.PasswordConfirm = password;
-                if (e.Args.Contains("--run")) pdf.RunCommand.Execute(null);
+                if (fileTool is PdfToolViewModel pdf && Arg("--password") is { } password) pdf.Password = pdf.PasswordConfirm = password;
+                if (fileTool is ImageToolViewModel img && Arg("--text") is { } text) img.WatermarkText = text;
+                if (e.Args.Contains("--run")) fileTool.RunCommand.Execute(null);
             }
         }
         if (!startInTray || files.Length > 0) _window.ShowAndActivate();
