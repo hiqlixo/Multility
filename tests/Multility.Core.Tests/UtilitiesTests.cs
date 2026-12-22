@@ -415,6 +415,55 @@ public class QrCodeTests
         Assert.True(parsed.Value.Hidden);
     }
 
+    [Theory]
+    [InlineData("1234567")]
+    [InlineData("curta")]
+    public void Wifi_WpaPasswordTooShort_IsExplained(string password)
+    {
+        var ex = Assert.Throws<ConversionException>(() => QrPayload.Wifi("Casa", password, WifiSecurity.Wpa, hidden: false));
+        Assert.Contains("8 a 63", ex.Message);
+    }
+
+    [Fact]
+    public void Wifi_AccentsQuotesAndRoundTrip()
+    {
+        var payload = QrPayload.Wifi("Consultório \"Dr. José\"", "çã;é,\\:ok", WifiSecurity.Wpa, hidden: false);
+        var png = QrCodec.Png(payload, QrErrorLevel.M, 6);
+        var path = Temp(".png");
+        try
+        {
+            File.WriteAllBytes(path, png);
+            var read = QrCodec.DecodeFile(path);
+            Assert.Equal(payload, read);
+            var parsed = QrPayload.ParseWifi(read!)!.Value;
+            Assert.Equal("Consultório \"Dr. José\"", parsed.Ssid);
+            Assert.Equal("çã;é,\\:ok", parsed.Password);
+        }
+        finally { File.Delete(path); }
+
+        Assert.Equal("Casa", QrPayload.ParseWifi("WIFI:S:\"Casa\";T:WPA;P:\"12345678\";;")!.Value.Ssid);
+    }
+
+    [Fact]
+    public void Decode_SmallCodeInLargeScreenshot()
+    {
+        // Print de tela 4K com um QR de 2 px por módulo no canto: reduzir a imagem inteira antes de ler perdia o código.
+        var png = QrCodec.Png("https://exemplo.com.br/agenda", QrErrorLevel.M, 2);
+        using var qr = new MagickImage(png);
+        using var canvas = new MagickImage(new MagickColor("#20222B"), 3840, 2160);
+        canvas.Composite(qr, 3400, 1700, CompositeOperator.Over);
+        var path = Temp(".png");
+        try
+        {
+            canvas.Write(path, MagickFormat.Png);
+            Assert.Equal("https://exemplo.com.br/agenda", QrCodec.DecodeFile(path));
+            using var img = new MagickImage(path);
+            var bgra = img.GetPixelsUnsafe().ToByteArray(PixelMapping.BGRA)!;
+            Assert.Equal("https://exemplo.com.br/agenda", QrCodec.DecodePixels(bgra, (int)img.Width, (int)img.Height, QrPixelFormat.Bgra32));
+        }
+        finally { File.Delete(path); }
+    }
+
     [Fact]
     public void Payloads_EmailPhoneWhatsApp()
     {
