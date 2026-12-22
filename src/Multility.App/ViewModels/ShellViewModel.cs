@@ -88,6 +88,7 @@ public sealed class ShellViewModel : Observable
         Metadata = new MetadataToolViewModel();
         Passwords = new PasswordViewModel();
         Hashes = new HashViewModel();
+        Ocr = new OcrToolViewModel();
         _prefsPath = prefsPath ?? UserPrefs.DefaultPath;
         Prefs = UserPrefs.Load(_prefsPath);
 
@@ -123,6 +124,7 @@ public sealed class ShellViewModel : Observable
     public MetadataToolViewModel Metadata { get; }
     public PasswordViewModel Passwords { get; }
     public HashViewModel Hashes { get; }
+    public OcrToolViewModel Ocr { get; }
 
     public ObservableCollection<NavItemViewModel> Nav { get; } = [];
     public ObservableCollection<NavItemViewModel> Categories { get; } = [];
@@ -353,6 +355,7 @@ public sealed class ShellViewModel : Observable
         FileToolViewModel? target = PdfToolRunner.ToolIds.Contains(tool.Id) ? Pdf
             : Core.Images.ImageToolRunner.ToolIds.Contains(tool.Id) ? Images
             : tool.Id == "strip-metadata" ? Metadata
+            : tool.Id == "ocr-pdf" ? Ocr
             : null;
         if (target is not null)
         {
