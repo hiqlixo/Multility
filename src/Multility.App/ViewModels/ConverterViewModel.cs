@@ -11,37 +11,120 @@ using Multility.Core;
 
 namespace Multility.App.ViewModels;
 
-public sealed class CategoryOption(MediaKind kind, string label)
+/// <summary>Grupo de chips de um bloco (ex.: no vídeo, "Vídeo" e "Só o áudio"). Só um formato do bloco fica marcado.</summary>
+public sealed class FormatGroupViewModel : Observable
 {
-    public MediaKind Kind { get; } = kind;
-    public string Label { get; } = label;
+    private readonly ConvertBlockViewModel _block;
+    private OutputFormat? _selected;
+
+    public FormatGroupViewModel(ConvertBlockViewModel block, TargetGroup group, bool showLabel)
+    {
+        _block = block;
+        Label = group.Label;
+        Hint = group.Hint;
+        Formats = group.Formats;
+        ShowLabel = showLabel;
+    }
+
+    public string Label { get; }
+    public string? Hint { get; }
+    public bool HasHint => !string.IsNullOrEmpty(Hint);
+    public bool ShowLabel { get; }
+    public IReadOnlyList<OutputFormat> Formats { get; }
+
+    public OutputFormat? Selected
+    {
+        get => _selected;
+        set
+        {
+            // null chega quando o outro grupo do bloco foi marcado: não muda a escolha do bloco.
+            if (Set(ref _selected, value) && value is not null) _block.Choose(value, byUser: true);
+        }
+    }
+
+    internal void Sync(OutputFormat format)
+    {
+        var mine = Formats.Contains(format) ? format : null;
+        if (!Equals(_selected, mine))
+        {
+            _selected = mine;
+            Raise(nameof(Selected));
+        }
+    }
 }
 
+/// <summary>Bloco de opções de um tipo presente na fila: "Imagens · 3 arquivos → PNG, JPG, WebP…".</summary>
+public sealed class ConvertBlockViewModel : Observable
+{
+    private readonly Action<ConvertBlockViewModel, bool> _changed;
+    private OutputFormat _selected;
+    private int _count;
+
+    public ConvertBlockViewModel(SourceKind kind, int count, OutputFormat initial, Action<ConvertBlockViewModel, bool> changed)
+    {
+        Kind = kind;
+        _count = count;
+        _changed = changed;
+        var groups = AutoConvert.GroupsFor(kind);
+        Groups = groups.Select(g => new FormatGroupViewModel(this, g, showLabel: groups.Count > 1 || g.Hint is not null)).ToList();
+        _selected = initial;
+        foreach (var g in Groups) g.Sync(initial);
+    }
+
+    public SourceKind Kind { get; }
+    public IReadOnlyList<FormatGroupViewModel> Groups { get; }
+    public string Title => AutoConvert.Title(Kind, _count);
+    public OutputFormat Selected => _selected;
+
+    public int Count
+    {
+        get => _count;
+        set
+        {
+            if (Set(ref _count, value)) Raise(nameof(Title));
+        }
+    }
+
+    /// <summary>Marca o formato do bloco. <paramref name="byUser"/>: escolha feita na tela (fica lembrada).</summary>
+    public void Choose(OutputFormat format, bool byUser)
+    {
+        if (!AutoConvert.CanConvert(Kind, format)) return;
+        var changed = !Equals(_selected, format);
+        _selected = format;
+        foreach (var g in Groups) g.Sync(format);
+        if (!changed) return;
+        Raise(nameof(Selected));
+        _changed(this, byUser);
+    }
+}
+
+/// <summary>
+/// Aba Conversor: uma fila que aceita imagens, áudios, vídeos e PDFs ao mesmo tempo. Cada tipo presente ganha um bloco
+/// com os formatos possíveis para ele, e cada arquivo é convertido para o formato do bloco do seu tipo.
+/// Também atende "Converter imagem", "Converter áudio/vídeo" e "Extrair áudio" (com o formato pré-selecionado).
+/// </summary>
 public sealed class ConverterViewModel : Observable, IDiagnosticInput
 {
-    private CategoryOption _category;
-    private OutputFormat? _format;
+    private readonly Dictionary<SourceKind, OutputFormat> _chosen = [];
+    private readonly Dictionary<JobViewModel, long> _outputBytes = [];
     private int _quality = 80;
     private bool _stripMetadata = true;
     private bool _keepBesideOriginal = true;
     private string? _outputFolder;
     private bool _isBusy;
+    private bool _adding;
     private CancellationTokenSource? _cts;
 
     public ConverterViewModel()
     {
-        Categories =
-        [
-            new CategoryOption(MediaKind.Image, "Imagem"),
-            new CategoryOption(MediaKind.Audio, "Áudio"),
-            new CategoryOption(MediaKind.Video, "Vídeo"),
-        ];
-        _category = Categories[0];
-        _format = OutputFormats.FirstOrDefault();
+        Jobs.CollectionChanged += (_, _) =>
+        {
+            if (_adding) return;
+            RefreshBlocks();
+            RaiseSummary();
+        };
 
-        Jobs.CollectionChanged += (_, _) => RaiseSummary();
-
-        ConvertCommand = new RelayCommand(async _ => await ConvertAllAsync(), _ => !IsBusy && Jobs.Any(j => j.Kind != MediaKind.Unknown));
+        ConvertCommand = new RelayCommand(async _ => await ConvertAllAsync(), _ => !IsBusy && Jobs.Any(j => j.IsSupported));
         CancelCommand = new RelayCommand(_ => _cts?.Cancel(), _ => IsBusy);
         ClearCommand = new RelayCommand(_ => Jobs.Clear(), _ => !IsBusy && Jobs.Count > 0);
         RemoveCommand = new RelayCommand(p => { if (p is JobViewModel j && !IsBusy) Jobs.Remove(j); });
@@ -49,40 +132,35 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
         {
             if (p is JobViewModel { OutputPath: { } path } && File.Exists(path))
             {
-                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+                try
+                {
+                    Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+                }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+                {
+                    // Sem Explorador de Arquivos: nada a mostrar.
+                }
             }
         });
     }
 
     public ObservableCollection<JobViewModel> Jobs { get; } = [];
 
-    public IReadOnlyList<CategoryOption> Categories { get; }
+    /// <summary>Um bloco por tipo presente na fila, na ordem imagem, vídeo, áudio, PDF.</summary>
+    public ObservableCollection<ConvertBlockViewModel> Blocks { get; } = [];
 
-    public CategoryOption Category
-    {
-        get => _category;
-        set
-        {
-            if (!Set(ref _category, value)) return;
-            Raise(nameof(OutputFormats));
-            Format = OutputFormats.FirstOrDefault();
-            Raise(nameof(ShowQuality));
-        }
-    }
+    public bool HasBlocks => Blocks.Count > 0;
 
-    public IReadOnlyList<OutputFormat> OutputFormats => Formats.ForCategory(Category.Kind);
+    /// <summary>Última escolha de formato por tipo (preferências do usuário). O painel liga isto a <see cref="UserPrefs"/>.</summary>
+    public IDictionary<string, string>? RememberedFormats { get; set; }
 
-    public OutputFormat? Format
-    {
-        get => _format;
-        set
-        {
-            if (Set(ref _format, value)) Raise(nameof(ShowQuality));
-        }
-    }
+    /// <summary>O usuário trocou um formato: hora de salvar as preferências.</summary>
+    public event EventHandler? RememberedFormatsChanged;
 
-    /// <summary>Formatos sem perda (PNG, WAV, FLAC...) e o GIF animado não usam o controle de qualidade.</summary>
-    public bool ShowQuality => Format?.Id is not ("png" or "bmp" or "tiff" or "ico" or "wav" or "flac" or "gif" or "gif-anim");
+    /// <summary>JPG/WebP/AVIF e os formatos de áudio e vídeo com perda usam a qualidade; PNG, WAV, FLAC, GIF... não.</summary>
+    public bool ShowQuality => Blocks.Any(b => b.Kind != SourceKind.Pdf && UsesQuality(b.Selected));
+
+    private static bool UsesQuality(OutputFormat f) => f.Id is not ("png" or "bmp" or "tiff" or "ico" or "wav" or "flac" or "gif" or "gif-anim" or "pdf");
 
     public int Quality { get => _quality; set => Set(ref _quality, Math.Clamp(value, 10, 100)); }
 
@@ -131,7 +209,7 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
             var done = Jobs.Where(j => j.State == JobState.Done).ToList();
             if (done.Count == 0) return Jobs.Count == 0 ? "" : $"Total: {ConversionService.FormatSize(total)}";
             var before = done.Sum(j => j.InputBytes);
-            var after = done.Sum(j => j.OutputPath is { } p && File.Exists(p) ? new FileInfo(p).Length : 0);
+            var after = done.Sum(j => _outputBytes.GetValueOrDefault(j));
             return $"Convertidos: {ConversionService.FormatSize(before)} → {ConversionService.FormatSize(after)}";
         }
     }
@@ -141,7 +219,7 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
         get
         {
             if (IsBusy) return "Convertendo…";
-            var n = Jobs.Count(j => j.Kind != MediaKind.Unknown);
+            var n = Jobs.Count(j => j.IsSupported);
             return n switch { 0 => "Converter", 1 => "Converter 1 arquivo", _ => $"Converter {n} arquivos" };
         }
     }
@@ -155,57 +233,99 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
     public RelayCommand RevealCommand { get; }
 
     /// <summary>
-    /// Se true, a categoria de saída acompanha o tipo dos arquivos adicionados.
-    /// Ferramentas com destino fixo (ex.: Extrair áudio) desligam isso.
+    /// Prepara a aba para quem a abriu. <paramref name="preset"/> pré-seleciona formatos por tipo (ex.: Extrair áudio:
+    /// vídeo → MP3) sem virar preferência; sem preset, valem a última escolha do usuário e os padrões.
     /// </summary>
-    public bool AutoSelectCategory { get; set; } = true;
-
-    /// <summary>Prepara o conversor para uma ferramenta do painel.</summary>
-    public void Configure(MediaKind category, string? formatId, bool autoSelectCategory)
+    public void Configure(IReadOnlyDictionary<SourceKind, string>? preset = null)
     {
         if (IsBusy) return;
-        AutoSelectCategory = autoSelectCategory;
-        Category = Categories.First(c => c.Kind == category);
-        if (formatId is not null)
+        _chosen.Clear();
+        if (preset is not null)
         {
-            Format = OutputFormats.FirstOrDefault(f => f.Id == formatId) ?? Format;
+            foreach (var (kind, id) in preset)
+            {
+                if (Formats.All.FirstOrDefault(f => f.Id == id) is { } format && AutoConvert.CanConvert(kind, format)) _chosen[kind] = format;
+            }
         }
+        foreach (var block in Blocks) block.Choose(InitialFormat(block.Kind), byUser: false);
+        Raise(nameof(ShowQuality));
     }
 
-    public void AddPaths(IEnumerable<string> paths)
+    /// <summary>Adiciona arquivos (pastas são abertas, só com os tipos convertíveis). Devolve um aviso, ou null.</summary>
+    public string? AddPaths(IEnumerable<string> paths)
     {
-        var files = new List<string>();
-        foreach (var p in paths)
-        {
-            if (Directory.Exists(p))
-            {
-                // Pastas protegidas (ex.: "Configurações locais") são puladas em vez de derrubar o app.
-                var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
-                files.AddRange(Directory.EnumerateFiles(p, "*", options).Where(f => Formats.KindOf(f) != MediaKind.Unknown));
-            }
-            else if (File.Exists(p))
-            {
-                files.Add(p);
-            }
-        }
+        if (IsBusy) return "Espere terminar para adicionar mais arquivos.";
+        var (files, truncated) = InputFiles.Expand(paths, AutoConvert.IsSupported);
 
         var existing = new HashSet<string>(Jobs.Select(j => j.Path), StringComparer.OrdinalIgnoreCase);
-        var added = files.Where(existing.Add).Select(f => new JobViewModel(f)).ToList();
-        foreach (var job in added) Jobs.Add(job);
-
-        // Seleciona automaticamente a categoria do tipo mais comum entre os arquivos novos.
-        var dominant = added.Where(j => j.Kind != MediaKind.Unknown)
-            .GroupBy(j => j.Kind).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
-        if (AutoSelectCategory && dominant is { } kind && !IsBusy)
+        _adding = true;
+        try
         {
-            Category = Categories.First(c => c.Kind == kind);
+            foreach (var f in files.Where(existing.Add))
+            {
+                Jobs.Add(new JobViewModel(f, AutoConvert.IsSupported(f), AutoConvert.UnsupportedText));
+            }
+        }
+        finally
+        {
+            _adding = false;
+        }
+        RefreshBlocks();
+        RaiseSummary();
+
+        if (truncated) return $"Muitos arquivos: só os primeiros {InputFiles.DefaultMax:N0} entraram na fila.";
+        if (files.Count == 0) return "Nenhuma imagem, áudio, vídeo ou PDF encontrado.";
+        return null;
+    }
+
+    private OutputFormat InitialFormat(SourceKind kind)
+    {
+        if (_chosen.TryGetValue(kind, out var chosen)) return chosen;
+        string? remembered = null;
+        RememberedFormats?.TryGetValue(kind.ToString(), out remembered);
+        return AutoConvert.DefaultFor(kind, Jobs.Select(j => j.Path).Where(p => AutoConvert.Detect(p) == kind), remembered);
+    }
+
+    /// <summary>Acompanha a fila: cria o bloco de um tipo novo, atualiza contagens e tira os tipos que saíram.</summary>
+    private void RefreshBlocks()
+    {
+        var summary = AutoConvert.Summarize(Jobs.Select(j => j.Path));
+        var present = summary.ToDictionary(s => s.Kind, s => s.Count);
+
+        foreach (var gone in Blocks.Where(b => !present.ContainsKey(b.Kind)).ToList()) Blocks.Remove(gone);
+        for (var i = 0; i < summary.Count; i++)
+        {
+            var (kind, count) = summary[i];
+            var block = Blocks.FirstOrDefault(b => b.Kind == kind);
+            if (block is null)
+            {
+                block = new ConvertBlockViewModel(kind, count, InitialFormat(kind), OnBlockChanged);
+                Blocks.Insert(i, block);
+            }
+            else
+            {
+                block.Count = count;
+            }
+        }
+        Raise(nameof(HasBlocks));
+        Raise(nameof(ShowQuality));
+    }
+
+    private void OnBlockChanged(ConvertBlockViewModel block, bool byUser)
+    {
+        Raise(nameof(ShowQuality));
+        if (!byUser) return;
+        _chosen[block.Kind] = block.Selected;
+        if (RememberedFormats is not null)
+        {
+            RememberedFormats[block.Kind.ToString()] = block.Selected.Id;
+            RememberedFormatsChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
     private async Task ConvertAllAsync()
     {
-        if (Format is null) return;
-        var format = Format;
+        var plan = Blocks.ToDictionary(b => b.Kind, b => b.Selected);
         var options = new ConversionOptions
         {
             Quality = Quality,
@@ -213,27 +333,34 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
             OutputDirectory = KeepBesideOriginal ? null : OutputFolder,
         };
 
-        var jobs = Jobs.Where(j => j.Kind != MediaKind.Unknown).ToList();
-        foreach (var job in jobs) job.Reset();
+        var jobs = Jobs.Where(j => j.IsSupported).ToList();
+        foreach (var job in jobs)
+        {
+            job.Reset();
+            _outputBytes.Remove(job);
+        }
 
         IsBusy = true;
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
 
         // Imagens em paralelo (no máximo 4: uma foto de 50 MP ocupa 200 MB e o ImageMagick já usa vários núcleos);
-        // áudio e vídeo (o FFmpeg também usa vários núcleos) dois por vez.
-        var parallel = format.Kind == MediaKind.Image ? Math.Clamp(Environment.ProcessorCount / 2, 2, 4) : 2;
-        using var gate = new SemaphoreSlim(parallel);
+        // áudio e vídeo (o FFmpeg também usa vários núcleos) dois por vez; PDFs um por vez (o PDFium não é paralelo).
+        using var imageGate = new SemaphoreSlim(Math.Clamp(Environment.ProcessorCount / 2, 2, 4));
+        using var mediaGate = new SemaphoreSlim(2);
+        using var pdfGate = new SemaphoreSlim(1);
 
         var tasks = jobs.Select(async job =>
         {
-            if (!format.CanConvert(job.Kind))
+            var kind = AutoConvert.Detect(job.Path);
+            if (!plan.TryGetValue(kind, out var format))
             {
                 job.State = JobState.Skipped;
-                job.Status = $"Ignorado ({ConversionService.Describe(job.Kind)})";
+                job.Status = AutoConvert.UnsupportedText;
                 return;
             }
 
+            var gate = kind switch { SourceKind.Image => imageGate, SourceKind.Pdf => pdfGate, _ => mediaGate };
             await gate.WaitAsync(ct).ConfigureAwait(true);
             try
             {
@@ -245,12 +372,14 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
                     job.Progress = v * 100;
                     job.Status = $"{v:P0}";
                 });
-                var result = await ConversionService.ConvertAsync(job.Path, format, options, progress, ct).ConfigureAwait(true);
-                job.OutputPath = result.OutputPath;
+                var outputs = await AutoConvert.ConvertAsync(job.Path, format, options, progress, ct).ConfigureAwait(true);
+                var outBytes = outputs.Sum(p => File.Exists(p) ? new FileInfo(p).Length : 0);
+                _outputBytes[job] = outBytes;
+                job.OutputPath = outputs.Count > 0 ? outputs[0] : null;
                 job.Progress = 100;
                 job.State = JobState.Done;
-                job.Status = "Concluído";
-                job.SizeText = $"{ConversionService.FormatSize(result.InputBytes)} → {ConversionService.FormatSize(result.OutputBytes)}";
+                job.Status = outputs.Count == 1 ? "Concluído" : $"{outputs.Count} imagens";
+                job.SizeText = $"{ConversionService.FormatSize(job.InputBytes)} → {ConversionService.FormatSize(outBytes)}";
             }
             catch (OperationCanceledException)
             {
@@ -261,7 +390,7 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
             {
                 job.State = JobState.Failed;
                 job.Status = "Erro";
-                job.Error = ex is ConversionException ? ex.Message : "Erro inesperado: " + ex.Message;
+                job.Error = FriendlyErrors.Describe(ex);
             }
             finally
             {
@@ -308,14 +437,18 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
         CommandManager.InvalidateRequerySuggested();
     }
 
-    /// <summary>Captura (--diag): --mode= escolhe o formato pelo id (ex.: webp, mp3) e --run converte.</summary>
+    /// <summary>
+    /// Captura (--diag): --mode= escolhe o formato pelo id ("webp", vale para todo tipo que o aceita) ou por tipo
+    /// ("image:webp,video:mp3,pdf:png"); --run converte.
+    /// </summary>
     public void ApplyDiagnostic(string? text, string? mode, bool run)
     {
-        if (mode is not null && Formats.All.FirstOrDefault(f => f.Id.Equals(mode, StringComparison.OrdinalIgnoreCase)) is { } format)
+        foreach (var (kind, format) in AutoConvert.ParseChoices(mode))
         {
-            Category = Categories.First(c => c.Kind == format.Kind);
-            Format = OutputFormats.FirstOrDefault(f => f.Id == format.Id) ?? Format;
+            _chosen[kind] = format;
+            Blocks.FirstOrDefault(b => b.Kind == kind)?.Choose(format, byUser: false);
         }
+        Raise(nameof(ShowQuality));
         if (run && ConvertCommand.CanExecute(null)) ConvertCommand.Execute(null);
     }
 }

@@ -46,6 +46,7 @@ public static class Icons
         ["unlock"] = G("M5,11 L19,11 A2,2 0 0 1 21,13 L21,20 A2,2 0 0 1 19,22 L5,22 A2,2 0 0 1 3,20 L3,13 A2,2 0 0 1 5,11 Z M7,11 L7,7 A5,5 0 0 1 16.9,6"),
         ["volume"] = G("M11,4.7 A0.7,0.7 0 0 0 9.8,4.2 L6.4,7.6 A1.4,1.4 0 0 1 5.4,8 L3,8 A1,1 0 0 0 2,9 L2,15 A1,1 0 0 0 3,16 L5.4,16 A1.4,1.4 0 0 1 6.4,16.4 L9.8,19.8 A0.7,0.7 0 0 0 11,19.3 Z M16,9 A5,5 0 0 1 16,15 M19.36,5.64 A9,9 0 0 1 19.36,18.36"),
         ["calendar"] = G("M5,4 L19,4 A2,2 0 0 1 21,6 L21,20 A2,2 0 0 1 19,22 L5,22 A2,2 0 0 1 3,20 L3,6 A2,2 0 0 1 5,4 Z M16,2 L16,6 M8,2 L8,6 M3,10 L21,10"),
+        ["convert"] = G("M3,12 A9,9 0 0 1 12,3 A9.75,9.75 0 0 1 18.74,5.74 L21,8 M21,3 L21,8 L16,8 M21,12 A9,9 0 0 1 12,21 A9.75,9.75 0 0 1 5.26,18.26 L3,16 M8,16 L3,16 L3,21"),
         ["upload"] = G("M21,15 L21,19 A2,2 0 0 1 19,21 L5,21 A2,2 0 0 1 3,19 L3,15 M17,8 L12,3 L7,8 M12,3 L12,15"),
     };
 
@@ -61,6 +62,7 @@ public static class Icons
 
     private static readonly Dictionary<string, string> ToolIcons = new()
     {
+        ["converter"] = "convert",
         ["convert-image"] = "image",
         ["compress-image"] = "shrink",
         ["resize-image"] = "expand",

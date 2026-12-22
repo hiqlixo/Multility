@@ -31,7 +31,7 @@
                           StrokeThickness="2" Width="24" Height="24" Stretch="None" VerticalAlignment="Center" />
                     <TextBlock x:Name="DropText" Margin="12,0,0,0" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap"
                                Foreground="{StaticResource TextMuted}">
-                        <Run Text="Solte arquivos ou pastas aqui · ou " />
+                        <Run Text="Solte imagens, áudios, vídeos ou PDFs · ou " />
                         <Hyperlink Click="OnBrowse" Foreground="{StaticResource Accent}">procure no computador</Hyperlink>
                     </TextBlock>
                 </DockPanel>
@@ -122,46 +122,57 @@
             </Grid>
         </Grid>
 
-        <!-- Coluna direita: opções de saída -->
+        <!-- Coluna direita: um bloco de formatos por tipo presente na fila + opções gerais -->
         <Border Grid.Column="1" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
                 CornerRadius="10" Margin="0,8,10,10">
             <DockPanel Margin="20">
-                <StackPanel DockPanel.Dock="Bottom">
+                <!-- Botão principal fora da rolagem: com três blocos o painel rola, mas o botão continua visível. -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                     <Button Style="{StaticResource AccentButton}" Content="{Binding ConvertLabel}" Command="{Binding ConvertCommand}" />
                     <Button Style="{StaticResource GhostButton}" Content="Cancelar" Margin="0,8,0,0"
                             Command="{Binding CancelCommand}"
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer x:Name="OptionsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                              PreviewMouseWheel="OnOptionsWheel">
                 <StackPanel>
                     <TextBlock Text="Saída" FontSize="14" FontWeight="SemiBold" />
 
-                    <TextBlock Text="Categoria" Style="{StaticResource Muted}" Margin="0,18,0,8" />
-                    <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
-                        <ListBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" DisplayMemberPath="Label"
-                                 ItemContainerStyle="{StaticResource Segment}" Background="Transparent" BorderThickness="0"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                            <ListBox.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Rows="1" />
-                                </ItemsPanelTemplate>
-                            </ListBox.ItemsPanel>
-                        </ListBox>
-                    </Border>
+                    <TextBlock Text="Solte arquivos para ver os formatos possíveis. O tipo de cada um é reconhecido sozinho."
+                               Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,0"
+                               Visibility="{Binding HasBlocks, Converter={StaticResource InverseBoolToVis}}" />
 
-                    <TextBlock Text="Formato" Style="{StaticResource Muted}" Margin="0,18,0,8" />
-                    <ListBox ItemsSource="{Binding OutputFormats}" SelectedItem="{Binding Format}"
-                             ItemContainerStyle="{StaticResource Chip}" Background="Transparent" BorderThickness="0"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel />
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                    </ListBox>
+                    <ItemsControl ItemsSource="{Binding Blocks}" Margin="0,6,0,0" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ConvertBlockViewModel}">
+                                <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="12,10,6,6" Margin="0,8,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                        <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:FormatGroupViewModel}">
+                                                    <StackPanel Margin="0,0,0,6">
+                                                        <StackPanel Visibility="{Binding ShowLabel, Converter={StaticResource BoolToVis}}" Margin="0,2,0,6">
+                                                            <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold"
+                                                                       Foreground="{StaticResource TextMuted}" />
+                                                            <TextBlock Text="{Binding Hint}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap"
+                                                                       Visibility="{Binding HasHint, Converter={StaticResource BoolToVis}}" />
+                                                        </StackPanel>
+                                                        <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Formats}"
+                                                                 SelectedItem="{Binding Selected}" DisplayMemberPath="Label"
+                                                                 AutomationProperties.Name="{Binding Label}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
-                    <StackPanel Margin="0,12,0,0" Visibility="{Binding ShowQuality, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Margin="0,18,0,0" Visibility="{Binding ShowQuality, Converter={StaticResource BoolToVis}}">
                         <DockPanel Margin="0,0,0,6">
                             <TextBlock DockPanel.Dock="Right" Text="{Binding Quality, StringFormat={}{0}%}" FontSize="12" />
                             <TextBlock Text="Qualidade" Style="{StaticResource Muted}" />

@@ -119,6 +119,7 @@ public partial class App : Application
                 if (e.Args.Contains("--run")) fileTool.RunCommand.Execute(null);
             }
             // Utilidades (painéis): --text= preenche a entrada, --mode= escolhe aba/categoria, --run grava (calculadora).
+            // Conversor: --mode=webp ou por tipo (--mode=image:webp,video:mp3,pdf:png) e --run converte.
             if (diagDir is not null && shell.CurrentTool is IDiagnosticInput diagInput)
                 diagInput.ApplyDiagnostic(Arg("--text"), Arg("--mode"), e.Args.Contains("--run"));
         }
@@ -132,7 +133,8 @@ public partial class App : Application
                 try
                 {
                     // --run: espera a ferramenta terminar (OCR e compressão levam alguns segundos) para capturar o resultado.
-                    for (var i = 0; i < 100 && shell.CurrentTool is FileToolViewModel { IsBusy: true }; i++) await Task.Delay(500);
+                    for (var i = 0; i < 100 && shell.CurrentTool is FileToolViewModel { IsBusy: true } or ConverterViewModel { IsBusy: true }; i++)
+                        await Task.Delay(500);
                     await Interop.FrameDiagnostics.RunAsync(window, diagDir, Arg("--name") ?? "diag");
                 }
                 finally { ExitApp(); }

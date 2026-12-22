@@ -6,7 +6,7 @@ using Microsoft.Win32;
 
 namespace Multility.App.Views;
 
-/// <summary>Ferramenta de conversão em lote (imagens, áudio e vídeo).</summary>
+/// <summary>Aba Conversor: fila mista (imagens, áudio, vídeo e PDF), com os formatos de cada tipo.</summary>
 public partial class ConverterView : UserControl
 {
     private Brush? _idleStroke;
@@ -32,12 +32,23 @@ public partial class ConverterView : UserControl
         {
             Title = "Escolher arquivos para converter",
             Multiselect = true,
-            // Mesmas extensões que Formats.KindOf reconhece.
-            Filter = "Imagens, áudio e vídeo|*.jpg;*.jpeg;*.jfif;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.avif;*.bmp;*.gif;*.ico;*.svg;*.jxl;*.psd;" +
+            // Mesmas extensões que AutoConvert.Detect reconhece.
+            Filter = "Imagens, áudio, vídeo e PDF|*.jpg;*.jpeg;*.jfif;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.avif;*.bmp;*.gif;*.ico;*.svg;*.jxl;*.psd;" +
                      "*.mp3;*.m4a;*.aac;*.wav;*.flac;*.ogg;*.oga;*.opus;*.aiff;*.aif;*.wma;*.amr;" +
-                     "*.mp4;*.mov;*.mkv;*.webm;*.avi;*.wmv;*.m4v;*.mpg;*.mpeg;*.3gp;*.flv;*.ts|Todos os arquivos|*.*",
+                     "*.mp4;*.mov;*.mkv;*.webm;*.avi;*.wmv;*.m4v;*.mpg;*.mpeg;*.3gp;*.flv;*.ts;*.pdf|Todos os arquivos|*.*",
         };
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) ViewModel?.AddPaths(dialog.FileNames);
+    }
+
+    /// <summary>
+    /// Os chips são ListBox, que engolem a roda do mouse mesmo sem ter o que rolar: o painel de opções rola por aqui,
+    /// esteja o mouse sobre um chip ou não.
+    /// </summary>
+    private void OnOptionsWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+    {
+        if (OptionsScroll.ScrollableHeight <= 0) return;
+        OptionsScroll.ScrollToVerticalOffset(OptionsScroll.VerticalOffset - e.Delta * 0.4); // 120 por "dente" = 48 px, como o padrão
+        e.Handled = true;
     }
 
     private void OnChooseFolder(object sender, RoutedEventArgs e)

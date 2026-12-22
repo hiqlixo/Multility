@@ -99,9 +99,14 @@ public sealed class ShellViewModel : Observable
         Prefs = UserPrefs.Load(_prefsPath);
         // Ferramentas que não existem mais (ou ids antigos) não contam nos favoritos nem nos recentes.
         Prefs.RemoveUnknown(id => ToolCatalog.ById(id) is not null);
+        // O Conversor lembra o último formato escolhido para cada tipo de arquivo.
+        Converter.RememberedFormats = Prefs.ConverterFormats;
+        Converter.RememberedFormatsChanged += (_, _) => SavePrefs();
 
         var neutral = BrushFrom("#F2F3F5");
         Nav.Add(new NavItemViewModel("home", "Início", Icons.Get("home"), neutral, () => ""));
+        // Conversor: abre direto a tela de conversão (não uma grade de cartões).
+        Nav.Add(new NavItemViewModel(ToolCatalog.ConverterId, "Conversor", Icons.Get("convert"), BrushFrom(ToolCatalog.Category("utilities").Accent), () => ""));
         Nav.Add(new NavItemViewModel("favorites", "Favoritos", Icons.Get("star"), BrushFrom("#FFB070"), () => Prefs.Favorites.Count.ToString()));
         Nav.Add(new NavItemViewModel("recents", "Recentes", Icons.Get("history"), neutral, () => ""));
         foreach (var c in ToolCatalog.Categories)
@@ -111,7 +116,12 @@ public sealed class ShellViewModel : Observable
         }
 
         _selectedNav = Nav[0];
-        SelectNavCommand = new RelayCommand(p => { if (p is NavItemViewModel n) Select(n); });
+        SelectNavCommand = new RelayCommand(p =>
+        {
+            if (p is not NavItemViewModel n) return;
+            if (n.Id == ToolCatalog.ConverterId) OpenTool(ToolCatalog.ById(ToolCatalog.ConverterId)!);
+            else Select(n);
+        });
         OpenPaletteCommand = new RelayCommand(_ => OpenPalette());
         ClosePaletteCommand = new RelayCommand(_ => IsPaletteOpen = false);
         CloseToolCommand = new RelayCommand(_ => CloseTool());
@@ -284,7 +294,7 @@ public sealed class ShellViewModel : Observable
         Prefs.ToggleFavorite(toolId);
         Prefs.Save(_prefsPath);
         foreach (var card in Tools.Concat(Suggestions).Concat(PaletteResults).Where(c => c.Tool.Id == toolId)) card.RefreshFavorite();
-        Nav[1].RefreshCount();
+        Nav.First(n => n.Id == "favorites").RefreshCount();
         if (_selectedNav.Id == "favorites") Select(_selectedNav);
     }
 
@@ -298,6 +308,12 @@ public sealed class ShellViewModel : Observable
             queueTool.AddPaths(raw);
             return;
         }
+        // Conversor: reconhece o tipo de cada arquivo (de pastas, só os convertíveis entram).
+        if (CurrentTool is ConverterViewModel converter)
+        {
+            if (converter.AddPaths(raw) is { } message) Notice = message;
+            return;
+        }
 
         var (list, truncated) = InputFiles.Expand(raw);
         var files = list.ToArray();
@@ -308,11 +324,6 @@ public sealed class ShellViewModel : Observable
         }
         if (truncated) Notice = $"Muitos arquivos: só os primeiros {InputFiles.DefaultMax:N0} foram considerados.";
 
-        if (CurrentTool is ConverterViewModel converter)
-        {
-            converter.AddPaths(files);
-            return;
-        }
         if (CurrentTool is FileToolViewModel)
         {
             Notice = "Espere terminar para adicionar mais arquivos.";
@@ -376,6 +387,7 @@ public sealed class ShellViewModel : Observable
         }
 
         Notice = null;
+        HighlightNav(_selectedNav.Id);
         Prefs.Touch(tool.Id);
         Prefs.Save(_prefsPath);
 
@@ -463,29 +475,40 @@ public sealed class ShellViewModel : Observable
             return;
         }
 
+        // Conversor e as ferramentas de conversão do catálogo: a mesma tela, com o formato pré-selecionado quando faz sentido.
         switch (tool.Id)
         {
+            case ToolCatalog.ConverterId:
             case "convert-image":
-                Converter.Configure(MediaKind.Image, null, autoSelectCategory: true);
-                break;
             case "convert-media":
-                var firstAudioOnly = _droppedPaths.Length > 0 && _droppedPaths.All(p => Formats.KindOf(p) == MediaKind.Audio);
-                Converter.Configure(firstAudioOnly ? MediaKind.Audio : MediaKind.Video, null, autoSelectCategory: true);
+                Converter.Configure();
                 break;
             case "extract-audio":
-                Converter.Configure(MediaKind.Audio, "mp3", autoSelectCategory: false);
+                Converter.Configure(new Dictionary<SourceKind, string> { [SourceKind.Video] = "mp3" });
                 break;
             default:
                 Notice = $"{tool.Name} ainda não está disponível.";
                 return;
         }
 
-        var accepted = _droppedPaths.Where(p => tool.AcceptsKind(FileKinds.Detect(p))).ToList();
-        if (accepted.Count > 0) Converter.AddPaths(accepted);
+        // O Conversor recebe tudo o que foi solto (o que ele não converte aparece como "Formato não suportado");
+        // as outras ficam só com os tipos que aceitam.
+        var accepted = tool.Id == ToolCatalog.ConverterId
+            ? _droppedPaths.ToList()
+            : _droppedPaths.Where(p => tool.AcceptsKind(FileKinds.Detect(p))).ToList();
+        if (accepted.Count > 0 && Converter.AddPaths(accepted) is { } message) Notice = message;
         ClearDrop();
 
         CurrentToolName = tool.Name;
         CurrentTool = Converter;
+        // A aba Conversor fica marcada na barra lateral enquanto está aberta.
+        if (tool.Id == ToolCatalog.ConverterId) HighlightNav(ToolCatalog.ConverterId);
+    }
+
+    /// <summary>Marca um item da barra lateral sem trocar a seção (fechar a ferramenta volta para ela).</summary>
+    private void HighlightNav(string id)
+    {
+        foreach (var n in Nav.Concat(Categories)) n.IsSelected = n.Id == id;
     }
 
     private void CloseTool()
