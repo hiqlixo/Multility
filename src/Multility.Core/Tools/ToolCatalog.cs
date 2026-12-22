@@ -106,6 +106,11 @@ public static class ToolCatalog
         new("markdown", "Editor Markdown", "Com prévia lado a lado", "text", ["md", "editor", "notas"], Txt, IsAvailable: true),
 
         // Utilidades
+        // Conversor: uma aba só para converter qualquer arquivo (também tem item próprio na barra lateral).
+        new(ConverterId, "Conversor", "Solte qualquer arquivo e escolha o formato", "utilities",
+            ["converter", "conversão", "transformar", "formato", "extensão", "mudar formato", "heic", "jpg", "png", "webp", "mp3", "mp4",
+             "pdf para imagem", "extrair áudio"],
+            [FileKind.Image, FileKind.Audio, FileKind.Video, FileKind.Pdf], IsAvailable: true),
         new("unit-converter", "Conversor de unidades", "Comprimento, massa, temperatura, pressão e mais", "utilities",
             ["medidas", "metros", "quilos", "litros", "temperatura", "mmhg", "pressão", "calorias", "bytes"], None, IsAvailable: true),
         new("date-calc", "Datas e idade", "Diferença entre datas, idade e dias úteis", "utilities",
@@ -125,6 +130,9 @@ public static class ToolCatalog
         new("anonymize-text", "Anonimizar texto", "Oculta nomes, CPF, telefone e e-mail", "security",
             ["cpf", "lgpd", "ocultar", "privacidade", "cns"], Txt, IsAvailable: true),
     ];
+
+    /// <summary>Id da aba Conversor (imagens, áudio, vídeo e PDF numa fila só).</summary>
+    public const string ConverterId = "converter";
 
     public static ToolInfo? ById(string id) => All.FirstOrDefault(t => t.Id == id);
 
@@ -152,16 +160,20 @@ public static class ToolCatalog
             .ToList();
     }
 
-    /// <summary>Ferramentas que aceitam todos os tipos soltos, disponíveis primeiro.</summary>
+    /// <summary>
+    /// Ferramentas que aceitam todos os tipos soltos, disponíveis primeiro. O Conversor vem na frente sempre que houver
+    /// algum arquivo convertível (os outros entram na fila dele como "Formato não suportado").
+    /// </summary>
     public static IReadOnlyList<ToolInfo> SuggestFor(IReadOnlyCollection<FileKind> kinds, int max = 6)
     {
         var distinct = kinds.Distinct().ToList();
         if (distinct.Count == 0) return [];
-        return All
-            .Where(t => distinct.All(t.AcceptsKind))
-            .OrderByDescending(t => t.IsAvailable)
-            .Take(max)
-            .ToList();
+        var converter = ById(ConverterId)!;
+        var others = All
+            .Where(t => t != converter && distinct.All(t.AcceptsKind))
+            .OrderByDescending(t => t.IsAvailable);
+        IEnumerable<ToolInfo> first = distinct.Any(converter.AcceptsKind) ? [converter] : [];
+        return first.Concat(others).Take(max).ToList();
     }
 
     private static int Score(ToolInfo tool, string q)

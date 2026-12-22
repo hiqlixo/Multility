@@ -1,0 +1,199 @@
+using Multility.Core.Pdf;
+
+namespace Multility.Core;
+
+/// <summary>Tipo de arquivo para a aba Conversor: decide o bloco em que o arquivo aparece e os formatos oferecidos.</summary>
+public enum SourceKind
+{
+    Unsupported,
+    Image,
+    Audio,
+    Video,
+    Pdf,
+}
+
+/// <summary>Grupo de formatos dentro do bloco de um tipo (ex.: no vídeo, "Vídeo" e "Só o áudio").</summary>
+/// <param name="Label">Título do grupo.</param>
+/// <param name="Hint">Explicação curta abaixo do título (pode ser nula).</param>
+public sealed record TargetGroup(string Label, string? Hint, IReadOnlyList<OutputFormat> Formats);
+
+/// <summary>
+/// Regras da aba Conversor: reconhece o tipo de cada arquivo (imagem, áudio, vídeo ou PDF), diz quais formatos
+/// de saída servem para cada tipo, escolhe um padrão sensato e converte cada arquivo com o motor certo.
+/// </summary>
+public static class AutoConvert
+{
+    /// <summary>Ordem dos blocos na tela.</summary>
+    public static readonly IReadOnlyList<SourceKind> Order = [SourceKind.Image, SourceKind.Video, SourceKind.Audio, SourceKind.Pdf];
+
+    /// <summary>Resolução das imagens geradas a partir de PDF (a mesma do padrão de "PDF → imagens").</summary>
+    public const int PdfDpi = 150;
+
+    /// <summary>Mensagem dos arquivos que o Conversor não sabe converter.</summary>
+    public const string UnsupportedText = "Formato não suportado";
+
+    public static SourceKind Detect(string path)
+    {
+        switch (Formats.KindOf(path))
+        {
+            case MediaKind.Image: return SourceKind.Image;
+            case MediaKind.Audio: return SourceKind.Audio;
+            case MediaKind.Video: return SourceKind.Video;
+        }
+        return Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase) ? SourceKind.Pdf : SourceKind.Unsupported;
+    }
+
+    public static bool IsSupported(string path) => Detect(path) != SourceKind.Unsupported;
+
+    public static IReadOnlyList<TargetGroup> GroupsFor(SourceKind kind) => kind switch
+    {
+        SourceKind.Image => [new("Formato", null, Formats.ForCategory(MediaKind.Image))],
+        SourceKind.Audio => [new("Formato", null, Formats.ForCategory(MediaKind.Audio))],
+        SourceKind.Video =>
+        [
+            new("Vídeo", null, Formats.ForCategory(MediaKind.Video)),
+            new("Só o áudio", "Extrai o som do vídeo", Formats.ForCategory(MediaKind.Audio)),
+        ],
+        SourceKind.Pdf => [new("Imagens", "Uma imagem por página", [Formats.ById("png"), Formats.ById("jpg")])],
+        _ => [],
+    };
+
+    public static IReadOnlyList<OutputFormat> TargetsFor(SourceKind kind) => GroupsFor(kind).SelectMany(g => g.Formats).ToList();
+
+    public static bool CanConvert(SourceKind kind, OutputFormat format) => TargetsFor(kind).Any(f => f.Id == format.Id);
+
+    /// <summary>Título do bloco: "Imagens · 3 arquivos", "Vídeo · 1 arquivo".</summary>
+    public static string Title(SourceKind kind, int count)
+    {
+        var one = count == 1;
+        var name = kind switch
+        {
+            SourceKind.Image => one ? "Imagem" : "Imagens",
+            SourceKind.Audio => one ? "Áudio" : "Áudios",
+            SourceKind.Video => one ? "Vídeo" : "Vídeos",
+            SourceKind.Pdf => one ? "PDF" : "PDFs",
+            _ => one ? "Outro" : "Outros",
+        };
+        return $"{name} · {count} {(one ? "arquivo" : "arquivos")}";
+    }
+
+    /// <summary>
+    /// Formato pré-selecionado de um tipo. A última escolha do usuário (<paramref name="rememberedId"/>) vale primeiro;
+    /// senão: imagem → JPG se houver HEIC/HEIF, senão PNG; áudio → MP3; vídeo → MP4 (H.264); PDF → PNG.
+    /// Imagem e áudio não sugerem o formato que todos os arquivos já têm (PNG → PNG, MP3 → MP3).
+    /// </summary>
+    public static OutputFormat DefaultFor(SourceKind kind, IEnumerable<string> inputs, string? rememberedId = null)
+    {
+        var targets = TargetsFor(kind);
+        if (targets.Count == 0) throw new ArgumentException("Tipo sem formatos de saída.", nameof(kind));
+        if (rememberedId is not null && targets.FirstOrDefault(f => f.Id.Equals(rememberedId, StringComparison.OrdinalIgnoreCase)) is { } remembered)
+        {
+            return remembered;
+        }
+
+        var exts = inputs.Select(p => Path.GetExtension(p).ToLowerInvariant()).ToList();
+        string[] preference = kind switch
+        {
+            SourceKind.Image => exts.Any(e => e is ".heic" or ".heif") ? ["jpg", "png"] : ["png", "jpg"],
+            SourceKind.Audio => ["mp3", "m4a"],
+            SourceKind.Video => ["mp4"],
+            _ => ["png", "jpg"],
+        };
+        foreach (var id in preference)
+        {
+            var format = targets.First(f => f.Id == id);
+            if (kind is SourceKind.Image or SourceKind.Audio && exts.Count > 0 && exts.All(e => SameFormat(e, format))) continue;
+            return format;
+        }
+        return targets.First(f => f.Id == preference[0]);
+    }
+
+    private static bool SameFormat(string ext, OutputFormat format) =>
+        ext == format.Extension
+        || (format.Id == "jpg" && ext is ".jpeg" or ".jfif")
+        || (format.Id == "tiff" && ext == ".tif");
+
+    /// <summary>Quantos arquivos de cada tipo há na fila, na ordem dos blocos (os não suportados ficam de fora).</summary>
+    public static IReadOnlyList<(SourceKind Kind, int Count)> Summarize(IEnumerable<string> paths)
+    {
+        var counts = paths.GroupBy(Detect).ToDictionary(g => g.Key, g => g.Count());
+        return Order.Where(counts.ContainsKey).Select(k => (k, counts[k])).ToList();
+    }
+
+    /// <summary>
+    /// Converte um arquivo para o formato escolhido no bloco do seu tipo. Imagem, áudio e vídeo geram um arquivo
+    /// (<see cref="ConversionService"/>); PDF gera uma imagem por página (<c>laudo_p1.png</c>, <c>laudo_p2.png</c>…),
+    /// ao lado do original e sem sobrescrever, como a ferramenta "PDF → imagens".
+    /// </summary>
+    public static async Task<IReadOnlyList<string>> ConvertAsync(string input, OutputFormat format, ConversionOptions options,
+        IProgress<double>? progress = null, CancellationToken ct = default)
+    {
+        var kind = Detect(input);
+        if (kind == SourceKind.Unsupported) throw new ConversionException(UnsupportedText + ".");
+        if (!CanConvert(kind, format))
+        {
+            throw new ConversionException($"{format.Label} não se aplica a {Describe(kind)}.");
+        }
+        if (!File.Exists(input)) throw new ConversionException("Arquivo não encontrado.");
+
+        if (kind == SourceKind.Pdf)
+        {
+            if (options.OutputDirectory is { } dir) Directory.CreateDirectory(dir);
+            var settings = new PdfToolSettings
+            {
+                RasterFormat = format.Id == "jpg" ? RasterFormat.Jpeg : RasterFormat.Png,
+                Dpi = PdfDpi,
+                OutputDirectory = options.OutputDirectory,
+            };
+            return await PdfToolRunner.RunPerFileAsync("pdf-to-images", input, settings, progress, ct).ConfigureAwait(false);
+        }
+
+        var result = await ConversionService.ConvertAsync(input, format, options, progress, ct).ConfigureAwait(false);
+        return [result.OutputPath];
+    }
+
+    private static string Describe(SourceKind kind) => kind switch
+    {
+        SourceKind.Image => "imagens",
+        SourceKind.Audio => "áudios",
+        SourceKind.Video => "vídeos",
+        SourceKind.Pdf => "PDFs",
+        _ => "este tipo de arquivo",
+    };
+
+    /// <summary>
+    /// Lê a escolha de formatos do modo diagnóstico (<c>--mode=</c>): "webp" (vale para todo tipo que aceita WebP)
+    /// ou por tipo, "image:webp,video:mp3,pdf:png". Ids e tipos desconhecidos são ignorados.
+    /// </summary>
+    public static IReadOnlyDictionary<SourceKind, OutputFormat> ParseChoices(string? text)
+    {
+        var result = new Dictionary<SourceKind, OutputFormat>();
+        if (string.IsNullOrWhiteSpace(text)) return result;
+        foreach (var part in text.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var colon = part.IndexOf(':');
+            var id = colon < 0 ? part : part[(colon + 1)..].Trim();
+            var format = Formats.All.FirstOrDefault(f => f.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+            if (format is null) continue;
+
+            if (colon < 0)
+            {
+                foreach (var kind in Order.Where(k => CanConvert(k, format))) result[kind] = format;
+            }
+            else if (ParseKind(part[..colon].Trim()) is { } kind && CanConvert(kind, format))
+            {
+                result[kind] = format;
+            }
+        }
+        return result;
+    }
+
+    private static SourceKind? ParseKind(string text) => Tools.ToolCatalog.Normalize(text) switch
+    {
+        "image" or "imagem" or "img" => SourceKind.Image,
+        "audio" => SourceKind.Audio,
+        "video" => SourceKind.Video,
+        "pdf" => SourceKind.Pdf,
+        _ => null,
+    };
+}

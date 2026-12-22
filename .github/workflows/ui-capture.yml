@@ -122,6 +122,8 @@ jobs:
             @{ name = 'mid-gif'; args = @('--open=video-to-gif', '--run', "$am\video.mp4") },
             @{ name = 'mid-volume'; args = @('--open=audio-volume', '--run', "$am\voz.wav") },
             @{ name = 'conv-extrair-audio'; args = @('--open=extract-audio', '--run', "$am\video.mp4") },
+            # Aba Conversor com fila mista (imagem, vídeo e PDF): um formato por tipo; o PDF vira uma imagem por página.
+            @{ name = 'conv-misto'; args = @('--open=converter', '--mode=image:jpg,video:m4a,pdf:png', '--run', "$am\foto1.png", "$am\video.mp4", "$am\foto1_e_outras.pdf") },
             # OCR (Tesseract): um PDF só com imagens e uma "digitalização" com texto em português.
             @{ name = 'ocr-pdf'; args = @('--open=ocr-pdf', '--run', "$am\foto1_e_outras.pdf", "$am\escaneado.png") }
           )
@@ -154,6 +156,7 @@ jobs:
                       'foto2_sem_metadados.png', 'foto1_e_outras_sem_metadados.pdf',
                       'video_aparado.mp4', 'video_comprimido.mp4', 'video.gif', 'voz_normalizado.wav',
                       'foto1.webp', 'video.mp3',
+                      'foto1.jpg', 'video.m4a', 'foto1_e_outras_p1.png', 'foto1_e_outras_p2.png',
                       'foto1_e_outras_ocr.pdf', 'escaneado_ocr.pdf'
           $missing = $expected | Where-Object { -not (Test-Path "amostras\$_") }
           if ($missing) { $missing | ForEach-Object { "::error::Não gerado: $_" }; exit 1 }

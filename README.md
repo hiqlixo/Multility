@@ -5,9 +5,9 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 
 ## O que faz (v1)
 
-São **42 ferramentas**, todas prontas: Imagens (8), PDF (14, inclui OCR), Mídia (6), Texto (6), Utilidades (4) e Segurança (4).
+São **43 ferramentas**, todas prontas: Imagens (8), PDF (14, inclui OCR), Mídia (6), Texto (6), Utilidades (5, inclui o Conversor) e Segurança (4).
 
-- **Painel** com barra lateral (Início, Favoritos, Recentes e as 6 categorias), cartões de ferramentas e estrela para favoritar.
+- **Painel** com barra lateral (Início, Conversor, Favoritos, Recentes e as 6 categorias), cartões de ferramentas e estrela para favoritar.
 - **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "senha", "juntar pdf"… e Enter abre a ferramenta. Busca sem acentos e com as palavras em qualquer ordem.
 - **Área de soltar universal**: solte arquivos ou pastas na janela; o Multility detecta o tipo e sugere as ferramentas certas. Com uma ferramenta aberta, o que é solto vai para a fila dela.
 - **Ctrl+V**: cola arquivos copiados no Explorer ou uma imagem (print, foto). Imagem colada é salva em `Downloads\Multility`.
@@ -16,6 +16,10 @@ São **42 ferramentas**, todas prontas: Imagens (8), PDF (14, inclui OCR), Mídi
 - Favoritos e recentes ficam em `%APPDATA%\Multility\prefs.json`; erros inesperados são registrados em `%LOCALAPPDATA%\Multility\erros.log` (nada é enviado).
 
 ### Conversor
+- **Aba Conversor** (logo abaixo de Início na barra lateral, ou "conversor" no Ctrl+K): solte um ou vários arquivos de qualquer tipo, misturados. O tipo de cada um é reconhecido sozinho e o painel mostra um bloco por tipo presente na fila, só com os formatos possíveis para ele — por exemplo "Imagens · 3 arquivos → PNG, JPG, WebP…", "Vídeo · 1 arquivo → MP4, WebM… / Só o áudio → MP3, M4A…", "PDF · 2 arquivos → PNG, JPG". Cada arquivo é convertido para o formato escolhido no bloco do seu tipo; arquivos de outros tipos ficam na fila como "Formato não suportado".
+- Formato inicial de cada tipo: a última escolha (lembrada em `prefs.json`); na primeira vez, imagem → JPG se houver HEIC, senão PNG; áudio → MP3; vídeo → MP4; PDF → PNG.
+- **PDF → PNG/JPG** gera uma imagem por página (`laudo_p1.png`, `laudo_p2.png`…, 150 dpi); **imagem → PDF** é uma das saídas de imagem.
+- "Converter imagem", "Converter áudio/vídeo" e "Extrair áudio" abrem a mesma tela (Extrair áudio já com vídeo → MP3). Ao soltar arquivos convertíveis no Início, o Conversor é a primeira sugestão.
 - Janela com efeito vidro (Acrylic do Windows 11; fundo sólido no Windows 10).
 - Arraste arquivos ou pastas para a janela, ou use "procure no computador".
 - **Imagens:** JPG, PNG, WebP, HEIC, AVIF, TIFF, BMP, GIF, ICO, SVG → PNG, JPG, WebP, AVIF, TIFF, BMP, GIF, ICO, PDF.
