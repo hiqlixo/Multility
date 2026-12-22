@@ -92,6 +92,30 @@ public class MediaArgumentsTests
         Assert.Equal(crf, MediaConverter.X264Crf(quality));
 
     [Fact]
+    public void Video_output_keeps_even_size_and_skips_subtitles()
+    {
+        foreach (var id in new[] { "mp4", "mp4-hevc", "webm", "mov", "mkv" })
+        {
+            var args = MediaConverter.BuildArguments("in.mkv", "out", Formats.ById(id), Default).ToList();
+            Assert.Contains("-sn", args);
+            Assert.Equal(MediaConverter.EvenSize, args[args.IndexOf("-vf") + 1]);
+        }
+    }
+
+    [Theory]
+    [InlineData("[out#0/mp4 @ 0x1] Error opening output file C:\\x.mp4.\nC:\\x.mp4: Permission denied", "Sem permissão")]
+    [InlineData("[mov,mp4 @ 0x2] moov atom not found\nC:\\v.mp4: Invalid data found when processing input", "corrompido")]
+    [InlineData("Output file does not contain any stream", "trilha")]
+    [InlineData("av_interleaved_write_frame(): No space left on device", "Disco cheio")]
+    [InlineData("algo estranho", "código 1")]
+    public void Ffmpeg_errors_are_explained_in_portuguese(string tail, string expected)
+    {
+        var msg = Multility.Core.Media.FfmpegRunner.Explain(1, tail);
+        Assert.Contains(expected, msg);
+        Assert.DoesNotContain("\n", msg); // uma linha só na barra de resultado
+    }
+
+    [Fact]
     public void Image_format_is_rejected() =>
         Assert.Throws<ConversionException>(() =>
             MediaConverter.BuildArguments("a.mov", "a.png", Formats.ById("png"), Default));
@@ -173,6 +197,101 @@ public class RealConversionTests : IDisposable
         Assert.EndsWith(".flac", result.OutputPath);
         Assert.True(result.OutputBytes > 0);
         Assert.Equal(1, reports[^1]);
+    }
+
+    [Fact]
+    public async Task Transparency_becomes_white_in_jpg()
+    {
+        var png = MakePng(alpha: true);
+        var result = await ConversionService.ConvertAsync(png, Formats.ById("jpg"), new ConversionOptions());
+        using var check = new MagickImage(result.OutputPath);
+        var pixel = check.GetPixels().GetPixel(10, 10).ToColor()!;
+        Assert.True(pixel.R > 240 && pixel.G > 240 && pixel.B > 240, $"esperado branco, veio {pixel}");
+    }
+
+    [Fact]
+    public async Task Parallel_conversions_with_same_name_never_overwrite_each_other()
+    {
+        // "foto.jpg" e "foto.bmp" para PNG ao mesmo tempo: antes as duas escolhiam "foto.png" e uma sumia.
+        var jpg = Path.Combine(_dir, "foto.jpg");
+        var bmp = Path.Combine(_dir, "foto.bmp");
+        using (var a = new MagickImage(MagickColors.Red, 300, 200)) a.Write(jpg, MagickFormat.Jpeg);
+        using (var b = new MagickImage(MagickColors.Blue, 200, 300)) b.Write(bmp, MagickFormat.Bmp);
+
+        var results = await Task.WhenAll(
+            Enumerable.Range(0, 3).SelectMany(_ => new[] { jpg, bmp })
+                .Select(p => ConversionService.ConvertAsync(p, Formats.ById("png"), new ConversionOptions())));
+        Assert.Equal(6, results.Select(r => r.OutputPath).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(results, r => Assert.True(new FileInfo(r.OutputPath).Length > 0));
+        Assert.Empty(Directory.GetFiles(_dir, "*.tmp"));
+    }
+
+    [Fact]
+    public async Task Animated_gif_stays_animated_as_webp_and_icc_survives_metadata_removal()
+    {
+        var gif = Path.Combine(_dir, "anim.gif");
+        using (var frames = new MagickImageCollection())
+        {
+            for (var i = 0; i < 3; i++) frames.Add(new MagickImage(i == 1 ? MagickColors.Red : MagickColors.Blue, 40, 30) { AnimationDelay = 10 });
+            frames.Write(gif, MagickFormat.Gif);
+        }
+        var webp = await ConversionService.ConvertAsync(gif, Formats.ById("webp"), new ConversionOptions());
+        using (var check = new MagickImageCollection(webp.OutputPath)) Assert.Equal(3, check.Count);
+
+        var adobe = Path.Combine(_dir, "adobe.jpg");
+        using (var image = new MagickImage(MagickColors.SteelBlue, 64, 48))
+        {
+            image.SetProfile(ColorProfiles.AdobeRGB1998);
+            var exif = new ExifProfile();
+            exif.SetValue(ExifTag.Make, "CameraTeste");
+            image.SetProfile(exif);
+            image.Write(adobe, MagickFormat.Jpeg);
+        }
+        var png = await ConversionService.ConvertAsync(adobe, Formats.ById("png"), new ConversionOptions { StripMetadata = true });
+        using (var check = new MagickImage(png.OutputPath))
+        {
+            Assert.Null(check.GetExifProfile());
+            Assert.Contains("Adobe", check.GetColorProfile()?.Description ?? "");
+        }
+    }
+
+    [Fact]
+    public async Task Odd_sized_video_converts_and_missing_audio_is_explained()
+    {
+        var ffmpeg = MediaConverter.LocateFfmpeg();
+        if (ffmpeg is null) return;
+
+        // Gravação de tela com medidas ímpares e sem áudio, com acento e espaço no nome.
+        var video = Path.Combine(_dir, "gravação de tela.mkv");
+        var gen = System.Diagnostics.Process.Start(ffmpeg, ["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+            "testsrc2=size=321x241:rate=10:duration=1", "-c:v", "ffv1", video])!;
+        await gen.WaitForExitAsync();
+
+        var mp4 = await ConversionService.ConvertAsync(video, Formats.ById("mp4"), new ConversionOptions());
+        Assert.True(mp4.OutputBytes > 0);
+        var info = await Multility.Core.Media.MediaProbe.ProbeAsync(mp4.OutputPath);
+        Assert.Equal((320, 240), (info.Width, info.Height));
+
+        var ex = await Assert.ThrowsAsync<ConversionException>(() =>
+            ConversionService.ConvertAsync(video, Formats.ById("mp3"), new ConversionOptions()));
+        Assert.Contains("não tem áudio", ex.Message);
+        Assert.False(File.Exists(Path.Combine(_dir, "gravação de tela.mp3"))); // a reserva do nome é apagada
+    }
+
+    [Fact]
+    public async Task Canceling_a_media_conversion_leaves_no_file()
+    {
+        var ffmpeg = MediaConverter.LocateFfmpeg();
+        if (ffmpeg is null) return;
+        var video = Path.Combine(_dir, "longo.mkv");
+        var gen = System.Diagnostics.Process.Start(ffmpeg, ["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+            "testsrc2=size=1280x720:rate=25:duration=20", "-c:v", "ffv1", video])!;
+        await gen.WaitForExitAsync();
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(800));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            ConversionService.ConvertAsync(video, Formats.ById("mp4-hevc"), new ConversionOptions { Quality = 100 }, null, cts.Token));
+        Assert.Equal(["longo.mkv"], Directory.GetFiles(_dir).Select(Path.GetFileName));
     }
 
     private sealed class SyncProgress(Action<double> report) : IProgress<double>

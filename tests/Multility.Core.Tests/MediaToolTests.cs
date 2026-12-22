@@ -94,6 +94,14 @@ public class MediaProbeParseTests
     }
 
     [Fact]
+    public void Detects_hdr_from_iphone()
+    {
+        var hdr = MediaProbe.Parse(PhoneVideo.Replace("yuv420p(tv, bt709)", "yuv420p10le(tv, bt2020nc/bt2020/arib-std-b67)"));
+        Assert.True(hdr.IsHdr);
+        Assert.False(MediaProbe.Parse(PhoneVideo).IsHdr);
+    }
+
+    [Fact]
     public void Unknown_duration_is_null() =>
         Assert.Null(MediaProbe.Parse("  Duration: N/A, start: 0.000000, bitrate: N/A\n  Stream #0:0: Audio: pcm_s16le, 8000 Hz").Duration);
 }
@@ -333,6 +341,32 @@ public class MediaToolRunTests(MediaSamples samples) : IClassFixture<MediaSample
         Assert.Empty(none);
         Assert.Empty(Directory.GetFiles(samples.Dir, "*.tmp*"));
         Assert.Empty(Directory.GetFiles(samples.Dir, "clipe_comprimido*"));
+    }
+
+    [Fact]
+    public async Task Hdr_video_is_tone_mapped_to_sdr()
+    {
+        if (samples.Ffmpeg is null) return;
+        // Clipe HLG 10 bits como os do iPhone (marcado bt2020/arib-std-b67), com nome acentuado.
+        var hlg = Path.Combine(samples.Dir, "vídeo hdr.mp4");
+        using (var p = System.Diagnostics.Process.Start(samples.Ffmpeg, ["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi",
+                   "-i", "testsrc2=size=320x240:rate=10:duration=1", "-c:v", "libx265", "-preset", "ultrafast", "-pix_fmt", "yuv420p10le",
+                   "-x265-params", "log-level=error", "-color_primaries", "bt2020", "-color_trc", "arib-std-b67",
+                   "-colorspace", "bt2020nc", hlg])!)
+        {
+            await p.WaitForExitAsync();
+        }
+        var source = await Probe(hlg);
+        if (!source.IsHdr) return; // ffmpeg local sem libx265 10 bits
+
+        var output = Assert.Single(await MediaToolRunner.RunAsync("compress-video", hlg, new MediaToolSettings { Crf = 40 }));
+        try
+        {
+            var text = await FfmpegRunner.RunAsync(["-hide_banner", "-nostdin", "-i", output], throwOnError: false);
+            Assert.False(MediaProbe.Parse(text).IsHdr);
+            Assert.Contains("yuv420p(", text);
+        }
+        finally { File.Delete(output); File.Delete(hlg); }
     }
 
     [Theory]

@@ -32,8 +32,10 @@ public partial class ConverterView : UserControl
         {
             Title = "Escolher arquivos para converter",
             Multiselect = true,
-            Filter = "Imagens, áudio e vídeo|*.jpg;*.jpeg;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.avif;*.bmp;*.gif;*.ico;*.svg;" +
-                     "*.mp3;*.m4a;*.aac;*.wav;*.flac;*.ogg;*.opus;*.aiff;*.wma;*.mp4;*.mov;*.mkv;*.webm;*.avi;*.wmv;*.m4v|Todos os arquivos|*.*",
+            // Mesmas extensões que Formats.KindOf reconhece.
+            Filter = "Imagens, áudio e vídeo|*.jpg;*.jpeg;*.jfif;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.avif;*.bmp;*.gif;*.ico;*.svg;*.jxl;*.psd;" +
+                     "*.mp3;*.m4a;*.aac;*.wav;*.flac;*.ogg;*.oga;*.opus;*.aiff;*.aif;*.wma;*.amr;" +
+                     "*.mp4;*.mov;*.mkv;*.webm;*.avi;*.wmv;*.m4v;*.mpg;*.mpeg;*.3gp;*.flv;*.ts|Todos os arquivos|*.*",
         };
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) ViewModel?.AddPaths(dialog.FileNames);
     }

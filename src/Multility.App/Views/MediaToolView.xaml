@@ -4,6 +4,15 @@
              xmlns:views="clr-namespace:Multility.App.Views">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <!-- Rótulos e dicas um pouco mais juntos que o padrão: os painéis de mídia têm muitas opções e a janela pode ter 640 px. -->
+        <Style x:Key="OptLabel" TargetType="TextBlock" BasedOn="{StaticResource OptionLabel}">
+            <Setter Property="Margin" Value="0,14,0,6" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Margin" Value="0,5,0,0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
     </UserControl.Resources>
 
     <Grid>
@@ -51,53 +60,67 @@
 
                         <!-- Aparar -->
                         <StackPanel Visibility="{Binding ShowTrim, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Trecho" Style="{StaticResource OptionLabel}" />
+                            <TextBlock Text="Trecho" Style="{StaticResource OptLabel}" />
                             <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding TrimRangeModes}" SelectedItem="{Binding TrimByDuration}" />
                             </Border>
-                            <TextBlock Text="Início" Style="{StaticResource OptionLabel}" />
-                            <TextBox Style="{StaticResource Field}" Text="{Binding TrimStartText, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Text="{Binding TrimEndLabel}" Style="{StaticResource OptionLabel}" />
-                            <TextBox Style="{StaticResource Field}" Text="{Binding TrimEndText, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
-                                       Text="Aceita 1:23, 01:02:03 ou segundos (83,5)." />
-                            <TextBlock Text="Corte" Style="{StaticResource OptionLabel}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Início" Style="{StaticResource OptLabel}" />
+                                    <TextBox Style="{StaticResource Field}" Text="{Binding TrimStartText, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{Binding TrimEndLabel}" Style="{StaticResource OptLabel}" />
+                                    <TextBox Style="{StaticResource Field}" Text="{Binding TrimEndText, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="Aceita 1:23, 01:02:03 ou segundos (83,5). Vazio = até o fim." />
+                            <TextBlock Text="Corte" Style="{StaticResource OptLabel}" />
                             <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding TrimModes}" SelectedItem="{Binding TrimMode}" />
                             </Border>
-                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding TrimModeHint}" />
+                            <TextBlock Style="{StaticResource Hint}" Text="{Binding TrimModeHint}" />
                         </StackPanel>
 
                         <!-- Comprimir vídeo -->
                         <StackPanel Visibility="{Binding ShowCompress, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Predefinição" Style="{StaticResource OptionLabel}" />
+                            <TextBlock Text="Predefinição" Style="{StaticResource OptLabel}" />
                             <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Presets}" SelectedItem="{Binding Preset}" />
-                            <TextBlock Text="Codificador" Style="{StaticResource OptionLabel}" />
+                            <TextBlock Text="Codificador" Style="{StaticResource OptLabel}" />
                             <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding Codecs}" SelectedItem="{Binding Codec}" />
                             </Border>
-                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding CodecHint}" />
-                            <TextBlock Text="Resolução máxima" Style="{StaticResource OptionLabel}" />
-                            <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Resolutions}" SelectedItem="{Binding Resolution}" />
+                            <TextBlock Style="{StaticResource Hint}" Text="{Binding CodecHint}" />
+                            <TextBlock Text="Resolução máxima" Style="{StaticResource OptLabel}" />
+                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                                <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding Resolutions}" SelectedItem="{Binding Resolution}" />
+                            </Border>
                             <StackPanel Visibility="{Binding UseCrf, Converter={StaticResource BoolToVis}}">
-                                <DockPanel Margin="0,18,0,6">
+                                <DockPanel Margin="0,14,0,6">
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding CrfLabel}" FontSize="12" />
-                                    <TextBlock Text="Qualidade" Style="{StaticResource Muted}" />
+                                    <TextBlock Text="Qualidade (→ melhor)" Style="{StaticResource Muted}" />
                                 </DockPanel>
                                 <Slider Minimum="18" Maximum="34" SmallChange="1" LargeChange="2" IsSnapToTickEnabled="True"
-                                        TickFrequency="1" Value="{Binding Crf}" IsDirectionReversed="True" />
-                                <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
-                                           Text="Para a direita: melhor qualidade e arquivo maior." />
+                                        TickFrequency="1" Value="{Binding Crf}" IsDirectionReversed="True"
+                                        ToolTip="Para a direita: melhor qualidade e arquivo maior." />
                             </StackPanel>
-                            <CheckBox Content="Caber em um tamanho (MB)" IsChecked="{Binding UseTarget}" Margin="0,16,0,0" />
-                            <DockPanel Margin="0,10,0,0" Visibility="{Binding UseTarget, Converter={StaticResource BoolToVis}}">
+                            <CheckBox Content="Caber em um tamanho (MB)" IsChecked="{Binding UseTarget}" Margin="0,14,0,0" />
+                            <DockPanel Margin="0,8,0,0" Visibility="{Binding UseTarget, Converter={StaticResource BoolToVis}}">
                                 <TextBlock DockPanel.Dock="Right" Text="MB" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="8,0,0,0" />
                                 <TextBox Style="{StaticResource Field}" Text="{Binding TargetText, UpdateSourceTrigger=PropertyChanged}" />
                             </DockPanel>
-                            <TextBlock Text="Áudio (AAC)" Style="{StaticResource OptionLabel}" />
-                            <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding AudioRates}" SelectedItem="{Binding AudioKbps}" />
-                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"
-                                       Text="Sai em MP4 pronto para a web. Nunca aumenta a resolução. Se não ficar ao menos 3% menor, nada é criado." />
+                            <TextBlock Text="Áudio (AAC)" Style="{StaticResource OptLabel}" />
+                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                                <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding AudioRates}" SelectedItem="{Binding AudioKbps}" />
+                            </Border>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                                       Text="Sai em MP4. Nunca amplia; se não ficar ao menos 3% menor, nada é criado." />
                         </StackPanel>
 
                         <!-- Vídeo → GIF -->
@@ -109,48 +132,48 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Início" Style="{StaticResource OptionLabel}" />
+                                    <TextBlock Text="Início" Style="{StaticResource OptLabel}" />
                                     <TextBox Style="{StaticResource Field}" Text="{Binding GifStartText, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Duração (s)" Style="{StaticResource OptionLabel}" />
+                                    <TextBlock Text="Duração (s)" Style="{StaticResource OptLabel}" />
                                     <TextBox Style="{StaticResource Field}" Text="{Binding GifDurationText, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
                             </Grid>
-                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                            <TextBlock Style="{StaticResource Hint}"
                                        Text="Até 30 segundos. Início aceita 1:23 ou segundos." />
-                            <TextBlock Text="Quadros por segundo" Style="{StaticResource OptionLabel}" />
+                            <TextBlock Text="Quadros por segundo" Style="{StaticResource OptLabel}" />
                             <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding GifFpsChoices}" SelectedItem="{Binding GifFps}" />
-                            <TextBlock Text="Largura" Style="{StaticResource OptionLabel}" />
+                            <TextBlock Text="Largura" Style="{StaticResource OptLabel}" />
                             <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding GifWidths}" SelectedItem="{Binding GifWidth}" />
-                            <TextBlock Text="Formato" Style="{StaticResource OptionLabel}" />
+                            <TextBlock Text="Formato" Style="{StaticResource OptLabel}" />
                             <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding GifFormats}" SelectedItem="{Binding GifFormat}" />
                             </Border>
-                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding GifFormatHint}" />
+                            <TextBlock Style="{StaticResource Hint}" Text="{Binding GifFormatHint}" />
                             <CheckBox Content="Repetir sem parar" IsChecked="{Binding GifLoop}" Margin="0,14,0,0" />
                         </StackPanel>
 
                         <!-- Volume -->
                         <StackPanel Visibility="{Binding ShowVolume, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Modo" Style="{StaticResource OptionLabel}" />
+                            <TextBlock Text="Modo" Style="{StaticResource OptLabel}" />
                             <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding VolumeModes}" SelectedItem="{Binding VolumeMode}" />
                             </Border>
                             <StackPanel Visibility="{Binding IsNormalize, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="Alvo (EBU R128)" Style="{StaticResource OptionLabel}" />
+                                <TextBlock Text="Alvo (EBU R128)" Style="{StaticResource OptLabel}" />
                                 <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding LoudnessTargets}" SelectedItem="{Binding Loudness}" />
-                                <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                                <TextBlock Style="{StaticResource Hint}"
                                            Text="Iguala o volume percebido: gravações baixas sobem, altas descem. −16 LUFS é o padrão de podcasts; −14, o das plataformas de música." />
                             </StackPanel>
                             <StackPanel Visibility="{Binding IsAdjust, Converter={StaticResource BoolToVis}}">
-                                <DockPanel Margin="0,18,0,6">
+                                <DockPanel Margin="0,14,0,6">
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding GainLabel}" FontSize="12" />
                                     <TextBlock Text="Ganho" Style="{StaticResource Muted}" />
                                 </DockPanel>
                                 <Slider Minimum="-20" Maximum="20" SmallChange="1" LargeChange="3" IsSnapToTickEnabled="True"
                                         TickFrequency="1" Value="{Binding GainDb}" />
-                                <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                                <TextBlock Style="{StaticResource Hint}"
                                            Text="Ao aumentar, um limitador segura os picos para o som não distorcer." />
                             </StackPanel>
                             <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap"

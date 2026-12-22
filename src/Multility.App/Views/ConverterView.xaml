@@ -25,15 +25,16 @@
             <Grid Grid.Row="0" Height="96">
                 <Rectangle x:Name="DropOutline" RadiusX="10" RadiusY="10" StrokeThickness="1.5"
                            StrokeDashArray="5 4" Stroke="{StaticResource StrokeStrong}" Fill="{StaticResource Glass1}" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Path Data="M12,16 L12,4 M7,9 L12,4 L17,9 M4,20 L20,20" Stroke="{StaticResource Accent}"
+                <!-- DockPanel (e não StackPanel) para o texto quebrar linha em janelas estreitas, como na fila das outras ferramentas. -->
+                <DockPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,0">
+                    <Path DockPanel.Dock="Left" Data="{StaticResource GeoUpload}" Stroke="{StaticResource Accent}"
                           StrokeThickness="2" Width="24" Height="24" Stretch="None" VerticalAlignment="Center" />
-                    <TextBlock x:Name="DropText" Margin="12,0,0,0" FontSize="14" VerticalAlignment="Center"
+                    <TextBlock x:Name="DropText" Margin="12,0,0,0" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap"
                                Foreground="{StaticResource TextMuted}">
                         <Run Text="Solte arquivos ou pastas aqui · ou " />
                         <Hyperlink Click="OnBrowse" Foreground="{StaticResource Accent}">procure no computador</Hyperlink>
                     </TextBlock>
-                </StackPanel>
+                </DockPanel>
             </Grid>
 
             <DockPanel Grid.Row="1" Margin="0,16,0,10">
@@ -85,6 +86,9 @@
                                                        Margin="10,0,0,0" VerticalAlignment="Center" />
                                             <ProgressBar Value="{Binding Progress}" Maximum="100" VerticalAlignment="Center" />
                                         </DockPanel>
+                                        <!-- O conversor não tem barra de resultado: o motivo do erro aparece no próprio item. -->
+                                        <TextBlock x:Name="ErrorText" Text="{Binding Error}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
+                                                   Foreground="{StaticResource Danger}" Visibility="Collapsed" />
                                     </StackPanel>
                                     <TextBlock x:Name="StatusText" Grid.Column="2" Text="{Binding Status}" FontSize="12"
                                                Foreground="{StaticResource TextMuted}" TextAlignment="Right" VerticalAlignment="Center" />
@@ -109,6 +113,7 @@
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding State}" Value="Failed">
                                     <Setter TargetName="StatusText" Property="Foreground" Value="{StaticResource Danger}" />
+                                    <Setter TargetName="ErrorText" Property="Visibility" Value="Visible" />
                                 </DataTrigger>
                             </DataTemplate.Triggers>
                         </DataTemplate>
@@ -128,6 +133,7 @@
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
 
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <TextBlock Text="Saída" FontSize="14" FontWeight="SemiBold" />
 
@@ -173,6 +179,7 @@
                                    TextTrimming="CharacterEllipsis" ToolTip="{Binding OutputFolderText}" Margin="0,0,8,0" />
                     </DockPanel>
                 </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </Border>
     </Grid>

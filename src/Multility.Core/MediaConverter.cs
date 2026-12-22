@@ -32,8 +32,11 @@ public static partial class MediaConverter
     }
 
     /// <summary>Monta os argumentos do FFmpeg. Público para ser testável sem executar nada.</summary>
-    public static IReadOnlyList<string> BuildArguments(string input, string output, OutputFormat format, ConversionOptions options)
+    /// <param name="hdr">Entrada HDR: o vídeo passa por mapeamento de tons para SDR (8 bits), senão sairia desbotado.</param>
+    public static IReadOnlyList<string> BuildArguments(string input, string output, OutputFormat format, ConversionOptions options,
+        bool hdr = false)
     {
+        var even = hdr ? Media.MediaToolRunner.HdrToSdr + "," + EvenSize : EvenSize;
         var q = options.ClampedQuality;
         var args = new List<string> { "-hide_banner", "-nostdin", "-y", "-i", input };
 
@@ -65,20 +68,26 @@ public static partial class MediaConverter
             case "mp4":
             case "mov":
             case "mkv":
+                // Legendas e trilhas de dados ficam de fora: legenda em imagem (Blu-ray/DVD) não vira texto e faria o FFmpeg falhar.
+                // H.264/H.265 em 4:2:0 exigem largura e altura pares (gravações de tela costumam ser ímpares).
+                args.AddRange(["-sn", "-dn", "-vf", even]);
                 args.AddRange(["-c:v", "libx264", "-preset", "medium", "-crf", X264Crf(q).ToString(CultureInfo.InvariantCulture),
                     "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k"]);
                 if (format.Id is "mp4" or "mov") args.AddRange(["-movflags", "+faststart"]);
                 break;
             case "mp4-hevc":
+                args.AddRange(["-sn", "-dn", "-vf", even]);
                 args.AddRange(["-c:v", "libx265", "-preset", "medium", "-crf", (X264Crf(q) + 4).ToString(CultureInfo.InvariantCulture),
                     "-tag:v", "hvc1", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart"]);
                 break;
             case "webm":
+                args.AddRange(["-sn", "-dn", "-vf", even]);
                 args.AddRange(["-c:v", "libvpx-vp9", "-crf", (X264Crf(q) + 10).ToString(CultureInfo.InvariantCulture), "-b:v", "0",
                     "-row-mt", "1", "-c:a", "libopus", "-b:a", "128k"]);
                 break;
             case "gif-anim":
-                args.AddRange(["-vf", "fps=12,scale='min(720,iw)':-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse",
+                args.AddRange(["-vf", (hdr ? Media.MediaToolRunner.HdrToSdr + "," : "") +
+                    "fps=12,scale='min(720,iw)':-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse",
                     "-an", "-loop", "0"]);
                 break;
             default:
@@ -88,6 +97,9 @@ public static partial class MediaConverter
         args.AddRange(["-progress", "pipe:1", "-nostats", output]);
         return args;
     }
+
+    /// <summary>Arredonda largura e altura para baixo até o par mais próximo (1px no máximo).</summary>
+    internal const string EvenSize = "scale=trunc(iw/2)*2:trunc(ih/2)*2";
 
     // q 10..100 → CRF 35..18 (menor = melhor)
     internal static int X264Crf(int q) => (int)Math.Round(35 - (q - 10) * 17.0 / 90.0);
@@ -99,18 +111,34 @@ public static partial class MediaConverter
 
     internal static string VorbisQuality(int q) => Math.Round(q / 10.0).ToString(CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// Converte com o FFmpeg. Confere antes as trilhas do arquivo, para explicar em português o que falta
+    /// (vídeo sem áudio para extrair, "vídeo" que só tem áudio). Em erro ou cancelamento apaga a saída.
+    /// </summary>
     public static async Task ConvertAsync(string input, string output, OutputFormat format, ConversionOptions options,
         IProgress<double>? progress = null, CancellationToken ct = default)
     {
         try
         {
-            await Media.FfmpegRunner.RunAsync(BuildArguments(input, output, format, options), null, progress, ct).ConfigureAwait(false);
+            var info = await Media.MediaProbe.ProbeAsync(input, ct).ConfigureAwait(false);
+            CheckStreams(info, format, Path.GetFileName(input));
+            await Media.FfmpegRunner.RunAsync(BuildArguments(input, output, format, options, info.IsHdr), info.Duration, progress, ct)
+                .ConfigureAwait(false);
         }
         catch
         {
-            TryDelete(output);
+            ConversionService.DeleteWithRetry(output);
             throw;
         }
+    }
+
+    /// <summary>Recusa, com mensagem clara, conversões que o arquivo não permite.</summary>
+    public static void CheckStreams(Media.MediaInfo info, OutputFormat format, string name)
+    {
+        if (format.Kind == MediaKind.Audio && !info.HasAudio)
+            throw new ConversionException($"{name} não tem áudio para extrair.");
+        if (format.Kind == MediaKind.Video && !info.HasVideo)
+            throw new ConversionException($"{name} só tem áudio. Para ele, escolha um formato de áudio.");
     }
 
     internal static bool TryParseDuration(string line, out TimeSpan duration)
@@ -136,8 +164,4 @@ public static partial class MediaConverter
     [GeneratedRegex(@"Duration:\s*(\d+:\d{2}:\d{2}(?:\.\d+)?)")]
     private static partial Regex DurationRegex();
 
-    private static void TryDelete(string path)
-    {
-        try { if (File.Exists(path)) File.Delete(path); } catch { /* melhor esforço */ }
-    }
 }
