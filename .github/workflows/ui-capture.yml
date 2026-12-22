@@ -124,6 +124,9 @@ jobs:
             @{ name = 'conv-extrair-audio'; args = @('--open=extract-audio', '--run', "$am\video.mp4") },
             # Aba Conversor com fila mista (imagem, vídeo e PDF): um formato por tipo; o PDF vira uma imagem por página.
             @{ name = 'conv-misto'; args = @('--open=converter', '--mode=image:jpg,video:m4a,pdf:png', '--run', "$am\foto1.png", "$am\video.mp4", "$am\foto1_e_outras.pdf") },
+            # Conversor: legenda SRT → WebVTT e áudio sem capa → vídeo MP4 1280×720 com fundo escuro e o nome do arquivo.
+            @{ name = 'conv-legenda'; args = @('--open=converter', '--mode=subtitle:sub-vtt', '--run', "$am\legenda.srt") },
+            @{ name = 'conv-audio-capa'; args = @('--open=converter', '--mode=audio:mp4-cover', '--run', "$am\voz.wav") },
             # OCR (Tesseract): um PDF só com imagens e uma "digitalização" com texto em português.
             @{ name = 'ocr-pdf'; args = @('--open=ocr-pdf', '--run', "$am\foto1_e_outras.pdf", "$am\escaneado.png") }
           )
@@ -158,6 +161,7 @@ jobs:
                       'foto1.webp', 'video.mp3',
                       'foto1.jpg', 'video.m4a', 'foto1_e_outras_p1.png', 'foto1_e_outras_p2.png',
                       'foto1_e_outras_ocr.pdf', 'escaneado_ocr.pdf'
+          $expected += 'legenda.vtt', 'voz.mp4' # Conversor: legenda e áudio → vídeo com capa
           $missing = $expected | Where-Object { -not (Test-Path "amostras\$_") }
           if ($missing) { $missing | ForEach-Object { "::error::Não gerado: $_" }; exit 1 }
           # O PDF do OCR precisa ter a camada de texto do Tesseract (fonte invisível GlyphLessFont).

@@ -160,7 +160,8 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
     /// <summary>JPG/WebP/AVIF e os formatos de áudio e vídeo com perda usam a qualidade; PNG, WAV, FLAC, GIF... não.</summary>
     public bool ShowQuality => Blocks.Any(b => b.Kind != SourceKind.Pdf && UsesQuality(b.Selected));
 
-    private static bool UsesQuality(OutputFormat f) => f.Id is not ("png" or "bmp" or "tiff" or "ico" or "wav" or "flac" or "gif" or "gif-anim" or "pdf");
+    private static bool UsesQuality(OutputFormat f) => f.Id is not ("png" or "bmp" or "tiff" or "ico" or "wav" or "flac" or "gif" or "gif-anim" or "pdf")
+        && f.Id is not ("aiff" or "alac") && f.Kind != MediaKind.Unknown; // sem perda, e legendas/textos (Kind Unknown)
 
     public int Quality { get => _quality; set => Set(ref _quality, Math.Clamp(value, 10, 100)); }
 
@@ -378,7 +379,7 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
                 job.OutputPath = outputs.Count > 0 ? outputs[0] : null;
                 job.Progress = 100;
                 job.State = JobState.Done;
-                job.Status = outputs.Count == 1 ? "Concluído" : $"{outputs.Count} imagens";
+                job.Status = outputs.Count == 1 ? "Concluído" : $"{outputs.Count} {(kind == SourceKind.Pdf ? "imagens" : "arquivos")}";
                 job.SizeText = $"{ConversionService.FormatSize(job.InputBytes)} → {ConversionService.FormatSize(outBytes)}";
             }
             catch (OperationCanceledException)

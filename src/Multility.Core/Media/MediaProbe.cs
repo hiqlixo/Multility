@@ -8,8 +8,9 @@ namespace Multility.Core.Media;
 /// <param name="Width">Largura exibida (já considerando a rotação do celular); 0 = sem vídeo.</param>
 /// <param name="SampleRate">Taxa de amostragem da primeira trilha de áudio; 0 = desconhecida ou sem áudio.</param>
 /// <param name="IsHdr">Vídeo HDR (HLG ou PQ, como os do iPhone): ao recodificar em 8 bits precisa de mapeamento de tons.</param>
+/// <param name="HasCoverArt">Tem capa embutida (imagem "attached pic" de MP3/M4A/FLAC); não conta como vídeo.</param>
 public sealed record MediaInfo(TimeSpan? Duration, bool HasVideo, bool HasAudio, int Width, int Height, int SampleRate,
-    bool IsHdr = false)
+    bool IsHdr = false, bool HasCoverArt = false)
 {
     public string Describe()
     {
@@ -42,7 +43,7 @@ public static partial class MediaProbe
     public static MediaInfo Parse(string ffmpegOutput)
     {
         TimeSpan? duration = null;
-        bool hasVideo = false, hasAudio = false, isHdr = false;
+        bool hasVideo = false, hasAudio = false, isHdr = false, hasCover = false;
         int width = 0, height = 0, sampleRate = 0;
         var inVideoStream = false;
 
@@ -58,6 +59,7 @@ public static partial class MediaProbe
             {
                 inVideoStream = false;
                 var type = stream.Groups[1].Value;
+                if (type == "Video" && line.Contains("(attached pic)", StringComparison.Ordinal)) hasCover = true;
                 if (type == "Video" && !line.Contains("(attached pic)", StringComparison.Ordinal) && !hasVideo)
                 {
                     hasVideo = true;
@@ -92,7 +94,7 @@ public static partial class MediaProbe
             }
         }
 
-        return new MediaInfo(duration, hasVideo, hasAudio, width, height, sampleRate, isHdr);
+        return new MediaInfo(duration, hasVideo, hasAudio, width, height, sampleRate, isHdr, hasCover);
     }
 
     [GeneratedRegex(@"^\s*Stream #\d+:\d+.*?: (Video|Audio|Subtitle|Data|Attachment):")]

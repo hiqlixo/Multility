@@ -25,6 +25,10 @@ São **43 ferramentas**, todas prontas: Imagens (8), PDF (14, inclui OCR), Mídi
 - **Imagens:** JPG, PNG, WebP, HEIC, AVIF, TIFF, BMP, GIF, ICO, SVG → PNG, JPG, WebP, AVIF, TIFF, BMP, GIF, ICO, PDF.
 - **Áudio:** MP3, M4A, WAV, FLAC, OGG, Opus, AIFF, WMA → MP3, M4A, WAV, FLAC, OGG, Opus (também extrai o áudio de vídeos).
 - **Vídeo:** MP4, MOV, MKV, WebM, AVI, WMV → MP4 (H.264/HEVC), WebM, MOV, MKV, GIF animado.
+- **Áudio (novos):** → AIFF, ALAC (M4A sem perda), toque de iPhone M4R (cortado em 40 s, o limite do iPhone, com fade-out de 2 s) e WMA; também lê .m4r, .caf e .alac. ALAC e M4A (AAC) têm a mesma extensão: o segundo do mesmo arquivo sai como `nome (1).m4a`.
+- **Áudio → vídeo com capa (MP4):** para postar música ou gravação. Usa a capa embutida no áudio; sem capa, fundo escuro com o nome do arquivo. 1280×720, H.264 + AAC.
+- **Vídeo (novos):** → AVI (MPEG-4 Part 2/XviD + MP3, para TVs e players antigos) e MP4 (AV1, SVT-AV1 ou libaom; arquivo menor, mais lento de gerar). Sem codificador AV1 no FFmpeg, avisa.
+- **Legendas:** SRT, WebVTT, ASS/SSA → SRT, VTT, ASS (acentos preservados, também de .srt antigo em Windows-1252; sai em UTF-8). De vídeos MKV/MP4, "Legendas → SRT" extrai cada trilha de texto (`filme.por.srt`, `filme.eng.srt`); legendas em imagem (Blu-ray/DVD) não são texto e são recusadas com aviso.
 - Controle de qualidade, remoção de metadados (GPS/câmera), saída ao lado do original ou em outra pasta.
 - Nunca sobrescreve: gera `arquivo (1).png` se já existir.
 - Fica na bandeja do sistema; fechar a janela só a esconde. Clique direito no ícone → Sair (pede confirmação se ainda houver arquivos sendo processados).
