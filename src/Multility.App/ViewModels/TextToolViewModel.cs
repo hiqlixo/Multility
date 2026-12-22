@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Input;
 using Multility.Core;
 using Multility.Core.Text;
 using Multility.Core.Tools;
@@ -23,6 +24,9 @@ public sealed class TextToolViewModel : Observable, ITextFileTarget
     private string _outputInfo = "";
     private string? _notice;
     private IReadOnlyList<StatItem> _stats = [];
+    private readonly LiveWork _work = new();
+    private bool _outputDiffers;
+    private bool _isBusy;
 
     // Limpar
     private bool _joinLines = true, _fixHyphen = true, _collapseSpaces = true, _trimLines = true, _collapseBlank = true;
@@ -42,9 +46,10 @@ public sealed class TextToolViewModel : Observable, ITextFileTarget
         _caseMode = CaseModes[2];
         _sortOrder = SortOrders[0];
         CopyCommand = new RelayCommand(_ => Copy(), _ => Output.Length > 0);
-        ApplyCommand = new RelayCommand(_ => Input = Output, _ => Output.Length > 0 && Output != TextOps.Normalize(Input));
+        ApplyCommand = new RelayCommand(_ => Input = Output, _ => _outputDiffers);
         ClearCommand = new RelayCommand(_ => Input = "", _ => Input.Length > 0);
-        PasteCommand = new RelayCommand(_ => { if (Clipboard.ContainsText()) Input = Clipboard.GetText(); });
+        PasteCommand = new RelayCommand(_ => Paste());
+        _work.BusyChanged += busy => IsBusy = busy;
         Recompute();
     }
 
@@ -95,6 +100,9 @@ public sealed class TextToolViewModel : Observable, ITextFileTarget
     }
 
     public bool HasNotice => Notice is not null;
+
+    /// <summary>Texto grande sendo processado em segundo plano.</summary>
+    public bool IsBusy { get => _isBusy; private set => Set(ref _isBusy, value); }
 
     public RelayCommand CopyCommand { get; }
     public RelayCommand ApplyCommand { get; }
@@ -180,22 +188,73 @@ public sealed class TextToolViewModel : Observable, ITextFileTarget
         }
     }
 
+    private void Paste()
+    {
+        try
+        {
+            if (Clipboard.ContainsText()) Input = Clipboard.GetText();
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            Notice = "A área de transferência está ocupada; tente de novo.";
+        }
+    }
+
     private void Copy()
     {
         try { Clipboard.SetText(TextOps.ToWindows(Output)); Notice = "Copiado."; }
         catch (System.Runtime.InteropServices.ExternalException) { Notice = "A área de transferência está ocupada; tente de novo."; }
     }
 
+    private sealed record Computed(string Output, string InputInfo, string OutputInfo, IReadOnlyList<StatItem>? Stats);
+
+    /// <summary>Recalcula com as opções atuais. Texto grande vai para segundo plano (ver <see cref="LiveWork"/>).</summary>
     private void Recompute()
     {
-        var stats = TextStats.Of(Input);
-        InputInfo = Input.Length == 0 ? "" : Describe(stats);
+        // Copia tudo o que o cálculo usa agora, na thread da interface.
+        var input = Input;
+        var toolId = Tool.Id;
+        var clean = new CleanOptions
+        {
+            JoinBrokenLines = JoinLines, FixHyphenation = FixHyphen, CollapseSpaces = CollapseSpaces, TrimLines = TrimLines,
+            CollapseBlankLines = CollapseBlank, RemoveBlankLines = RemoveBlank, NormalizeQuotes = NormalizeQuotes,
+        };
+        var caseMode = CaseMode.Value;
+        var anonymize = new AnonymizeOptions
+        {
+            Names = AnNames, Cpf = AnCpf, Cnpj = AnCnpj, Cns = AnCns, Rg = AnRg, Phones = AnPhones, Emails = AnEmails,
+            Cep = AnCep, Dates = AnDates, Records = AnRecords, UseLabels = AnLabels, ExtraTerms = AnExtra,
+        };
+        var sort = new SortOptions
+        {
+            Order = SortOrder.Value, RemoveDuplicates = Dedup, RemoveEmpty = RemoveEmpty, IgnoreCase = IgnoreCase, Trim = Trim, Natural = Natural,
+        };
 
-        switch (Tool.Id)
+        _work.Run(input.Length, () => Compute(toolId, input, clean, caseMode, anonymize, sort), r =>
+        {
+            Output = r.Output;
+            InputInfo = r.InputInfo;
+            OutputInfo = r.OutputInfo;
+            if (r.Stats is not null) Stats = r.Stats;
+            _outputDiffers = r.Output.Length > 0 && r.Output != TextOps.Normalize(input);
+            CommandManager.InvalidateRequerySuggested();
+        }, ex =>
+        {
+            Output = "";
+            OutputInfo = "";
+            Notice = "Não foi possível processar este texto: " + ex.Message;
+        });
+    }
+
+    private static Computed Compute(string toolId, string input, CleanOptions clean, CaseMode caseMode, AnonymizeOptions anonymize,
+        SortOptions sort)
+    {
+        var stats = TextStats.Of(input);
+        var inputInfo = input.Length == 0 ? "" : Describe(stats);
+        switch (toolId)
         {
             case "word-count":
-                Output = "";
-                Stats =
+                return new Computed("", inputInfo, "",
                 [
                     new("Palavras", stats.Words.ToString("N0")),
                     new("Caracteres", stats.Characters.ToString("N0")),
@@ -205,40 +264,25 @@ public sealed class TextToolViewModel : Observable, ITextFileTarget
                     new("Linhas", stats.Lines.ToString("N0")),
                     new("Leitura", TextStats.FormatDuration(stats.ReadingTime)),
                     new("Fala", TextStats.FormatDuration(stats.SpeakingTime)),
-                ];
-                OutputInfo = "";
-                return;
-            case "clean-text":
-                Output = TextOps.Clean(Input, new CleanOptions
-                {
-                    JoinBrokenLines = JoinLines, FixHyphenation = FixHyphen, CollapseSpaces = CollapseSpaces, TrimLines = TrimLines,
-                    CollapseBlankLines = CollapseBlank, RemoveBlankLines = RemoveBlank, NormalizeQuotes = NormalizeQuotes,
-                });
-                break;
-            case "change-case":
-                Output = TextOps.ChangeCase(Input, CaseMode.Value);
-                break;
+                ]);
             case "anonymize-text":
-                var anon = Anonymizer.Anonymize(Input, new AnonymizeOptions
-                {
-                    Names = AnNames, Cpf = AnCpf, Cnpj = AnCnpj, Cns = AnCns, Rg = AnRg, Phones = AnPhones, Emails = AnEmails,
-                    Cep = AnCep, Dates = AnDates, Records = AnRecords, UseLabels = AnLabels, ExtraTerms = AnExtra,
-                });
-                Output = anon.Text;
-                OutputInfo = Input.Length == 0 ? "" : anon.Summary();
-                return;
+                var anon = Anonymizer.Anonymize(input, anonymize);
+                return new Computed(anon.Text, inputInfo, input.Length == 0 ? "" : anon.Summary(), null);
             case "sort-lines":
-                var (text, before, after) = TextOps.SortLines(Input, new SortOptions
-                {
-                    Order = SortOrder.Value, RemoveDuplicates = Dedup, RemoveEmpty = RemoveEmpty, IgnoreCase = IgnoreCase,
-                    Trim = Trim, Natural = Natural,
-                });
-                Output = text;
-                OutputInfo = Input.Length == 0 ? "" : before == after ? $"{after:N0} linhas" : $"{before:N0} → {after:N0} linhas";
-                return;
+                var (text, before, after) = TextOps.SortLines(input, sort);
+                var info = input.Length == 0 ? "" : before == after ? Lines(after) : $"{before:N0} → {Lines(after)}";
+                return new Computed(text, inputInfo, info, null);
         }
-        OutputInfo = Output.Length == 0 ? "" : Describe(TextStats.Of(Output));
+        var output = toolId switch
+        {
+            "clean-text" => TextOps.Clean(input, clean),
+            "change-case" => TextOps.ChangeCase(input, caseMode),
+            _ => "",
+        };
+        return new Computed(output, inputInfo, output.Length == 0 ? "" : Describe(TextStats.Of(output)), null);
     }
+
+    private static string Lines(int n) => $"{n:N0} {(n == 1 ? "linha" : "linhas")}";
 
     private static string Describe(TextStats s) =>
         $"{s.Words:N0} {(s.Words == 1 ? "palavra" : "palavras")} · {s.Characters:N0} caracteres · {s.Lines:N0} {(s.Lines == 1 ? "linha" : "linhas")}";

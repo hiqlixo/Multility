@@ -110,7 +110,11 @@
                         <Button Style="{StaticResource AccentButton}" Content="Copiar" Height="28" Padding="14,0" FontSize="12"
                                 Margin="6,0,0,0" Command="{Binding CopyCommand}" />
                     </StackPanel>
-                    <TextBlock Text="Resultado" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Resultado" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="calculando…" Style="{StaticResource Muted}" FontSize="12" Margin="10,1,0,0" VerticalAlignment="Center"
+                                   Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
                 </DockPanel>
                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding OutputInfo}" Style="{StaticResource Muted}" FontSize="11.5" Margin="2,6,0,0"
                            TextWrapping="Wrap" />
@@ -119,7 +123,11 @@
 
             <!-- Contagem -->
             <DockPanel Grid.Column="2" Visibility="{Binding ShowStats, Converter={StaticResource BoolToVis}}">
-                <TextBlock DockPanel.Dock="Top" Text="Contagem" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,12" />
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,4,0,12">
+                    <TextBlock Text="Contagem" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="calculando…" Style="{StaticResource Muted}" FontSize="12" Margin="10,1,0,0" VerticalAlignment="Center"
+                               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
                 <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="2,10,0,0"
                            Text="Tempos estimados para 200 palavras por minuto (leitura) e 130 (fala)." />
                 <ItemsControl ItemsSource="{Binding Stats}" VerticalAlignment="Top">
