@@ -37,14 +37,22 @@ public class ToolCatalogTests
     [Fact]
     public void Search_ranks_name_prefix_first()
     {
-        var results = ToolCatalog.Search("comp");
+        var results = ToolCatalog.Search("compr");
         Assert.StartsWith("Comprimir", results[0].Name);
     }
 
     [Fact]
     public void Search_finds_by_keyword()
     {
-        Assert.Equal("clinical-units", ToolCatalog.Search("glicose")[0].Id);
+        Assert.Equal("anonymize-text", ToolCatalog.Search("lgpd")[0].Id);
+    }
+
+    [Fact]
+    public void V1_scope_has_42_tools_and_nothing_clinical()
+    {
+        Assert.Equal(42, ToolCatalog.All.Count);
+        Assert.DoesNotContain(ToolCatalog.All, t => t.Id.Contains("clinical"));
+        Assert.Empty(ToolCatalog.Search("glicose"));
     }
 
     [Fact]

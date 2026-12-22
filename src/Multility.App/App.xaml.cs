@@ -11,7 +11,7 @@ namespace Multility.App;
 
 /// <summary>
 /// Inicialização: instância única, ícone na bandeja e recebimento de arquivos pela linha de comando.
-/// Uso: Multility.exe [--tray] [arquivos...]
+/// Uso: Multility.exe [--tray] [--open=id-da-ferramenta] [arquivos...]
 /// </summary>
 public partial class App : Application
 {
@@ -58,11 +58,23 @@ public partial class App : Application
                 : $"{r.Done} concluído(s), {r.Failed} com erro.";
             _tray.Notify("Multility", text);
         };
+        shell.Pdf.Completed += (_, r) =>
+        {
+            if (_window.IsActive) return;
+            _tray.Notify("Multility", r.Failed == 0 ? "PDF pronto." : $"{r.Done} concluído(s), {r.Failed} com erro.");
+        };
 
         _pipeCts = new CancellationTokenSource();
         _ = ListenForOtherInstancesAsync(_pipeCts.Token);
 
         if (files.Length > 0) shell.HandleDrop(files);
+        // Diagnóstico/captura: --open=<id da ferramenta> abre a ferramenta já com os arquivos passados.
+        if (Arg("--open") is { } toolId && Multility.Core.Tools.ToolCatalog.ById(toolId) is { } tool)
+        {
+            shell.OpenTool(tool);
+            // --run (só no diagnóstico): executa a ferramenta, para a captura mostrar o resultado e o CI conferir os arquivos.
+            if (diagDir is not null && e.Args.Contains("--run") && shell.CurrentTool is PdfToolViewModel pdf) pdf.RunCommand.Execute(null);
+        }
         if (!startInTray || files.Length > 0) _window.ShowAndActivate();
 
         if (diagDir is not null)

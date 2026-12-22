@@ -22,6 +22,14 @@ public sealed class JobViewModel : Observable
     private string? _outputPath;
     private string? _error;
 
+    /// <summary>Item de fila de ferramenta que não usa <see cref="MediaKind"/> (ex.: PDF).</summary>
+    public JobViewModel(string path, bool supported, string unsupportedText = "Não suportado") : this(path)
+    {
+        IsSupported = supported;
+        _state = supported ? JobState.Pending : JobState.Skipped;
+        _status = supported ? "Na fila" : unsupportedText;
+    }
+
     public JobViewModel(string path)
     {
         Path = path;
@@ -30,6 +38,7 @@ public sealed class JobViewModel : Observable
         Kind = Formats.KindOf(path);
         InputBytes = File.Exists(path) ? new FileInfo(path).Length : 0;
         _sizeText = ConversionService.FormatSize(InputBytes);
+        IsSupported = Kind != MediaKind.Unknown;
         if (Kind == MediaKind.Unknown)
         {
             _state = JobState.Skipped;
@@ -42,6 +51,7 @@ public sealed class JobViewModel : Observable
     public string Badge { get; }
     public MediaKind Kind { get; }
     public long InputBytes { get; }
+    public bool IsSupported { get; }
 
     public double Progress { get => _progress; set => Set(ref _progress, value); }
 
@@ -67,7 +77,7 @@ public sealed class JobViewModel : Observable
 
     public void Reset()
     {
-        if (Kind == MediaKind.Unknown) return;
+        if (!IsSupported) return;
         Progress = 0;
         State = JobState.Pending;
         Status = "Na fila";
