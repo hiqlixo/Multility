@@ -32,20 +32,47 @@ public partial class MarkdownView : UserControl
 
     private MarkdownViewModel? ViewModel => DataContext as MarkdownViewModel;
 
+    /// <summary>Acima disso (caracteres), a prévia mostra só o começo: o FlowDocument não virtualiza e travaria a tela.</summary>
+    private const int PreviewLimit = 300_000;
+
+    private int _renderVersion;
+
     private void OnTextChanged(object sender, TextChangedEventArgs e)
     {
         _renderTimer.Stop();
+        _renderTimer.Interval = TimeSpan.FromMilliseconds(Editor.Text.Length > LiveWork.ImmediateLimit ? 800 : 250);
         _renderTimer.Start();
     }
 
-    private void Render()
+    private async void Render()
     {
         if (ViewModel is not { } vm) return;
+        var version = ++_renderVersion;
+        var text = vm.Text;
+        string? footnote = null;
+        if (text.Length > PreviewLimit)
+        {
+            var cut = text.LastIndexOf('\n', PreviewLimit);
+            text = text[..(cut > 0 ? cut : PreviewLimit)];
+            footnote = "Documento grande: a prévia mostra só o começo. O arquivo salvo e o HTML exportado têm o texto inteiro.";
+        }
+        Markdig.Syntax.MarkdownDocument md;
+        try
+        {
+            md = text.Length > LiveWork.ImmediateLimit
+                ? await System.Threading.Tasks.Task.Run(() => Markdig.Markdown.Parse(text, MarkdownRenderer.Pipeline))
+                : Markdig.Markdown.Parse(text, MarkdownRenderer.Pipeline);
+        }
+        catch (Exception)
+        {
+            return; // Prévia é só conveniência: um erro do analisador não pode derrubar o editor.
+        }
+        if (version != _renderVersion) return;
         var keepOffset = FindScroll(Preview)?.VerticalOffset ?? 0;
-        Preview.Document = MarkdownRenderer.Render(vm.Text,
+        Preview.Document = MarkdownRenderer.Render(md, footnote,
             (Brush)FindResource("Text"), (Brush)FindResource("TextMuted"), (Brush)FindResource("Accent"),
             (Brush)FindResource("Glass3"), (Brush)FindResource("StrokeStrong"));
-        Dispatcher.BeginInvoke(() => FindScroll(Preview)?.ScrollToVerticalOffset(keepOffset), DispatcherPriority.Loaded);
+        _ = Dispatcher.BeginInvoke(() => FindScroll(Preview)?.ScrollToVerticalOffset(keepOffset), DispatcherPriority.Loaded);
     }
 
     private static ScrollViewer? FindScroll(DependencyObject root)
