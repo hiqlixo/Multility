@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
+using System.Windows.Input;
 using Multility.Core;
 
 namespace Multility.App.ViewModels;
@@ -17,7 +17,7 @@ public sealed class CategoryOption(MediaKind kind, string label)
     public string Label { get; } = label;
 }
 
-public sealed class ConverterViewModel : Observable
+public sealed class ConverterViewModel : Observable, IDiagnosticInput
 {
     private CategoryOption _category;
     private OutputFormat? _format;
@@ -81,8 +81,8 @@ public sealed class ConverterViewModel : Observable
         }
     }
 
-    /// <summary>Formatos sem perda (PNG, WAV, FLAC...) não usam o controle de qualidade.</summary>
-    public bool ShowQuality => Format?.Id is not ("png" or "bmp" or "tiff" or "ico" or "wav" or "flac" or "gif");
+    /// <summary>Formatos sem perda (PNG, WAV, FLAC...) e o GIF animado não usam o controle de qualidade.</summary>
+    public bool ShowQuality => Format?.Id is not ("png" or "bmp" or "tiff" or "ico" or "wav" or "flac" or "gif" or "gif-anim");
 
     public int Quality { get => _quality; set => Set(ref _quality, Math.Clamp(value, 10, 100)); }
 
@@ -115,7 +115,9 @@ public sealed class ConverterViewModel : Observable
         get => _isBusy;
         private set
         {
-            if (Set(ref _isBusy, value)) Raise(nameof(ConvertLabel));
+            if (!Set(ref _isBusy, value)) return;
+            Raise(nameof(ConvertLabel));
+            CommandManager.InvalidateRequerySuggested();
         }
     }
 
@@ -140,7 +142,7 @@ public sealed class ConverterViewModel : Observable
         {
             if (IsBusy) return "Convertendo…";
             var n = Jobs.Count(j => j.Kind != MediaKind.Unknown);
-            return n == 1 ? "Converter 1 arquivo" : $"Converter {n} arquivos";
+            return n switch { 0 => "Converter", 1 => "Converter 1 arquivo", _ => $"Converter {n} arquivos" };
         }
     }
 
@@ -177,8 +179,9 @@ public sealed class ConverterViewModel : Observable
         {
             if (Directory.Exists(p))
             {
-                files.AddRange(Directory.EnumerateFiles(p, "*", SearchOption.AllDirectories)
-                    .Where(f => Formats.KindOf(f) != MediaKind.Unknown));
+                // Pastas protegidas (ex.: "Configurações locais") são puladas em vez de derrubar o app.
+                var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
+                files.AddRange(Directory.EnumerateFiles(p, "*", options).Where(f => Formats.KindOf(f) != MediaKind.Unknown));
             }
             else if (File.Exists(p))
             {
@@ -217,8 +220,9 @@ public sealed class ConverterViewModel : Observable
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
 
-        // Imagens em paralelo; áudio e vídeo (FFmpeg já usa vários núcleos) dois por vez.
-        var parallel = format.Kind == MediaKind.Image ? Math.Max(2, Environment.ProcessorCount / 2) : 2;
+        // Imagens em paralelo (no máximo 4: uma foto de 50 MP ocupa 200 MB e o ImageMagick já usa vários núcleos);
+        // áudio e vídeo (o FFmpeg também usa vários núcleos) dois por vez.
+        var parallel = format.Kind == MediaKind.Image ? Math.Clamp(Environment.ProcessorCount / 2, 2, 4) : 2;
         using var gate = new SemaphoreSlim(parallel);
 
         var tasks = jobs.Select(async job =>
@@ -257,7 +261,7 @@ public sealed class ConverterViewModel : Observable
             {
                 job.State = JobState.Failed;
                 job.Status = "Erro";
-                job.Error = ex.Message;
+                job.Error = ex is ConversionException ? ex.Message : "Erro inesperado: " + ex.Message;
             }
             finally
             {
@@ -299,5 +303,19 @@ public sealed class ConverterViewModel : Observable
         Raise(nameof(Summary));
         Raise(nameof(ConvertLabel));
         Raise(nameof(HasJobs));
+        // O RelayCommand só reavalia o CanExecute em eventos de teclado/mouse: sem isto o botão
+        // continuava apagado depois de terminar (ou de os arquivos chegarem pela linha de comando).
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>Captura (--diag): --mode= escolhe o formato pelo id (ex.: webp, mp3) e --run converte.</summary>
+    public void ApplyDiagnostic(string? text, string? mode, bool run)
+    {
+        if (mode is not null && Formats.All.FirstOrDefault(f => f.Id.Equals(mode, StringComparison.OrdinalIgnoreCase)) is { } format)
+        {
+            Category = Categories.First(c => c.Kind == format.Kind);
+            Format = OutputFormats.FirstOrDefault(f => f.Id == format.Id) ?? Format;
+        }
+        if (run && ConvertCommand.CanExecute(null)) ConvertCommand.Execute(null);
     }
 }
