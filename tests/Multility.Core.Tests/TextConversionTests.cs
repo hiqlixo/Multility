@@ -11,7 +11,7 @@ public sealed class TextConversionTests : IDisposable
     private static readonly Encoding Ansi = CodePagesEncodingProvider.Instance.GetEncoding(1252)!;
     private readonly string _dir = Directory.CreateTempSubdirectory("mlt-textconv-").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFiles.DeleteDir(_dir);
 
     // ------------------------------------------------------------ reconhecimento e formatos
 

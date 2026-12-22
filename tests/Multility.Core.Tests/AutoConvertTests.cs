@@ -10,7 +10,7 @@ public sealed class AutoConvertTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("mlt-autoconv-").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFiles.DeleteDir(_dir);
 
     [Theory]
     [InlineData("foto.HEIC", SourceKind.Image)]

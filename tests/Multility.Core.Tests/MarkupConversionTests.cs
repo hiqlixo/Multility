@@ -37,7 +37,7 @@ public sealed class MarkupConversionTests : IDisposable
     public void Dispose()
     {
         AutoConvert.HtmlToPdf = _previous;
-        Directory.Delete(_dir, recursive: true);
+        TestFiles.DeleteDir(_dir);
     }
 
     private sealed class FakePdf : IHtmlToPdf

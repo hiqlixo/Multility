@@ -142,7 +142,7 @@ public class RealConversionTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("hconv-").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFiles.DeleteDir(_dir);
 
     private string MakePng(bool alpha = true)
     {

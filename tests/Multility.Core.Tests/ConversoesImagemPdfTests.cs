@@ -35,7 +35,7 @@ public sealed class ConversoesImagemPdfTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("mlt-conv-a-").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFiles.DeleteDir(_dir);
 
     private string Out(string name) => Path.Combine(_dir, name);
 

@@ -7,7 +7,7 @@ public sealed class ImageToolTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("multility-img-").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFiles.DeleteDir(_dir);
 
     private string Out(string name) => Path.Combine(_dir, name);
 

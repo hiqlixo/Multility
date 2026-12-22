@@ -12,7 +12,7 @@ public sealed class MediaSubtitleTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("mlt-midia-leg-").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFiles.DeleteDir(_dir);
 
     private static readonly string? Ffmpeg = MediaConverter.LocateFfmpeg();
 
