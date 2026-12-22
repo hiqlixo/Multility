@@ -32,8 +32,11 @@ public static partial class MediaConverter
     }
 
     /// <summary>Monta os argumentos do FFmpeg. Público para ser testável sem executar nada.</summary>
-    public static IReadOnlyList<string> BuildArguments(string input, string output, OutputFormat format, ConversionOptions options)
+    /// <param name="hdr">Entrada HDR: o vídeo passa por mapeamento de tons para SDR (8 bits), senão sairia desbotado.</param>
+    public static IReadOnlyList<string> BuildArguments(string input, string output, OutputFormat format, ConversionOptions options,
+        bool hdr = false)
     {
+        var even = hdr ? Media.MediaToolRunner.HdrToSdr + "," + EvenSize : EvenSize;
         var q = options.ClampedQuality;
         var args = new List<string> { "-hide_banner", "-nostdin", "-y", "-i", input };
 
@@ -67,23 +70,24 @@ public static partial class MediaConverter
             case "mkv":
                 // Legendas e trilhas de dados ficam de fora: legenda em imagem (Blu-ray/DVD) não vira texto e faria o FFmpeg falhar.
                 // H.264/H.265 em 4:2:0 exigem largura e altura pares (gravações de tela costumam ser ímpares).
-                args.AddRange(["-sn", "-dn", "-vf", EvenSize]);
+                args.AddRange(["-sn", "-dn", "-vf", even]);
                 args.AddRange(["-c:v", "libx264", "-preset", "medium", "-crf", X264Crf(q).ToString(CultureInfo.InvariantCulture),
                     "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k"]);
                 if (format.Id is "mp4" or "mov") args.AddRange(["-movflags", "+faststart"]);
                 break;
             case "mp4-hevc":
-                args.AddRange(["-sn", "-dn", "-vf", EvenSize]);
+                args.AddRange(["-sn", "-dn", "-vf", even]);
                 args.AddRange(["-c:v", "libx265", "-preset", "medium", "-crf", (X264Crf(q) + 4).ToString(CultureInfo.InvariantCulture),
                     "-tag:v", "hvc1", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart"]);
                 break;
             case "webm":
-                args.AddRange(["-sn", "-dn", "-vf", EvenSize]);
+                args.AddRange(["-sn", "-dn", "-vf", even]);
                 args.AddRange(["-c:v", "libvpx-vp9", "-crf", (X264Crf(q) + 10).ToString(CultureInfo.InvariantCulture), "-b:v", "0",
                     "-row-mt", "1", "-c:a", "libopus", "-b:a", "128k"]);
                 break;
             case "gif-anim":
-                args.AddRange(["-vf", "fps=12,scale='min(720,iw)':-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse",
+                args.AddRange(["-vf", (hdr ? Media.MediaToolRunner.HdrToSdr + "," : "") +
+                    "fps=12,scale='min(720,iw)':-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse",
                     "-an", "-loop", "0"]);
                 break;
             default:
@@ -118,7 +122,7 @@ public static partial class MediaConverter
         {
             var info = await Media.MediaProbe.ProbeAsync(input, ct).ConfigureAwait(false);
             CheckStreams(info, format, Path.GetFileName(input));
-            await Media.FfmpegRunner.RunAsync(BuildArguments(input, output, format, options), info.Duration, progress, ct)
+            await Media.FfmpegRunner.RunAsync(BuildArguments(input, output, format, options, info.IsHdr), info.Duration, progress, ct)
                 .ConfigureAwait(false);
         }
         catch

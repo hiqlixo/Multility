@@ -97,6 +97,7 @@ public static class FfmpegRunner
             Has("No such file or directory") ? "Arquivo ou pasta não encontrado." :
             Has("does not contain any stream") || Has("matches no streams") ? "O arquivo não tem a trilha necessária (áudio ou vídeo)." :
             Has("Unknown encoder") || Has("Encoder not found") || Has("Unknown decoder") ? "Este FFmpeg não tem o codificador necessário." :
+            Has("No such filter") ? "Este FFmpeg não tem um filtro necessário (ex.: zscale, para vídeo HDR)." :
             Has("moov atom not found") || Has("Invalid data found") || Has("End of file") || Has("corrupt")
                 ? "O arquivo parece corrompido ou incompleto, ou o formato não é suportado." :
             $"O FFmpeg não conseguiu processar o arquivo (código {exitCode}).";

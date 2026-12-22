@@ -7,7 +7,9 @@ namespace Multility.Core.Media;
 /// <param name="Duration">Nula quando o FFmpeg não sabe (ex.: alguns fluxos sem índice).</param>
 /// <param name="Width">Largura exibida (já considerando a rotação do celular); 0 = sem vídeo.</param>
 /// <param name="SampleRate">Taxa de amostragem da primeira trilha de áudio; 0 = desconhecida ou sem áudio.</param>
-public sealed record MediaInfo(TimeSpan? Duration, bool HasVideo, bool HasAudio, int Width, int Height, int SampleRate)
+/// <param name="IsHdr">Vídeo HDR (HLG ou PQ, como os do iPhone): ao recodificar em 8 bits precisa de mapeamento de tons.</param>
+public sealed record MediaInfo(TimeSpan? Duration, bool HasVideo, bool HasAudio, int Width, int Height, int SampleRate,
+    bool IsHdr = false)
 {
     public string Describe()
     {
@@ -40,7 +42,7 @@ public static partial class MediaProbe
     public static MediaInfo Parse(string ffmpegOutput)
     {
         TimeSpan? duration = null;
-        bool hasVideo = false, hasAudio = false;
+        bool hasVideo = false, hasAudio = false, isHdr = false;
         int width = 0, height = 0, sampleRate = 0;
         var inVideoStream = false;
 
@@ -60,6 +62,7 @@ public static partial class MediaProbe
                 {
                     hasVideo = true;
                     inVideoStream = true;
+                    isHdr = line.Contains("arib-std-b67", StringComparison.Ordinal) || line.Contains("smpte2084", StringComparison.Ordinal);
                     var size = SizeRegex().Match(line);
                     if (size.Success)
                     {
@@ -89,7 +92,7 @@ public static partial class MediaProbe
             }
         }
 
-        return new MediaInfo(duration, hasVideo, hasAudio, width, height, sampleRate);
+        return new MediaInfo(duration, hasVideo, hasAudio, width, height, sampleRate, isHdr);
     }
 
     [GeneratedRegex(@"^\s*Stream #\d+:\d+.*?: (Video|Audio|Subtitle|Data|Attachment):")]
