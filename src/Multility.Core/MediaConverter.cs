@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -103,65 +102,15 @@ public static partial class MediaConverter
     public static async Task ConvertAsync(string input, string output, OutputFormat format, ConversionOptions options,
         IProgress<double>? progress = null, CancellationToken ct = default)
     {
-        var ffmpeg = LocateFfmpeg()
-            ?? throw new ConversionException("FFmpeg não encontrado. Coloque ffmpeg.exe na pasta \"ffmpeg\" ao lado do Multility.");
-
-        var psi = new ProcessStartInfo(ffmpeg)
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-        foreach (var a in BuildArguments(input, output, format, options)) psi.ArgumentList.Add(a);
-
-        using var process = new Process { StartInfo = psi };
-        var duration = TimeSpan.Zero;
-        var tail = new Queue<string>();
-
-        process.ErrorDataReceived += (_, e) =>
-        {
-            if (e.Data is null) return;
-            if (duration == TimeSpan.Zero && TryParseDuration(e.Data, out var d)) duration = d;
-            lock (tail)
-            {
-                tail.Enqueue(e.Data);
-                if (tail.Count > 12) tail.Dequeue();
-            }
-        };
-        process.OutputDataReceived += (_, e) =>
-        {
-            if (e.Data is null || progress is null || duration <= TimeSpan.Zero) return;
-            if (TryParseOutTime(e.Data, out var t))
-            {
-                progress.Report(Math.Clamp(t.TotalSeconds / duration.TotalSeconds, 0, 1));
-            }
-        };
-
-        if (!process.Start()) throw new ConversionException("Não foi possível iniciar o FFmpeg.");
-        process.BeginErrorReadLine();
-        process.BeginOutputReadLine();
-
         try
         {
-            await process.WaitForExitAsync(ct).ConfigureAwait(false);
+            await Media.FfmpegRunner.RunAsync(BuildArguments(input, output, format, options), null, progress, ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
+        catch
         {
-            try { process.Kill(entireProcessTree: true); } catch { /* já terminou */ }
             TryDelete(output);
             throw;
         }
-
-        if (process.ExitCode != 0)
-        {
-            TryDelete(output);
-            string detail;
-            lock (tail) detail = string.Join(Environment.NewLine, tail);
-            throw new ConversionException($"FFmpeg terminou com erro {process.ExitCode}.{Environment.NewLine}{detail}");
-        }
-
-        progress?.Report(1);
     }
 
     internal static bool TryParseDuration(string line, out TimeSpan duration)
