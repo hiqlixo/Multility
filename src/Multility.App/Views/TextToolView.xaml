@@ -44,6 +44,8 @@
                         <CheckBox Content="E-mail" IsChecked="{Binding AnEmails}" Margin="0,4,16,4" />
                         <CheckBox Content="CEP" IsChecked="{Binding AnCep}" Margin="0,4,16,4" />
                         <CheckBox Content="Datas" IsChecked="{Binding AnDates}" Margin="0,4,16,4" />
+                        <CheckBox Content="Nº de prontuário" IsChecked="{Binding AnRecords}" Margin="0,4,16,4"
+                                  ToolTip="Números depois de prontuário, registro, matrícula, carteirinha ou atendimento" />
                         <CheckBox Content="Etiquetas [CPF] (desmarcado: ████)" IsChecked="{Binding AnLabels}" Margin="0,4,16,4" />
                     </WrapPanel>
                     <DockPanel Margin="0,8,0,0">
@@ -110,7 +112,8 @@
                     </StackPanel>
                     <TextBlock Text="Resultado" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </DockPanel>
-                <TextBlock DockPanel.Dock="Bottom" Text="{Binding OutputInfo}" Style="{StaticResource Muted}" FontSize="11.5" Margin="2,6,0,0" />
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding OutputInfo}" Style="{StaticResource Muted}" FontSize="11.5" Margin="2,6,0,0"
+                           TextWrapping="Wrap" />
                 <TextBox Style="{StaticResource TextArea}" IsReadOnly="True" Text="{Binding Output, Mode=OneWay}" />
             </DockPanel>
 

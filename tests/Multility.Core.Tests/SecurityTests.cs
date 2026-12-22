@@ -156,4 +156,87 @@ public class SecurityTests
         Assert.Contains("█", r.Text);
         Assert.Equal(2, r.Total);
     }
+    [Theory]
+    [InlineData("CPF 52998224725 informado")]
+    [InlineData("documento 529982247-25 informado")]
+    [InlineData("documento 529 982 247 25 informado")]
+    [InlineData("CPF: 123.456.789-00 informado")] // dígito verificador errado, mas com rótulo
+    [InlineData("CPF 12345678900 informado")]
+    public void Anonymize_CpfWithoutFormatting(string text)
+    {
+        var r = Anonymizer.Anonymize(text, new AnonymizeOptions { Names = false });
+        Assert.Equal(1, r.Counts["CPF"]);
+        Assert.Matches(@"^\S+ ?:? ?\[CPF\] informado$", r.Text);
+    }
+
+    [Fact]
+    public void Anonymize_DoesNotHideOrdinaryNumbers()
+    {
+        // Números sem rótulo e sem dígito verificador válido ficam (doses, valores de exame).
+        var text = "Hb 12,5 g/dL, plaquetas 250.000, dose 1.000 mg, glicemia 98, 12345678901 sem rótulo.";
+        var r = Anonymizer.Anonymize(text, new AnonymizeOptions());
+        Assert.Equal(text, r.Text);
+        Assert.Equal(0, r.Total);
+    }
+
+    [Theory]
+    [InlineData("Tel. fixo (11) 3333-4444.", "(11) 3333-4444")]
+    [InlineData("Ligar 11 3456-7890 à tarde.", "3456-7890")]
+    [InlineData("Recado: 2345 6789.", "2345 6789")]
+    [InlineData("Celular +55 11 9 8765 4321.", "8765")]
+    [InlineData("Celular 11987654321.", "11987654321")]
+    public void Anonymize_LandlinesAndMobiles(string text, string hidden)
+    {
+        var r = Anonymizer.Anonymize(text, new AnonymizeOptions());
+        Assert.DoesNotContain(hidden, r.Text);
+    }
+
+    [Fact]
+    public void Anonymize_UppercaseRecord()
+    {
+        var text = "EVOLUÇÃO MÉDICA\nPACIENTE JOSE CARLOS DOS SANTOS REFERE DOR ABDOMINAL HÁ 3 DIAS.\n" +
+                   "ACOMPANHADO POR MARIA APARECIDA DE SOUZA, ESPOSA.\nCONDUTA: MANTER ANALGESIA.\nPRONTUÁRIO: 0012345";
+        var r = Anonymizer.Anonymize(text, new AnonymizeOptions());
+        Assert.DoesNotContain("JOSE CARLOS", r.Text);
+        Assert.DoesNotContain("SANTOS", r.Text);
+        Assert.DoesNotContain("APARECIDA DE SOUZA", r.Text);
+        Assert.DoesNotContain("0012345", r.Text);
+        Assert.Contains("PACIENTE [NOME] REFERE DOR ABDOMINAL HÁ 3 DIAS.", r.Text);
+        Assert.Contains("ACOMPANHADO POR [NOME], ESPOSA.", r.Text);
+        // Linhas e palavras comuns em maiúsculas não viram nome.
+        Assert.StartsWith("EVOLUÇÃO MÉDICA\n", r.Text);
+        Assert.Contains("\nCONDUTA: MANTER ANALGESIA.\n", r.Text);
+        Assert.Equal(2, r.Counts["NOME"]);
+        Assert.Equal(1, r.Counts["REGISTRO"]);
+    }
+
+    [Fact]
+    public void Anonymize_NameRunDoesNotCrossLines()
+    {
+        var r = Anonymizer.Anonymize("Acompanhante Maria Souza\nConduta Expectante", new AnonymizeOptions());
+        Assert.Equal("Acompanhante [NOME]\nConduta Expectante", r.Text);
+    }
+
+    [Fact]
+    public void Anonymize_LabeledCnsAndRgWithState()
+    {
+        var r = Anonymizer.Anonymize("CNS: 700 0000 0000 0001 · RG MG-12.345.678 · nascido em 1985-03-12",
+            new AnonymizeOptions { Names = false });
+        Assert.DoesNotContain("0000", r.Text);
+        Assert.DoesNotContain("345", r.Text);
+        Assert.DoesNotContain("1985", r.Text);
+        Assert.Equal(1, r.Counts["CNS"]);
+        Assert.Equal(1, r.Counts["RG"]);
+        Assert.Equal(1, r.Counts["DATA"]);
+    }
+
+    [Fact]
+    public void Summary_UsesPortuguesePlurals()
+    {
+        var r = Anonymizer.Anonymize("Maria Souza, João Pereira, Ana Lima. CPF 529.982.247-25. Tel 3333-4444 e 3333-5555.",
+            new AnonymizeOptions());
+        Assert.Equal("6 itens ocultos: 3 nomes, 2 telefones, 1 CPF. Revise antes de compartilhar.", r.Summary());
+        Assert.Equal("Nenhum dado pessoal encontrado. Revise mesmo assim.", Anonymizer.Anonymize("nada aqui", new()).Summary());
+        Assert.StartsWith("1 item oculto: 1 e-mail.", Anonymizer.Anonymize("a@b.com", new()).Summary());
+    }
 }

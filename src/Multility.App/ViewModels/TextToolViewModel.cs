@@ -34,7 +34,7 @@ public sealed class TextToolViewModel : Observable, ITextFileTarget
     private bool _dedup = true, _removeEmpty = true, _ignoreCase = true, _trim = true, _natural = true;
     // Anonimizar
     private bool _anNames = true, _anCpf = true, _anCnpj = true, _anCns = true, _anRg = true, _anPhones = true, _anEmails = true;
-    private bool _anCep = true, _anDates = true, _anLabels = true;
+    private bool _anCep = true, _anDates = true, _anRecords = true, _anLabels = true;
     private string _anExtra = "";
 
     public TextToolViewModel()
@@ -143,6 +143,7 @@ public sealed class TextToolViewModel : Observable, ITextFileTarget
     public bool AnEmails { get => _anEmails; set { if (Set(ref _anEmails, value)) Recompute(); } }
     public bool AnCep { get => _anCep; set { if (Set(ref _anCep, value)) Recompute(); } }
     public bool AnDates { get => _anDates; set { if (Set(ref _anDates, value)) Recompute(); } }
+    public bool AnRecords { get => _anRecords; set { if (Set(ref _anRecords, value)) Recompute(); } }
     public bool AnLabels { get => _anLabels; set { if (Set(ref _anLabels, value)) Recompute(); } }
     public string AnExtra { get => _anExtra; set { if (Set(ref _anExtra, value ?? "")) Recompute(); } }
 
@@ -221,12 +222,10 @@ public sealed class TextToolViewModel : Observable, ITextFileTarget
                 var anon = Anonymizer.Anonymize(Input, new AnonymizeOptions
                 {
                     Names = AnNames, Cpf = AnCpf, Cnpj = AnCnpj, Cns = AnCns, Rg = AnRg, Phones = AnPhones, Emails = AnEmails,
-                    Cep = AnCep, Dates = AnDates, UseLabels = AnLabels, ExtraTerms = AnExtra,
+                    Cep = AnCep, Dates = AnDates, Records = AnRecords, UseLabels = AnLabels, ExtraTerms = AnExtra,
                 });
                 Output = anon.Text;
-                OutputInfo = Input.Length == 0 ? ""
-                    : anon.Total == 0 ? "Nenhum dado pessoal encontrado. Revise mesmo assim."
-                    : $"{anon.Total} ocultos: " + string.Join(", ", anon.Counts.OrderByDescending(c => c.Value).Select(c => $"{c.Value} {c.Key.ToLowerInvariant()}"));
+                OutputInfo = Input.Length == 0 ? "" : anon.Summary();
                 return;
             case "sort-lines":
                 var (text, before, after) = TextOps.SortLines(Input, new SortOptions

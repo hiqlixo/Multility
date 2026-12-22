@@ -45,7 +45,7 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Gerador de senhas** (senha ou frase-senha em português; força em bits; a área de transferência é limpa 30 s depois de copiar).
 - **Hash de arquivo** (MD5, SHA-1, SHA-256, SHA-512) com conferência de um hash colado.
 - **Remover metadados** de fotos, PDFs e Word/Excel/PowerPoint (autor, empresa, GPS, câmera, datas).
-- **Anonimizar texto**: nomes (heurística), CPF, CNPJ, Cartão SUS, RG, telefone, e-mail, CEP, datas e termos extras. Sempre revise.
+- **Anonimizar texto**: nomes (heurística; em textos todo em maiúsculas, a partir de prenomes comuns), CPF (com ou sem pontuação), CNPJ, Cartão SUS, RG, nº de prontuário/registro, telefone (celular e fixo), e-mail, CEP, datas e termos extras. Sempre revise.
 
 ### Utilidades
 - **Conversor de unidades**: comprimento, massa, volume, área, temperatura, velocidade, tempo, dados (KB/MB em base 1000 e KiB/MiB em 1024), pressão (mmHg, cmH₂O, kPa, atm, bar, psi) e energia (J, cal, kcal, Wh, kWh). Mostra o valor em todas as unidades da categoria; vírgula ou ponto decimal.
