@@ -15,25 +15,26 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Barra de ações -->
-        <DockPanel Grid.Row="0" Margin="0,0,10,12">
-            <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="{Binding SaveLabel}"
-                    Command="{Binding SaveCommand}" Width="190" />
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,12,0"
-                        Visibility="{Binding HasFile, Converter={StaticResource BoolToVis}}">
-                <Button Style="{StaticResource GhostButton}" Content="Girar selecionadas" Height="34" Margin="0,0,8,0"
+        <!-- Cabeçalho: arquivo e salvar; ações em lote na linha de baixo -->
+        <StackPanel Grid.Row="0" Margin="0,0,10,12">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="{Binding SaveLabel}"
+                        Command="{Binding SaveCommand}" Width="190" />
+                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0" Visibility="{Binding HasFile, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding FileName}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding Status, Mode=OneWay}" /><Run Text=" · arraste para reordenar; Delete exclui as selecionadas" />
+                    </TextBlock>
+                </StackPanel>
+            </DockPanel>
+            <WrapPanel Margin="0,10,0,0" Visibility="{Binding HasFile, Converter={StaticResource BoolToVis}}">
+                <Button Style="{StaticResource GhostButton}" Content="Girar selecionadas" Height="30" Margin="0,0,8,0"
                         Command="{Binding RotateSelectedCommand}" />
-                <Button Style="{StaticResource GhostButton}" Content="Excluir selecionadas" Height="34" Margin="0,0,8,0"
+                <Button Style="{StaticResource GhostButton}" Content="Excluir selecionadas" Height="30" Margin="0,0,8,0"
                         Command="{Binding DeleteSelectedCommand}" />
-                <Button Style="{StaticResource GhostButton}" Content="Desfazer tudo" Height="34" Command="{Binding ResetCommand}" />
-            </StackPanel>
-            <StackPanel VerticalAlignment="Center" Visibility="{Binding HasFile, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="{Binding FileName}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0">
-                    <Run Text="{Binding Status, Mode=OneWay}" /><Run Text=" · arraste para reordenar; Delete exclui as selecionadas" />
-                </TextBlock>
-            </StackPanel>
-        </DockPanel>
+                <Button Style="{StaticResource GhostButton}" Content="Desfazer tudo" Height="30" Command="{Binding ResetCommand}" />
+            </WrapPanel>
+        </StackPanel>
 
         <!-- Sem arquivo -->
         <Grid Grid.Row="1" Margin="0,0,10,0" Visibility="{Binding HasFile, Converter={StaticResource InverseBoolToVis}}">

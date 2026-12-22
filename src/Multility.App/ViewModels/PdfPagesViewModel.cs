@@ -215,6 +215,8 @@ public sealed class PdfPagesViewModel : Observable
         Raise(nameof(IsBusy));
         Raise(nameof(CanSave));
         Raise(nameof(SaveLabel));
+        // Comandos só reavaliam CanExecute com entrada do usuário; avisa quando o estado muda sozinho (fim do carregamento).
+        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
     private static BitmapSource Decode(byte[] png)
