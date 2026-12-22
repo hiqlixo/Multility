@@ -283,6 +283,36 @@
                                        Text="É o caso comum: vira-se o maço e o scanner lê os versos da última para a primeira folha." />
                         </StackPanel>
 
+                        <!-- Comprimir -->
+                        <StackPanel Visibility="{Binding ShowCompression, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Compressão" Style="{StaticResource Label}" />
+                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                                <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding CompressionLevels}" SelectedItem="{Binding Compression}" />
+                            </Border>
+                            <TextBlock Text="{Binding CompressionHint}" Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap"
+                                       Text="Se o PDF já estiver otimizado, nada é criado." />
+                        </StackPanel>
+
+                        <!-- Proteger / desbloquear -->
+                        <StackPanel Visibility="{Binding ShowProtect, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Senha para abrir" Style="{StaticResource Label}" />
+                            <PasswordBox x:Name="ProtectPassword" Style="{StaticResource PasswordField}" PasswordChanged="OnPasswordChanged" />
+                            <TextBlock Text="Repita a senha" Style="{StaticResource Label}" />
+                            <PasswordBox x:Name="ProtectConfirm" Style="{StaticResource PasswordField}" PasswordChanged="OnPasswordChanged" />
+                            <TextBlock Text="{Binding PasswordHint}" Foreground="{StaticResource Danger}" FontSize="11" Margin="0,6,0,0" />
+                            <CheckBox Content="Permitir imprimir" IsChecked="{Binding AllowPrint}" Margin="0,12,0,0" />
+                            <CheckBox Content="Permitir copiar o texto" IsChecked="{Binding AllowCopy}" Margin="0,10,0,0" />
+                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap"
+                                       Text="Criptografia AES-256. Sem a senha não há como recuperar o conteúdo; guarde-a." />
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding ShowUnlock, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Senha atual do PDF" Style="{StaticResource Label}" />
+                            <PasswordBox x:Name="UnlockPassword" Style="{StaticResource PasswordField}" PasswordChanged="OnPasswordChanged" />
+                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap"
+                                       Text="Gera uma cópia sem senha. Só funciona com a senha correta." />
+                        </StackPanel>
+
                         <!-- Juntar -->
                         <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,18,0,0"
                                    Visibility="{Binding IsCombined, Converter={StaticResource BoolToVis}}"

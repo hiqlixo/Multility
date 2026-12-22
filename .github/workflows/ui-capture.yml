@@ -6,9 +6,9 @@ name: ui-capture
 on:
   push:
     branches: [main]
-    paths: ['src/Multility.App/**', '.github/workflows/ui-capture.yml']
+    paths: ['src/**', '.github/workflows/ui-capture.yml', '.github/scripts/**']
   pull_request:
-    paths: ['src/Multility.App/**', '.github/workflows/ui-capture.yml']
+    paths: ['src/**', '.github/workflows/ui-capture.yml', '.github/scripts/**']
   workflow_dispatch:
 
 permissions:
@@ -30,8 +30,17 @@ jobs:
           cache: true
           cache-dependency-path: '**/*.csproj'
 
+      - name: Baixar FFmpeg, QPDF e Ghostscript
+        shell: pwsh
+        run: ./.github/scripts/baixar-ferramentas.ps1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Publicar
-        run: dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -o app
+        shell: pwsh
+        run: |
+          dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -o app
+          Copy-Item tools/* app/ -Recurse -Force
 
       - name: Tema escuro e transparência
         shell: pwsh
@@ -67,7 +76,11 @@ jobs:
             @{ name = 'pdf-marca-dagua'; args = @('--open=watermark-pdf', '--run', "$am\foto1_e_outras_numerado.pdf") },
             @{ name = 'pdf-para-imagens'; args = @('--open=pdf-to-images', '--run', "$am\foto1_e_outras_numerado_marca_dagua.pdf") },
             @{ name = 'pdf-juntar'; args = @('--open=merge-pdf', "$am\foto1_e_outras.pdf", "$am\foto2.png", "$am\foto1.png") },
-            @{ name = 'pdf-dividir'; args = @('--open=split-pdf', "$am\foto1_e_outras.pdf") }
+            @{ name = 'pdf-dividir'; args = @('--open=split-pdf', "$am\foto1_e_outras.pdf") },
+            @{ name = 'pdf-comprimir'; args = @('--open=compress-pdf', '--run', "$am\foto1_e_outras_numerado_marca_dagua.pdf") },
+            @{ name = 'pdf-proteger'; args = @('--open=protect-pdf', '--run', '--password=multility', "$am\foto1_e_outras.pdf") },
+            @{ name = 'pdf-desbloquear'; args = @('--open=unlock-pdf', '--run', '--password=multility', "$am\foto1_e_outras_protegido.pdf") },
+            @{ name = 'pdf-organizar'; args = @('--open=reorder-pdf', "$am\foto1_e_outras_numerado_marca_dagua.pdf") }
           )
           foreach ($r in $runs) {
             $a = @("--diag=$out", "--name=$($r.name)") + $r.args
@@ -91,7 +104,8 @@ jobs:
           New-Item -ItemType Directory -Force capturas\amostras | Out-Null
           Copy-Item amostras\* capturas\amostras\
           $expected = 'foto1_e_outras.pdf', 'foto1_e_outras_numerado.pdf', 'foto1_e_outras_numerado_marca_dagua.pdf',
-                      'foto1_e_outras_numerado_marca_dagua_p1.png', 'foto1_e_outras_numerado_marca_dagua_p2.png'
+                      'foto1_e_outras_numerado_marca_dagua_p1.png', 'foto1_e_outras_numerado_marca_dagua_p2.png',
+                      'foto1_e_outras_protegido.pdf', 'foto1_e_outras_protegido_desbloqueado.pdf'
           $missing = $expected | Where-Object { -not (Test-Path "amostras\$_") }
           if ($missing) { $missing | ForEach-Object { "::error::Não gerado: $_" }; exit 1 }
 

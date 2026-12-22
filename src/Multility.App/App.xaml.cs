@@ -73,7 +73,11 @@ public partial class App : Application
         {
             shell.OpenTool(tool);
             // --run (só no diagnóstico): executa a ferramenta, para a captura mostrar o resultado e o CI conferir os arquivos.
-            if (diagDir is not null && e.Args.Contains("--run") && shell.CurrentTool is PdfToolViewModel pdf) pdf.RunCommand.Execute(null);
+            if (diagDir is not null && shell.CurrentTool is PdfToolViewModel pdf)
+            {
+                if (Arg("--password") is { } password) pdf.Password = pdf.PasswordConfirm = password;
+                if (e.Args.Contains("--run")) pdf.RunCommand.Execute(null);
+            }
         }
         if (!startInTray || files.Length > 0) _window.ShowAndActivate();
 

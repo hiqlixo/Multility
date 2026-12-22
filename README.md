@@ -9,7 +9,7 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "senha"… e Enter abre a ferramenta. Busca sem acentos.
 - **Área de soltar universal**: solte qualquer arquivo na janela; o Multility detecta o tipo e sugere as ferramentas certas.
 - **Ctrl+V**: cola arquivos copiados no Explorer ou uma imagem (print, foto). Imagem colada é salva em `Downloads\Multility`.
-- Ferramentas prontas: Converter imagem, Converter áudio/vídeo, Extrair áudio e 9 ferramentas de PDF. As demais aparecem como "Em breve".
+- Ferramentas prontas: Converter imagem, Converter áudio/vídeo, Extrair áudio e 13 ferramentas de PDF. As demais aparecem como "Em breve".
 - Favoritos e recentes ficam em `%APPDATA%\Multility\prefs.json`.
 
 ### Conversor
@@ -28,12 +28,15 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Dividir PDF** (cada página, por intervalos, a cada N páginas ou extrair páginas), **Excluir páginas**, **Girar páginas**.
 - **Numerar páginas** ("1", "1 de 10" ou "Página 1 de 10"; pode pular a capa) e **Marca d'água** de texto.
 - **PDF → imagens** em PNG ou JPG (96, 150 ou 300 dpi).
+- **Organizar páginas**: miniaturas para arrastar, girar e excluir (Delete), e salvar como `_organizado.pdf`.
+- **Comprimir PDF** com Ghostscript (leve 300 dpi, recomendada 150 dpi, forte 72 dpi). Se não reduzir, nada é criado.
+- **Proteger com senha** (AES-256, com opção de bloquear impressão e cópia) e **Desbloquear PDF** com a senha conhecida, via QPDF.
 - Páginas no formato `1-3, 5, 8-` (8 até a última). Saída ao lado do original com sufixo (`exame_juntado.pdf`, `exame_girado.pdf`), sem sobrescrever.
 
 ## Baixar e usar
 
 1. Em **Actions** → último build verde → artefato **Multility-win-x64**.
-2. Descompacte em uma pasta (ex.: `C:\Apps\Multility`). Mantenha a subpasta `ffmpeg` ao lado do `Multility.exe`.
+2. Descompacte em uma pasta (ex.: `C:\Apps\Multility`). Mantenha as subpastas `ffmpeg`, `qpdf` e `ghostscript` ao lado do `Multility.exe`.
 3. Abra `Multility.exe`. Opções: `--tray` inicia escondido na bandeja.
 
 O executável não é assinado; na primeira execução o SmartScreen pode pedir "Mais informações → Executar assim mesmo".
@@ -51,9 +54,9 @@ dotnet test tests/Multility.Core.Tests
 dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-Para rodar localmente, coloque `ffmpeg.exe` em `ffmpeg\` ao lado do executável ou defina `MULTILITY_FFMPEG`.
+Para rodar localmente, coloque `ffmpeg.exe`, o QPDF e o Ghostscript nas subpastas `ffmpeg\`, `qpdf\` e `ghostscript\` ao lado do executável, ou defina `MULTILITY_FFMPEG`, `MULTILITY_QPDF` e `MULTILITY_GHOSTSCRIPT`. O script `.github/scripts/baixar-ferramentas.ps1` baixa os três.
 
 ## Próximos passos
 
-- Restante da v1 (42 ferramentas): PDF avançado (organizar com miniaturas, comprimir com Ghostscript, proteger e desbloquear com QPDF, OCR com Tesseract), Imagens (comprimir, redimensionar, recortar, girar, marca d'água, juntar), Mídia (aparar, comprimir vídeo, GIF, volume), Texto (contador, limpar, maiúsculas, ordenar linhas, comparar, Markdown), Utilidades (unidades, datas, QR Code, calculadora) e Segurança (senhas, hash, metadados, anonimizar).
+- Restante da v1 (42 ferramentas): OCR com Tesseract, Imagens (comprimir, redimensionar, recortar, girar, marca d'água, juntar), Mídia (aparar, comprimir vídeo, GIF, volume), Texto (contador, limpar, maiúsculas, ordenar linhas, comparar, Markdown), Utilidades (unidades, datas, QR Code, calculadora) e Segurança (senhas, hash, metadados, anonimizar).
 - Depois: roda radial ao arrastar com tecla, menu do Explorer, instalador, pastas monitoradas.

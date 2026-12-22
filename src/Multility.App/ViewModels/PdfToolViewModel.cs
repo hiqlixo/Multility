@@ -41,6 +41,11 @@ public sealed class PdfToolViewModel : Observable
     private int _watermarkOpacity = 25;
     private bool _watermarkDiagonal = true;
     private bool _backReversed = true;
+    private Choice<CompressionLevel> _compression;
+    private string _password = "";
+    private string _passwordConfirm = "";
+    private bool _allowPrint = true;
+    private bool _allowCopy = true;
     private string? _resultPath;
     private string _resultText = "";
     private bool _resultIsError;
@@ -54,10 +59,11 @@ public sealed class PdfToolViewModel : Observable
         _dpi = DpiChoices[1];
         _numberPosition = NumberPositions[0];
         _numberPattern = NumberPatterns[1];
+        _compression = CompressionLevels[1];
 
         Jobs.CollectionChanged += (_, _) => RaiseQueue();
 
-        RunCommand = new RelayCommand(async _ => await RunAsync(), _ => !IsBusy && Jobs.Any(j => j.IsSupported));
+        RunCommand = new RelayCommand(async _ => await RunAsync(), _ => !IsBusy && Jobs.Any(j => j.IsSupported) && PasswordReady);
         CancelCommand = new RelayCommand(_ => _cts?.Cancel(), _ => IsBusy);
         ClearCommand = new RelayCommand(_ => { Jobs.Clear(); ClearResult(); }, _ => !IsBusy && Jobs.Count > 0);
         RemoveCommand = new RelayCommand(p => { if (p is JobViewModel j && !IsBusy) Jobs.Remove(j); });
@@ -88,6 +94,8 @@ public sealed class PdfToolViewModel : Observable
         Jobs.Clear();
         AddPaths(keep);
         ClearResult();
+        _password = _passwordConfirm = "";
+        PasswordsCleared?.Invoke(this, EventArgs.Empty);
         Raise(string.Empty); // todas as propriedades dependem da ferramenta
     }
 
@@ -102,6 +110,12 @@ public sealed class PdfToolViewModel : Observable
     public bool ShowNumbers => Tool.Id == "page-numbers";
     public bool ShowWatermark => Tool.Id == "watermark-pdf";
     public bool ShowInterleave => Tool.Id == "interleave-pdf";
+    public bool ShowCompression => Tool.Id == "compress-pdf";
+    public bool ShowProtect => Tool.Id == "protect-pdf";
+    public bool ShowUnlock => Tool.Id == "unlock-pdf";
+
+    /// <summary>A tela limpa as caixas de senha quando a ferramenta muda.</summary>
+    public event EventHandler? PasswordsCleared;
 
     public string RangesLabel => Tool.Id switch
     {
@@ -186,6 +200,49 @@ public sealed class PdfToolViewModel : Observable
     public bool WatermarkDiagonal { get => _watermarkDiagonal; set => Set(ref _watermarkDiagonal, value); }
     public bool BackReversed { get => _backReversed; set => Set(ref _backReversed, value); }
 
+    public IReadOnlyList<Choice<CompressionLevel>> CompressionLevels { get; } =
+    [
+        new("Leve", CompressionLevel.Light),
+        new("Recomendada", CompressionLevel.Recommended),
+        new("Forte", CompressionLevel.Strong),
+    ];
+
+    public Choice<CompressionLevel> Compression
+    {
+        get => _compression;
+        set { if (Set(ref _compression, value)) Raise(nameof(CompressionHint)); }
+    }
+
+    public string CompressionHint => Compression.Value switch
+    {
+        CompressionLevel.Light => "Imagens a 300 dpi. Quase sem perda; bom para imprimir.",
+        CompressionLevel.Strong => "Imagens a 72 dpi. O menor arquivo; só para ler na tela.",
+        _ => "Imagens a 150 dpi. Bom para e-mail e sistemas.",
+    };
+
+    /// <summary>Senhas vêm do PasswordBox (code-behind), não por binding.</summary>
+    public string Password { get => _password; set { _password = value ?? ""; RaisePassword(); } }
+    public string PasswordConfirm { get => _passwordConfirm; set { _passwordConfirm = value ?? ""; RaisePassword(); } }
+    public bool AllowPrint { get => _allowPrint; set => Set(ref _allowPrint, value); }
+    public bool AllowCopy { get => _allowCopy; set => Set(ref _allowCopy, value); }
+
+    private bool PasswordReady => Tool.Id switch
+    {
+        "protect-pdf" => Password.Length > 0 && Password == PasswordConfirm,
+        "unlock-pdf" => Password.Length > 0,
+        _ => true,
+    };
+
+    public string PasswordHint => Tool.Id != "protect-pdf" || Password.Length == 0
+        ? ""
+        : PasswordConfirm.Length > 0 && Password != PasswordConfirm ? "As senhas não conferem." : "";
+
+    private void RaisePassword()
+    {
+        Raise(nameof(PasswordHint));
+        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+    }
+
     // ---- Fila ----
 
     public ObservableCollection<JobViewModel> Jobs { get; } = [];
@@ -218,6 +275,9 @@ public sealed class PdfToolViewModel : Observable
                 "pdf-to-images" => "Exportar imagens",
                 "page-numbers" => "Numerar",
                 "watermark-pdf" => "Aplicar marca d'água",
+                "compress-pdf" => "Comprimir",
+                "protect-pdf" => "Proteger",
+                "unlock-pdf" => "Desbloquear",
                 _ => "Executar",
             };
             if (IsCombined) return n < 2 ? verb : $"{verb} {n} arquivos";
@@ -293,6 +353,10 @@ public sealed class PdfToolViewModel : Observable
         WatermarkOpacity = WatermarkOpacity / 100.0,
         WatermarkDiagonal = WatermarkDiagonal,
         BackReversed = BackReversed,
+        Compression = Compression.Value,
+        Password = Password,
+        AllowPrint = AllowPrint,
+        AllowCopy = AllowCopy,
     };
 
     private async Task RunAsync()
@@ -348,14 +412,25 @@ public sealed class PdfToolViewModel : Observable
                     try
                     {
                         var outputs = await PdfToolRunner.RunPerFileAsync(Tool.Id, job.Path, settings, progress, ct);
+                        if (outputs.Count == 0)
+                        {
+                            job.Progress = 100;
+                            job.State = JobState.Skipped;
+                            job.Status = "Já otimizado";
+                            job.Error = "A compressão não deixaria o arquivo menor; nada foi criado.";
+                            continue;
+                        }
                         all.AddRange(outputs);
                         job.OutputPath = outputs[0];
                         job.Progress = 100;
                         job.State = JobState.Done;
                         job.Status = outputs.Count == 1 ? "Concluído" : $"{outputs.Count} arquivos";
-                        job.SizeText = outputs.Count == 1
-                            ? $"{ConversionService.FormatSize(job.InputBytes)} → {ConversionService.FormatSize(new FileInfo(outputs[0]).Length)}"
-                            : ConversionService.FormatSize(job.InputBytes);
+                        var outBytes = new FileInfo(outputs[0]).Length;
+                        job.SizeText = outputs.Count != 1
+                            ? ConversionService.FormatSize(job.InputBytes)
+                            : Tool.Id == "compress-pdf"
+                                ? $"{ConversionService.FormatSize(job.InputBytes)} → {ConversionService.FormatSize(outBytes)} (−{PdfCompressor.Percent(job.InputBytes, outBytes)})"
+                                : $"{ConversionService.FormatSize(job.InputBytes)} → {ConversionService.FormatSize(outBytes)}";
                         done++;
                     }
                     catch (OperationCanceledException)
@@ -372,6 +447,11 @@ public sealed class PdfToolViewModel : Observable
                     }
                 }
                 if (all.Count > 0) ShowResult(all);
+                else if (failed == 0 && jobs.All(j => j.State is JobState.Skipped or JobState.Canceled) && Tool.Id == "compress-pdf")
+                {
+                    ResultIsError = false;
+                    ResultText = "Os PDFs já estão otimizados: comprimir não reduziria o tamanho.";
+                }
                 if (failed > 0 && done == 0) ShowError(new ConversionException(jobs.First(j => j.State == JobState.Failed).Error!));
             }
         }
