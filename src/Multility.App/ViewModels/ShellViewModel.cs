@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Media;
 using Multility.Core;
+using Multility.Core.Pdf;
 using Multility.Core.Tools;
 
 namespace Multility.App.ViewModels;
@@ -78,6 +79,7 @@ public sealed class ShellViewModel : Observable
     public ShellViewModel(ConverterViewModel converter, string? prefsPath = null)
     {
         Converter = converter;
+        Pdf = new PdfToolViewModel();
         _prefsPath = prefsPath ?? UserPrefs.DefaultPath;
         Prefs = UserPrefs.Load(_prefsPath);
 
@@ -104,6 +106,7 @@ public sealed class ShellViewModel : Observable
 
     public void SavePrefs() => Prefs.Save(_prefsPath);
     public ConverterViewModel Converter { get; }
+    public PdfToolViewModel Pdf { get; }
 
     public ObservableCollection<NavItemViewModel> Nav { get; } = [];
     public ObservableCollection<NavItemViewModel> Categories { get; } = [];
@@ -261,6 +264,11 @@ public sealed class ShellViewModel : Observable
             converter.AddPaths(files);
             return;
         }
+        if (CurrentTool is PdfToolViewModel pdf)
+        {
+            pdf.AddPaths(files);
+            return;
+        }
 
         _droppedPaths = files;
         var kinds = files.Select(FileKinds.Detect).ToList();
@@ -301,6 +309,17 @@ public sealed class ShellViewModel : Observable
         Notice = null;
         Prefs.Touch(tool.Id);
         Prefs.Save(_prefsPath);
+
+        if (PdfToolRunner.ToolIds.Contains(tool.Id))
+        {
+            Pdf.Configure(tool);
+            var files = _droppedPaths.Where(Pdf.Accepts).ToList();
+            if (files.Count > 0) Pdf.AddPaths(files);
+            ClearDrop();
+            CurrentToolName = tool.Name;
+            CurrentTool = Pdf;
+            return;
+        }
 
         switch (tool.Id)
         {

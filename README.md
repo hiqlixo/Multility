@@ -1,14 +1,15 @@
 # Multility
 
 App de multiutilidades **offline** para Windows 11, inspirado no [JellyKit](https://jellykit.site/) (e, na interação de arrastar, no Tangerine para macOS). Uso pessoal.
-Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embutido (Magick.NET) e áudio/vídeo pelo FFmpeg local.
+Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embutido (Magick.NET), PDFs pelo PDFsharp e pelo PDFium, e áudio/vídeo pelo FFmpeg local.
 
 ## O que já faz
 
 - **Painel** com barra lateral (Início, Favoritos, Recentes e 6 categorias), cartões de ferramentas e estrela para favoritar.
-- **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "glicose"… e Enter abre a ferramenta. Busca sem acentos.
+- **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "senha"… e Enter abre a ferramenta. Busca sem acentos.
 - **Área de soltar universal**: solte qualquer arquivo na janela; o Multility detecta o tipo e sugere as ferramentas certas.
-- Ferramentas prontas: Converter imagem, Converter áudio/vídeo e Extrair áudio. As demais aparecem como "Em breve".
+- **Ctrl+V**: cola arquivos copiados no Explorer ou uma imagem (print, foto). Imagem colada é salva em `Downloads\Multility`.
+- Ferramentas prontas: Converter imagem, Converter áudio/vídeo, Extrair áudio e 9 ferramentas de PDF. As demais aparecem como "Em breve".
 - Favoritos e recentes ficam em `%APPDATA%\Multility\prefs.json`.
 
 ### Conversor
@@ -21,6 +22,13 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - Nunca sobrescreve: gera `arquivo (1).png` se já existir.
 - Fica na bandeja do sistema; fechar a janela só a esconde. Clique direito no ícone → Sair.
 - Instância única: `Multility.exe arquivo1 arquivo2` envia os arquivos para a janela já aberta.
+
+### PDF
+- **Juntar PDF** (aceita imagens no meio), **Imagens → PDF** (A4 com margem ou tamanho da imagem; corrige a rotação das fotos) e **Juntar frente e verso** (intercala duas digitalizações). A ordem da fila define a ordem das páginas.
+- **Dividir PDF** (cada página, por intervalos, a cada N páginas ou extrair páginas), **Excluir páginas**, **Girar páginas**.
+- **Numerar páginas** ("1", "1 de 10" ou "Página 1 de 10"; pode pular a capa) e **Marca d'água** de texto.
+- **PDF → imagens** em PNG ou JPG (96, 150 ou 300 dpi).
+- Páginas no formato `1-3, 5, 8-` (8 até a última). Saída ao lado do original com sufixo (`exame_juntado.pdf`, `exame_girado.pdf`), sem sobrescrever.
 
 ## Baixar e usar
 
@@ -47,5 +55,5 @@ Para rodar localmente, coloque `ffmpeg.exe` em `ffmpeg\` ao lado do executável 
 
 ## Próximos passos
 
-- Ferramentas da v1: Imagens (comprimir, redimensionar, recortar, remover EXIF/GPS), PDF (juntar, dividir, reordenar, comprimir, imagens → PDF, OCR), Mídia (aparar, vídeo → GIF, comprimir), Texto (contador, limpeza, Markdown), Utilidades (unidades clínicas, conversor de unidades, calculadora, QR Code) e Segurança (gerador de senhas, remover metadados).
+- Restante da v1 (42 ferramentas): PDF avançado (organizar com miniaturas, comprimir com Ghostscript, proteger e desbloquear com QPDF, OCR com Tesseract), Imagens (comprimir, redimensionar, recortar, girar, marca d'água, juntar), Mídia (aparar, comprimir vídeo, GIF, volume), Texto (contador, limpar, maiúsculas, ordenar linhas, comparar, Markdown), Utilidades (unidades, datas, QR Code, calculadora) e Segurança (senhas, hash, metadados, anonimizar).
 - Depois: roda radial ao arrastar com tecla, menu do Explorer, instalador, pastas monitoradas.

@@ -49,13 +49,25 @@ jobs:
         run: |
           $out = "$PWD\capturas"
           New-Item -ItemType Directory -Force $out | Out-Null
+          # Amostras para as ferramentas de PDF; cada execução usa o resultado da anterior.
+          $am = "$PWD\amostras"
+          New-Item -ItemType Directory -Force $am | Out-Null
+          Copy-Item assets\Multility-256.png "$am\foto1.png"
+          Copy-Item assets\Multility-256.png "$am\foto2.png"
           $runs = @(
             @{ name = 'janela'; args = @() },
             @{ name = 'janela-maximizada'; args = @('--maximize') },
             @{ name = 'sem-tinta'; args = @('--no-tint') },
             # Regressão da faixa no topo: com a barra nativa pintada de vermelho, não pode sobrar vermelho.
             @{ name = 'barra-vermelha'; args = @('--no-tint', '--caption-color=000000FF') },
-            @{ name = 'barra-vermelha-maximizada'; args = @('--no-tint', '--caption-color=000000FF', '--maximize') }
+            @{ name = 'barra-vermelha-maximizada'; args = @('--no-tint', '--caption-color=000000FF', '--maximize') },
+            # Ferramentas de PDF: abre, executa (--run) e captura a tela com o resultado.
+            @{ name = 'pdf-imagens-para-pdf'; args = @('--open=images-to-pdf', '--run', "$am\foto1.png", "$am\foto2.png") },
+            @{ name = 'pdf-numerar'; args = @('--open=page-numbers', '--run', "$am\foto1_e_outras.pdf") },
+            @{ name = 'pdf-marca-dagua'; args = @('--open=watermark-pdf', '--run', "$am\foto1_e_outras_numerado.pdf") },
+            @{ name = 'pdf-para-imagens'; args = @('--open=pdf-to-images', '--run', "$am\foto1_e_outras_numerado_marca_dagua.pdf") },
+            @{ name = 'pdf-juntar'; args = @('--open=merge-pdf', "$am\foto1_e_outras.pdf", "$am\foto2.png", "$am\foto1.png") },
+            @{ name = 'pdf-dividir'; args = @('--open=split-pdf', "$am\foto1_e_outras.pdf") }
           )
           foreach ($r in $runs) {
             $a = @("--diag=$out", "--name=$($r.name)") + $r.args
@@ -71,6 +83,17 @@ jobs:
             Where-Object { [int]$_.Matches[0].Groups[1].Value -gt 0 }
           Select-String -Path capturas\*.txt -Pattern '^redCaptionPixels' | ForEach-Object { $_.Line }
           if ($bad) { $bad | ForEach-Object { "::error::Faixa da barra de título visível: $($_.Filename) $($_.Line)" }; exit 1 }
+
+      - name: Conferir arquivos gerados pelas ferramentas de PDF
+        shell: pwsh
+        run: |
+          Get-ChildItem amostras | Format-Table Name, Length
+          New-Item -ItemType Directory -Force capturas\amostras | Out-Null
+          Copy-Item amostras\* capturas\amostras\
+          $expected = 'foto1_e_outras.pdf', 'foto1_e_outras_numerado.pdf', 'foto1_e_outras_numerado_marca_dagua.pdf',
+                      'foto1_e_outras_numerado_marca_dagua_p1.png', 'foto1_e_outras_numerado_marca_dagua_p2.png'
+          $missing = $expected | Where-Object { -not (Test-Path "amostras\$_") }
+          if ($missing) { $missing | ForEach-Object { "::error::Não gerado: $_" }; exit 1 }
 
       - name: Publicar capturas na branch ci-capturas
         if: always()

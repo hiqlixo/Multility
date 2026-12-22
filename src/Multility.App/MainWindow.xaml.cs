@@ -1,5 +1,9 @@
 using System;
 using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media.Imaging;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -174,12 +178,59 @@ public partial class MainWindow : Window
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
+        // Ctrl+V fora de campos de texto: cola arquivos copiados no Explorer ou uma imagem (print, foto).
+        if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control && Keyboard.FocusedElement is not TextBoxBase
+            && !ViewModel.IsPaletteOpen && PasteFromClipboard())
+        {
+            e.Handled = true;
+            base.OnPreviewKeyDown(e);
+            return;
+        }
+
         if (e.Key == Key.Escape && !ViewModel.IsPaletteOpen && ViewModel.IsToolOpen)
         {
             ViewModel.CloseToolCommand.Execute(null);
             e.Handled = true;
         }
         base.OnPreviewKeyDown(e);
+    }
+
+    /// <summary>Entrega à área de soltar o que estiver na área de transferência. false = nada útil lá.</summary>
+    private bool PasteFromClipboard()
+    {
+        try
+        {
+            if (Clipboard.ContainsFileDropList())
+            {
+                var files = Clipboard.GetFileDropList().Cast<string>().ToArray();
+                if (files.Length == 0) return false;
+                ViewModel.HandleDrop(files);
+                return true;
+            }
+
+            if (Clipboard.ContainsImage() && Clipboard.GetImage() is { } image)
+            {
+                // Imagem colada não tem pasta de origem: vai para Downloads\Multility, onde os resultados também ficam.
+                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "Multility");
+                Directory.CreateDirectory(dir);
+                var path = Path.Combine(dir, $"colado {DateTime.Now:yyyy-MM-dd HH.mm.ss}.png");
+                using (var stream = File.Create(path))
+                {
+                    var encoder = new PngBitmapEncoder();
+                    encoder.Frames.Add(BitmapFrame.Create(image));
+                    encoder.Save(stream);
+                }
+                ViewModel.HandleDrop([path]);
+                ViewModel.Notice = "Imagem colada salva em Downloads\\Multility.";
+                return true;
+            }
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.ExternalException or IOException or UnauthorizedAccessException)
+        {
+            ViewModel.Notice = "Não foi possível ler a área de transferência.";
+            return true;
+        }
+        return false;
     }
 
     // ---- Barra de título ----

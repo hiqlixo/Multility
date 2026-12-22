@@ -27,6 +27,9 @@
         <DataTemplate DataType="{x:Type vm:ConverterViewModel}">
             <views:ConverterView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PdfToolViewModel}">
+            <views:PdfToolView />
+        </DataTemplate>
 
         <!-- Item da barra lateral -->
         <Style x:Key="NavButton" TargetType="Button">
@@ -305,7 +308,7 @@
                             <TextBlock Text="Esc" FontSize="11" Foreground="{StaticResource TextMuted}" />
                         </Border>
                         <Grid Margin="12,0">
-                            <TextBlock Text="Buscar ferramentas: comprimir, pdf, glicose…" Style="{StaticResource Muted}" FontSize="16"
+                            <TextBlock Text="Buscar ferramentas: comprimir, pdf, senha…" Style="{StaticResource Muted}" FontSize="16"
                                        VerticalAlignment="Center" IsHitTestVisible="False" x:Name="PalettePlaceholder" />
                             <TextBox x:Name="PaletteBox" Text="{Binding PaletteQuery, UpdateSourceTrigger=PropertyChanged}"
                                      Background="Transparent" BorderThickness="0" Foreground="{StaticResource Text}"
