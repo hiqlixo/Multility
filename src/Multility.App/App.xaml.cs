@@ -57,6 +57,8 @@ public partial class App : Application
             return;
         }
 
+        // Conversor: Markdown/HTML → PDF pelo WebView2 do Windows (o Core só conhece a interface).
+        Multility.Core.AutoConvert.HtmlToPdf = new WebView2HtmlToPdf(Dispatcher);
         var converter = new ConverterViewModel();
         var shell = new ShellViewModel(converter);
         _window = new MainWindow(shell)

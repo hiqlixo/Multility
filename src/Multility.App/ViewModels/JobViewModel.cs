@@ -21,6 +21,7 @@ public sealed class JobViewModel : Observable
     private string _sizeText;
     private string? _outputPath;
     private string? _error;
+    private string? _warning;
 
     /// <summary>Item de fila de ferramenta que não usa <see cref="MediaKind"/> (ex.: PDF).</summary>
     public JobViewModel(string path, bool supported, string unsupportedText = "Não suportado") : this(path)
@@ -75,9 +76,22 @@ public sealed class JobViewModel : Observable
     /// <summary>Mensagem completa do erro, mostrada como dica ao passar o mouse.</summary>
     public string? Error { get => _error; set => Set(ref _error, value); }
 
+    /// <summary>Aviso de uma conversão que deu certo (ou que não precisou mudar nada), mostrado abaixo do nome.</summary>
+    public string? Warning
+    {
+        get => _warning;
+        set
+        {
+            if (Set(ref _warning, value)) Raise(nameof(HasWarning));
+        }
+    }
+
+    public bool HasWarning => !string.IsNullOrEmpty(Warning);
+
     public void Reset()
     {
         if (!IsSupported) return;
+        Warning = null;
         Progress = 0;
         State = JobState.Pending;
         Status = "Na fila";
