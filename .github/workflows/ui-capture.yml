@@ -30,7 +30,7 @@ jobs:
           cache: true
           cache-dependency-path: '**/*.csproj'
 
-      - name: Baixar FFmpeg, QPDF e Ghostscript
+      - name: Baixar FFmpeg, QPDF, Ghostscript e Tesseract
         shell: pwsh
         run: ./.github/scripts/baixar-ferramentas.ps1
         env:
@@ -118,7 +118,9 @@ jobs:
             @{ name = 'mid-aparar'; args = @('--open=trim-media', '--run', '--start=1', '--end=3', "$am\video.mp4") },
             @{ name = 'mid-comprimir'; args = @('--open=compress-video', '--run', "$am\video.mp4") },
             @{ name = 'mid-gif'; args = @('--open=video-to-gif', '--run', "$am\video.mp4") },
-            @{ name = 'mid-volume'; args = @('--open=audio-volume', '--run', "$am\voz.wav") }
+            @{ name = 'mid-volume'; args = @('--open=audio-volume', '--run', "$am\voz.wav") },
+            # OCR (Tesseract): um PDF só com imagens e uma "digitalização" com texto em português.
+            @{ name = 'ocr-pdf'; args = @('--open=ocr-pdf', '--run', "$am\foto1_e_outras.pdf", "$am\escaneado.png") }
           )
           foreach ($r in $runs) {
             $a = @("--diag=$out", "--name=$($r.name)") + $r.args
@@ -135,7 +137,7 @@ jobs:
           Select-String -Path capturas\*.txt -Pattern '^redCaptionPixels' | ForEach-Object { $_.Line }
           if ($bad) { $bad | ForEach-Object { "::error::Faixa da barra de título visível: $($_.Filename) $($_.Line)" }; exit 1 }
 
-      - name: Conferir arquivos gerados pelas ferramentas de PDF, imagem e mídia
+      - name: Conferir arquivos gerados pelas ferramentas de PDF, imagem, mídia e OCR
         shell: pwsh
         run: |
           Get-ChildItem amostras | Format-Table Name, Length
@@ -147,9 +149,14 @@ jobs:
                       'foto1_redimensionada.png', 'foto1_recortada.png', 'foto1_girada.png', 'foto1_sem_metadados.png',
                       'foto1_marca_dagua.png', 'foto1_juntas.png',
                       'foto2_sem_metadados.png', 'foto1_e_outras_sem_metadados.pdf',
-                      'video_aparado.mp4', 'video_comprimido.mp4', 'video.gif', 'voz_normalizado.wav'
+                      'video_aparado.mp4', 'video_comprimido.mp4', 'video.gif', 'voz_normalizado.wav',
+                      'foto1_e_outras_ocr.pdf', 'escaneado_ocr.pdf'
           $missing = $expected | Where-Object { -not (Test-Path "amostras\$_") }
           if ($missing) { $missing | ForEach-Object { "::error::Não gerado: $_" }; exit 1 }
+          # O PDF do OCR precisa ter a camada de texto do Tesseract (fonte invisível GlyphLessFont).
+          if (-not (Select-String -Path amostras\escaneado_ocr.pdf -Pattern 'GlyphLessFont' -SimpleMatch -Quiet)) {
+            "::error::escaneado_ocr.pdf sem camada de texto"; exit 1
+          }
 
       - name: Publicar capturas na branch ci-capturas
         if: always()

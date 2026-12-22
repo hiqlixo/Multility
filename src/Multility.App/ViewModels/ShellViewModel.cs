@@ -94,6 +94,7 @@ public sealed class ShellViewModel : Observable
         Dates = new DateCalcViewModel();
         Qr = new QrCodeViewModel();
         Calculator = new CalculatorViewModel();
+        Ocr = new OcrToolViewModel();
         _prefsPath = prefsPath ?? UserPrefs.DefaultPath;
         Prefs = UserPrefs.Load(_prefsPath);
 
@@ -134,6 +135,7 @@ public sealed class ShellViewModel : Observable
     public DateCalcViewModel Dates { get; }
     public QrCodeViewModel Qr { get; }
     public CalculatorViewModel Calculator { get; }
+    public OcrToolViewModel Ocr { get; }
 
     public ObservableCollection<NavItemViewModel> Nav { get; } = [];
     public ObservableCollection<NavItemViewModel> Categories { get; } = [];
@@ -370,6 +372,7 @@ public sealed class ShellViewModel : Observable
             : Core.Images.ImageToolRunner.ToolIds.Contains(tool.Id) ? Images
             : tool.Id == "strip-metadata" ? Metadata
             : Core.Media.MediaToolRunner.ToolIds.Contains(tool.Id) ? Media
+            : tool.Id == "ocr-pdf" ? Ocr
             : null;
         if (target is not null)
         {

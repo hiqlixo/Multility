@@ -61,8 +61,16 @@ public class ToolCatalogTests
     {
         var results = ToolCatalog.Search("", max: 50);
         var firstUnavailable = results.ToList().FindIndex(t => !t.IsAvailable);
+        if (firstUnavailable < 0) return; // todas disponíveis
         Assert.True(firstUnavailable > 0);
         Assert.All(results.Skip(firstUnavailable), t => Assert.False(t.IsAvailable));
+    }
+
+    [Fact]
+    public void All_v1_tools_are_available()
+    {
+        Assert.Equal(42, ToolCatalog.All.Count);
+        Assert.All(ToolCatalog.All, t => Assert.True(t.IsAvailable, t.Id));
     }
 
     [Fact]

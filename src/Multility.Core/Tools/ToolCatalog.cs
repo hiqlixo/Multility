@@ -78,7 +78,9 @@ public static class ToolCatalog
             ["marca", "confidencial", "cópia", "carimbo"], Pdf, IsAvailable: true),
         new("interleave-pdf", "Juntar frente e verso", "Intercala duas digitalizações (frentes e versos)", "pdf",
             ["scanner", "duplex", "verso", "intercalar"], Pdf, IsAvailable: true),
-        new("ocr-pdf", "OCR", "Torna PDF escaneado pesquisável", "pdf", ["texto", "reconhecer", "escaneado", "digitalizado"], [FileKind.Pdf, FileKind.Image]),
+        new("ocr-pdf", "OCR: PDF pesquisável", "Reconhece o texto de PDFs escaneados e fotos", "pdf",
+            ["ocr", "texto", "reconhecer", "escaneado", "digitalizado", "pesquisar", "copiar texto", "tesseract"],
+            [FileKind.Pdf, FileKind.Image], IsAvailable: true),
 
         // Mídia
         new("convert-media", "Converter áudio/vídeo", "MP4, HEVC, WebM, MP3, FLAC e outros", "media",

@@ -32,8 +32,20 @@ public static class ExternalTool
 
     public sealed record Result(int ExitCode, string Output, string Error);
 
+    /// <summary>Ajustes opcionais da execução.</summary>
+    public sealed record RunOptions
+    {
+        /// <summary>Pasta de trabalho do processo (nulo = a atual).</summary>
+        public string? WorkingDirectory { get; init; }
+        /// <summary>Chamado a cada linha das saídas padrão e de erro (em outra thread), para acompanhar o progresso.</summary>
+        public Action<string>? OnLine { get; init; }
+        /// <summary>Variáveis de ambiente do processo; valor nulo remove a variável.</summary>
+        public IReadOnlyDictionary<string, string?>? Environment { get; init; }
+    }
+
     /// <summary>Executa sem janela e devolve código de saída e o fim das saídas. Cancelar mata o processo.</summary>
-    public static async Task<Result> RunAsync(string exe, IEnumerable<string> args, CancellationToken ct = default)
+    public static async Task<Result> RunAsync(string exe, IEnumerable<string> args, CancellationToken ct = default,
+        RunOptions? options = null)
     {
         var psi = new ProcessStartInfo(exe)
         {
@@ -45,12 +57,32 @@ public static class ExternalTool
             StandardErrorEncoding = Encoding.UTF8,
         };
         foreach (var a in args) psi.ArgumentList.Add(a);
+        if (options?.WorkingDirectory is { } wd) psi.WorkingDirectory = wd;
+        if (options?.Environment is { } env)
+        {
+            foreach (var (name, value) in env)
+            {
+                if (value is null) psi.Environment.Remove(name);
+                else psi.Environment[name] = value;
+            }
+        }
+        var onLine = options?.OnLine;
 
         using var process = new Process { StartInfo = psi };
         var stdout = new StringBuilder();
         var stderr = new StringBuilder();
-        process.OutputDataReceived += (_, e) => { if (e.Data is not null) lock (stdout) Append(stdout, e.Data); };
-        process.ErrorDataReceived += (_, e) => { if (e.Data is not null) lock (stderr) Append(stderr, e.Data); };
+        process.OutputDataReceived += (_, e) =>
+        {
+            if (e.Data is null) return;
+            lock (stdout) Append(stdout, e.Data);
+            onLine?.Invoke(e.Data);
+        };
+        process.ErrorDataReceived += (_, e) =>
+        {
+            if (e.Data is null) return;
+            lock (stderr) Append(stderr, e.Data);
+            onLine?.Invoke(e.Data);
+        };
 
         try
         {

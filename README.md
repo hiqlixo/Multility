@@ -1,7 +1,7 @@
 # Multility
 
 App de multiutilidades **offline** para Windows 11, inspirado no [JellyKit](https://jellykit.site/) (e, na interação de arrastar, no Tangerine para macOS). Uso pessoal.
-Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embutido (Magick.NET), PDFs pelo PDFsharp e pelo PDFium, e áudio/vídeo pelo FFmpeg local.
+Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embutido (Magick.NET), PDFs pelo PDFsharp e pelo PDFium, o texto de digitalizações pelo Tesseract, e áudio/vídeo pelo FFmpeg local.
 
 ## O que já faz
 
@@ -9,7 +9,7 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "senha"… e Enter abre a ferramenta. Busca sem acentos.
 - **Área de soltar universal**: solte qualquer arquivo na janela; o Multility detecta o tipo e sugere as ferramentas certas.
 - **Ctrl+V**: cola arquivos copiados no Explorer ou uma imagem (print, foto). Imagem colada é salva em `Downloads\Multility`.
-- Ferramentas prontas: as 42 da v1 (conversores, 14 de PDF, 7 de imagem, 4 de mídia, 6 de texto, 4 de segurança e 4 utilidades).
+- Ferramentas prontas: as 42 da v1 (conversores, 14 de PDF (inclui OCR), 7 de imagem, 4 de mídia, 6 de texto, 4 de segurança e 4 utilidades).
 - Favoritos e recentes ficam em `%APPDATA%\Multility\prefs.json`.
 
 ### Conversor
@@ -63,10 +63,15 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Proteger com senha** (AES-256, com opção de bloquear impressão e cópia) e **Desbloquear PDF** com a senha conhecida, via QPDF.
 - Páginas no formato `1-3, 5, 8-` (8 até a última). Saída ao lado do original com sufixo (`exame_juntado.pdf`, `exame_girado.pdf`), sem sobrescrever.
 
+### OCR
+- **OCR: PDF pesquisável** com o Tesseract, em lote: PDFs escaneados e fotos (JPG, PNG, TIFF de várias páginas, HEIC…) viram `_ocr.pdf` com a imagem original e o texto invisível por cima, para pesquisar (Ctrl+F) e copiar. Opcional: `_ocr.txt` com o texto, página a página.
+- Idioma: português, inglês ou os dois (padrão). Qualidade: 300 dpi (padrão) ou 200 dpi, mais rápido e menor.
+- **Pular páginas que já têm texto** (ligado por padrão): páginas de PDF que já são pesquisáveis ficam como estão; se todas já forem, nada é criado. Fotos são endireitadas pela rotação EXIF antes do reconhecimento.
+
 ## Baixar e usar
 
 1. Em **Actions** → último build verde → artefato **Multility-win-x64**.
-2. Descompacte em uma pasta (ex.: `C:\Apps\Multility`). Mantenha as subpastas `ffmpeg`, `qpdf` e `ghostscript` ao lado do `Multility.exe`.
+2. Descompacte em uma pasta (ex.: `C:\Apps\Multility`). Mantenha as subpastas `ffmpeg`, `qpdf`, `ghostscript` e `tesseract` ao lado do `Multility.exe`.
 3. Abra `Multility.exe`. Opções: `--tray` inicia escondido na bandeja.
 
 O executável não é assinado; na primeira execução o SmartScreen pode pedir "Mais informações → Executar assim mesmo".
@@ -84,7 +89,7 @@ dotnet test tests/Multility.Core.Tests
 dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-Para rodar localmente, coloque `ffmpeg.exe`, o QPDF e o Ghostscript nas subpastas `ffmpeg\`, `qpdf\` e `ghostscript\` ao lado do executável, ou defina `MULTILITY_FFMPEG`, `MULTILITY_QPDF` e `MULTILITY_GHOSTSCRIPT`. O script `.github/scripts/baixar-ferramentas.ps1` baixa os três.
+Para rodar localmente, coloque `ffmpeg.exe`, o QPDF, o Ghostscript e o Tesseract (com a pasta `tessdata` e os modelos `por`/`eng`) nas subpastas `ffmpeg\`, `qpdf\`, `ghostscript\` e `tesseract\` ao lado do executável, ou defina `MULTILITY_FFMPEG`, `MULTILITY_QPDF`, `MULTILITY_GHOSTSCRIPT` e `MULTILITY_TESSERACT`. O script `.github/scripts/baixar-ferramentas.ps1` baixa os quatro. No Linux, os testes de OCR usam os pacotes `tesseract-ocr` e `tesseract-ocr-por` e são pulados se o Tesseract não estiver instalado.
 
 ## Próximos passos
 

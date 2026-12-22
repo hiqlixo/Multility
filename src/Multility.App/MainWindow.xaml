@@ -54,6 +54,9 @@
         <DataTemplate DataType="{x:Type vm:HashViewModel}">
             <views:HashView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:OcrToolViewModel}">
+            <views:OcrToolView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:PdfPagesViewModel}">
             <views:PdfPagesView />
         </DataTemplate>

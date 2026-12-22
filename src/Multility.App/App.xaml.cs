@@ -107,7 +107,12 @@ public partial class App : Application
             var window = _window;
             window.ContentRendered += async (_, _) =>
             {
-                try { await Interop.FrameDiagnostics.RunAsync(window, diagDir, Arg("--name") ?? "diag"); }
+                try
+                {
+                    // --run: espera a ferramenta terminar (OCR e compressão levam alguns segundos) para capturar o resultado.
+                    for (var i = 0; i < 100 && shell.CurrentTool is FileToolViewModel { IsBusy: true }; i++) await Task.Delay(500);
+                    await Interop.FrameDiagnostics.RunAsync(window, diagDir, Arg("--name") ?? "diag");
+                }
                 finally { ExitApp(); }
             };
         }
