@@ -82,6 +82,7 @@ public sealed class ShellViewModel : Observable
         Pdf = new PdfToolViewModel();
         PdfPages = new PdfPagesViewModel();
         Images = new ImageToolViewModel();
+        Media = new MediaToolViewModel();
         Text = new TextToolViewModel();
         Diff = new DiffViewModel();
         Markdown = new MarkdownViewModel();
@@ -117,6 +118,7 @@ public sealed class ShellViewModel : Observable
     public PdfToolViewModel Pdf { get; }
     public PdfPagesViewModel PdfPages { get; }
     public ImageToolViewModel Images { get; }
+    public MediaToolViewModel Media { get; }
     public TextToolViewModel Text { get; }
     public DiffViewModel Diff { get; }
     public MarkdownViewModel Markdown { get; }
@@ -353,6 +355,7 @@ public sealed class ShellViewModel : Observable
         FileToolViewModel? target = PdfToolRunner.ToolIds.Contains(tool.Id) ? Pdf
             : Core.Images.ImageToolRunner.ToolIds.Contains(tool.Id) ? Images
             : tool.Id == "strip-metadata" ? Metadata
+            : Core.Media.MediaToolRunner.ToolIds.Contains(tool.Id) ? Media
             : null;
         if (target is not null)
         {

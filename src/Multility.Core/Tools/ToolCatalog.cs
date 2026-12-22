@@ -84,10 +84,14 @@ public static class ToolCatalog
         new("convert-media", "Converter áudio/vídeo", "MP4, HEVC, WebM, MP3, FLAC e outros", "media",
             ["formato", "mp4", "mp3", "mov", "hevc", "webm", "flac", "m4a"], Av, IsAvailable: true),
         new("extract-audio", "Extrair áudio", "Do vídeo para MP3 ou M4A", "media", ["som", "mp3", "trilha"], Vid, IsAvailable: true),
-        new("trim-media", "Aparar", "Corta início e fim sem recodificar", "media", ["cortar", "trim", "trecho"], Av),
-        new("compress-video", "Comprimir vídeo", "Caber em X MB", "media", ["reduzir", "tamanho", "whatsapp", "email"], Vid),
-        new("video-to-gif", "Vídeo → GIF", "Com paleta otimizada", "media", ["animação", "gif"], Vid),
-        new("audio-volume", "Volume e normalizar", "Aumenta, reduz ou iguala o volume", "media", ["som", "alto", "baixo", "normalizar"], Av),
+        new("trim-media", "Aparar", "Corta início e fim, rápido ou no quadro exato", "media", ["cortar", "trim", "trecho"], Av,
+            IsAvailable: true),
+        new("compress-video", "Comprimir vídeo", "Para WhatsApp e e-mail, ou caber em X MB", "media",
+            ["reduzir", "tamanho", "whatsapp", "email", "h265", "hevc"], Vid, IsAvailable: true),
+        new("video-to-gif", "Vídeo → GIF", "Com paleta otimizada (ou WebP animado)", "media", ["animação", "gif", "webp"], Vid,
+            IsAvailable: true),
+        new("audio-volume", "Volume e normalizar", "Aumenta, reduz ou iguala o volume", "media",
+            ["som", "alto", "baixo", "normalizar", "loudness"], Av, IsAvailable: true),
 
         // Texto
         new("word-count", "Contador de palavras", "Palavras, caracteres e tempo de leitura", "text",
