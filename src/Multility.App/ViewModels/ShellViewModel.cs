@@ -82,12 +82,19 @@ public sealed class ShellViewModel : Observable
         Pdf = new PdfToolViewModel();
         PdfPages = new PdfPagesViewModel();
         Images = new ImageToolViewModel();
+        Media = new MediaToolViewModel();
         Text = new TextToolViewModel();
         Diff = new DiffViewModel();
         Markdown = new MarkdownViewModel();
         Metadata = new MetadataToolViewModel();
         Passwords = new PasswordViewModel();
         Hashes = new HashViewModel();
+        // Utilidades
+        Units = new UnitConverterViewModel();
+        Dates = new DateCalcViewModel();
+        Qr = new QrCodeViewModel();
+        Calculator = new CalculatorViewModel();
+        Ocr = new OcrToolViewModel();
         _prefsPath = prefsPath ?? UserPrefs.DefaultPath;
         Prefs = UserPrefs.Load(_prefsPath);
 
@@ -117,12 +124,18 @@ public sealed class ShellViewModel : Observable
     public PdfToolViewModel Pdf { get; }
     public PdfPagesViewModel PdfPages { get; }
     public ImageToolViewModel Images { get; }
+    public MediaToolViewModel Media { get; }
     public TextToolViewModel Text { get; }
     public DiffViewModel Diff { get; }
     public MarkdownViewModel Markdown { get; }
     public MetadataToolViewModel Metadata { get; }
     public PasswordViewModel Passwords { get; }
     public HashViewModel Hashes { get; }
+    public UnitConverterViewModel Units { get; }
+    public DateCalcViewModel Dates { get; }
+    public QrCodeViewModel Qr { get; }
+    public CalculatorViewModel Calculator { get; }
+    public OcrToolViewModel Ocr { get; }
 
     public ObservableCollection<NavItemViewModel> Nav { get; } = [];
     public ObservableCollection<NavItemViewModel> Categories { get; } = [];
@@ -300,6 +313,11 @@ public sealed class ShellViewModel : Observable
             textTarget.LoadFiles(files);
             return;
         }
+        if (CurrentTool is QrCodeViewModel qr)
+        {
+            qr.LoadFiles(files);
+            return;
+        }
 
         _droppedPaths = files;
         var kinds = files.Select(FileKinds.Detect).ToList();
@@ -353,6 +371,8 @@ public sealed class ShellViewModel : Observable
         FileToolViewModel? target = PdfToolRunner.ToolIds.Contains(tool.Id) ? Pdf
             : Core.Images.ImageToolRunner.ToolIds.Contains(tool.Id) ? Images
             : tool.Id == "strip-metadata" ? Metadata
+            : Core.Media.MediaToolRunner.ToolIds.Contains(tool.Id) ? Media
+            : tool.Id == "ocr-pdf" ? Ocr
             : null;
         if (target is not null)
         {
@@ -393,6 +413,25 @@ public sealed class ShellViewModel : Observable
             ClearDrop();
             CurrentToolName = tool.Name;
             CurrentTool = Hashes;
+            return;
+        }
+
+        // Utilidades: ferramentas de painel; o QR Code lê a imagem solta.
+        object? utility = tool.Id switch
+        {
+            "unit-converter" => Units,
+            "date-calc" => Dates,
+            "qr-code" => Qr,
+            "calculator" => Calculator,
+            _ => null,
+        };
+        if (utility is not null)
+        {
+            var images = _droppedPaths.Where(p => FileKinds.Detect(p) == FileKind.Image).ToList();
+            if (utility == Qr && images.Count > 0) Qr.LoadFiles(images);
+            ClearDrop();
+            CurrentToolName = tool.Name;
+            CurrentTool = utility;
             return;
         }
 

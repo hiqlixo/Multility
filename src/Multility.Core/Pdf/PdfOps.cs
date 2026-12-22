@@ -323,7 +323,7 @@ public static class PdfOps
 
     // ---- auxiliares ----
 
-    private static PdfDocument NewDocument()
+    internal static PdfDocument NewDocument()
     {
         var doc = new PdfDocument();
         doc.Info.Creator = "Multility";
@@ -345,11 +345,11 @@ public static class PdfOps
         }
     }
 
-    private static bool IsPasswordError(Exception ex) =>
+    internal static bool IsPasswordError(Exception ex) =>
         ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase) ||
         ex.Message.Contains("encrypt", StringComparison.OrdinalIgnoreCase);
 
-    private static void Save(PdfDocument doc, string output)
+    internal static void Save(PdfDocument doc, string output)
     {
         if (doc.PageCount == 0) throw new ConversionException("O resultado ficaria sem páginas.");
         var dir = Path.GetDirectoryName(Path.GetFullPath(output));

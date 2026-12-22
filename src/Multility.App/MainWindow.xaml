@@ -33,6 +33,9 @@
         <DataTemplate DataType="{x:Type vm:ImageToolViewModel}">
             <views:ImageToolView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:MediaToolViewModel}">
+            <views:MediaToolView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:TextToolViewModel}">
             <views:TextToolView />
         </DataTemplate>
@@ -51,8 +54,24 @@
         <DataTemplate DataType="{x:Type vm:HashViewModel}">
             <views:HashView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:OcrToolViewModel}">
+            <views:OcrToolView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:PdfPagesViewModel}">
             <views:PdfPagesView />
+        </DataTemplate>
+        <!-- Utilidades -->
+        <DataTemplate DataType="{x:Type vm:UnitConverterViewModel}">
+            <views:UnitConverterView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DateCalcViewModel}">
+            <views:DateCalcView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:QrCodeViewModel}">
+            <views:QrCodeView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CalculatorViewModel}">
+            <views:CalculatorView />
         </DataTemplate>
 
         <!-- Item da barra lateral -->

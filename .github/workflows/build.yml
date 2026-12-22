@@ -27,7 +27,7 @@ jobs:
           cache: true
           cache-dependency-path: '**/*.csproj'
 
-      - name: Baixar FFmpeg, QPDF e Ghostscript
+      - name: Baixar FFmpeg, QPDF, Ghostscript e Tesseract
         shell: pwsh
         run: ./.github/scripts/baixar-ferramentas.ps1
         env:

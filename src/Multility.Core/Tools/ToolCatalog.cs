@@ -78,16 +78,22 @@ public static class ToolCatalog
             ["marca", "confidencial", "cópia", "carimbo"], Pdf, IsAvailable: true),
         new("interleave-pdf", "Juntar frente e verso", "Intercala duas digitalizações (frentes e versos)", "pdf",
             ["scanner", "duplex", "verso", "intercalar"], Pdf, IsAvailable: true),
-        new("ocr-pdf", "OCR", "Torna PDF escaneado pesquisável", "pdf", ["texto", "reconhecer", "escaneado", "digitalizado"], [FileKind.Pdf, FileKind.Image]),
+        new("ocr-pdf", "OCR: PDF pesquisável", "Reconhece o texto de PDFs escaneados e fotos", "pdf",
+            ["ocr", "texto", "reconhecer", "escaneado", "digitalizado", "pesquisar", "copiar texto", "tesseract"],
+            [FileKind.Pdf, FileKind.Image], IsAvailable: true),
 
         // Mídia
         new("convert-media", "Converter áudio/vídeo", "MP4, HEVC, WebM, MP3, FLAC e outros", "media",
             ["formato", "mp4", "mp3", "mov", "hevc", "webm", "flac", "m4a"], Av, IsAvailable: true),
         new("extract-audio", "Extrair áudio", "Do vídeo para MP3 ou M4A", "media", ["som", "mp3", "trilha"], Vid, IsAvailable: true),
-        new("trim-media", "Aparar", "Corta início e fim sem recodificar", "media", ["cortar", "trim", "trecho"], Av),
-        new("compress-video", "Comprimir vídeo", "Caber em X MB", "media", ["reduzir", "tamanho", "whatsapp", "email"], Vid),
-        new("video-to-gif", "Vídeo → GIF", "Com paleta otimizada", "media", ["animação", "gif"], Vid),
-        new("audio-volume", "Volume e normalizar", "Aumenta, reduz ou iguala o volume", "media", ["som", "alto", "baixo", "normalizar"], Av),
+        new("trim-media", "Aparar", "Corta início e fim, rápido ou no quadro exato", "media", ["cortar", "trim", "trecho"], Av,
+            IsAvailable: true),
+        new("compress-video", "Comprimir vídeo", "Para WhatsApp e e-mail, ou caber em X MB", "media",
+            ["reduzir", "tamanho", "whatsapp", "email", "h265", "hevc"], Vid, IsAvailable: true),
+        new("video-to-gif", "Vídeo → GIF", "Com paleta otimizada (ou WebP animado)", "media", ["animação", "gif", "webp"], Vid,
+            IsAvailable: true),
+        new("audio-volume", "Volume e normalizar", "Aumenta, reduz ou iguala o volume", "media",
+            ["som", "alto", "baixo", "normalizar", "loudness"], Av, IsAvailable: true),
 
         // Texto
         new("word-count", "Contador de palavras", "Palavras, caracteres e tempo de leitura", "text",
@@ -100,12 +106,14 @@ public static class ToolCatalog
         new("markdown", "Editor Markdown", "Com prévia lado a lado", "text", ["md", "editor", "notas"], Txt, IsAvailable: true),
 
         // Utilidades
-        new("unit-converter", "Conversor de unidades", "Comprimento, massa, volume e mais", "utilities",
-            ["medidas", "metros", "quilos", "litros", "temperatura"], None),
+        new("unit-converter", "Conversor de unidades", "Comprimento, massa, temperatura, pressão e mais", "utilities",
+            ["medidas", "metros", "quilos", "litros", "temperatura", "mmhg", "pressão", "calorias", "bytes"], None, IsAvailable: true),
         new("date-calc", "Datas e idade", "Diferença entre datas, idade e dias úteis", "utilities",
-            ["dias", "prazo", "aniversário", "calendário"], None),
-        new("qr-code", "QR Code", "Gera e lê QR (link, texto, Wi-Fi)", "utilities", ["qr", "código", "link", "wifi"], None),
-        new("calculator", "Calculadora", "Científica, com histórico", "utilities", ["conta", "matemática"], None),
+            ["dias", "prazo", "aniversário", "calendário", "feriados", "úteis", "semanas"], None, IsAvailable: true),
+        new("qr-code", "QR Code", "Gera e lê QR (link, texto, Wi-Fi, WhatsApp)", "utilities",
+            ["qr", "código", "link", "wifi", "whatsapp", "ler"], [FileKind.Image], IsAvailable: true),
+        new("calculator", "Calculadora", "Científica, com histórico", "utilities", ["conta", "matemática", "porcentagem"], None,
+            IsAvailable: true),
 
         // Segurança
         new("password", "Gerador de senhas", "Senhas e frases-senha", "security", ["senha", "aleatória", "segura"], None,

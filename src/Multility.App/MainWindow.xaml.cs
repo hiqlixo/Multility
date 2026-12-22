@@ -191,6 +191,14 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Ferramentas que usam o Esc (a calculadora limpa a conta) antes de fechar.
+        if (e.Key == Key.Escape && !ViewModel.IsPaletteOpen && ViewModel.CurrentTool is IEscapeHandler escape && escape.HandleEscape())
+        {
+            e.Handled = true;
+            base.OnPreviewKeyDown(e);
+            return;
+        }
+
         if (e.Key == Key.Escape && !ViewModel.IsPaletteOpen && ViewModel.IsToolOpen)
         {
             ViewModel.CloseToolCommand.Execute(null);
@@ -210,6 +218,12 @@ public partial class MainWindow : Window
                 if (files.Length == 0) return false;
                 ViewModel.HandleDrop(files);
                 return true;
+            }
+
+            // Ferramenta que lê a imagem colada direto (QR Code): não precisa salvar em Downloads.
+            if (ViewModel.CurrentTool is IClipboardImageTarget imageTarget && Clipboard.ContainsImage() && Clipboard.GetImage() is { } pasted)
+            {
+                return imageTarget.PasteImage(pasted);
             }
 
             if (Clipboard.ContainsImage() && Clipboard.GetImage() is { } image)

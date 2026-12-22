@@ -1,7 +1,7 @@
 # Multility
 
 App de multiutilidades **offline** para Windows 11, inspirado no [JellyKit](https://jellykit.site/) (e, na interação de arrastar, no Tangerine para macOS). Uso pessoal.
-Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embutido (Magick.NET), PDFs pelo PDFsharp e pelo PDFium, e áudio/vídeo pelo FFmpeg local.
+Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embutido (Magick.NET), PDFs pelo PDFsharp e pelo PDFium, o texto de digitalizações pelo Tesseract, e áudio/vídeo pelo FFmpeg local.
 
 ## O que já faz
 
@@ -9,7 +9,7 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "senha"… e Enter abre a ferramenta. Busca sem acentos.
 - **Área de soltar universal**: solte qualquer arquivo na janela; o Multility detecta o tipo e sugere as ferramentas certas.
 - **Ctrl+V**: cola arquivos copiados no Explorer ou uma imagem (print, foto). Imagem colada é salva em `Downloads\Multility`.
-- Ferramentas prontas: Converter imagem, Converter áudio/vídeo, Extrair áudio, 13 ferramentas de PDF, 7 de imagem, 6 de texto e 4 de segurança. As demais aparecem como "Em breve".
+- Ferramentas prontas: as 42 da v1 (conversores, 14 de PDF (inclui OCR), 7 de imagem, 4 de mídia, 6 de texto, 4 de segurança e 4 utilidades).
 - Favoritos e recentes ficam em `%APPDATA%\Multility\prefs.json`.
 
 ### Conversor
@@ -28,6 +28,13 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Redimensionar** (lado maior, largura ou porcentagem; nunca amplia por medida), **Recortar** em proporção fixa (1:1, 4:3, 3:4, 16:9, 9:16, 3:2, A4), **Girar e espelhar**.
 - **Remover metadados** (GPS, câmera, data; aplica a rotação do celular antes e mantém o perfil de cor), **Marca d'água** de texto (canto, centro ou repetida) e **Juntar imagens** lado a lado ou empilhadas.
 
+### Mídia
+- **Aparar** áudio ou vídeo: início e fim (ou início e duração) em `1:23`, `01:02:03` ou segundos (`83,5`). Modo rápido copia sem recodificar (corta no quadro-chave); modo preciso recodifica no ponto exato. Mostra a duração do arquivo da fila.
+- **Comprimir vídeo**: predefinições WhatsApp/e-mail (720p), Equilibrado (1080p) e Alta qualidade; H.264 (compatível) ou H.265 (menor); qualidade (CRF) ou "caber em X MB"; nunca aumenta a resolução; MP4 com `faststart`. Se não ficar ao menos 3% menor, nada é criado.
+- **Vídeo → GIF** com paleta otimizada (ou WebP animado): início, duração (até 30 s), 10/15/20 fps, largura e repetição.
+- **Volume e normalizar**: normaliza pela EBU R128 (−16 LUFS para fala, −14 para música) ou ajusta de −20 a +20 dB com limitador; em vídeos só o áudio é recodificado.
+- Tudo com o FFmpeg local, com progresso real e cancelamento.
+
 ### Texto
 - **Contador de palavras** (caracteres, frases, parágrafos, tempo de leitura e de fala), **Limpar texto** (junta linhas quebradas de PDF, desfaz hifenização, espaços e linhas em branco), **Maiúsculas e minúsculas** (inclui Título com "da/de/dos" minúsculos) e **Ordenar linhas** (ordem natural, sem duplicadas ou vazias).
 - **Comparar textos**: diferenças por linha e por palavra, ignorando espaços ou maiúsculas se quiser.
@@ -40,6 +47,12 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Remover metadados** de fotos, PDFs e Word/Excel/PowerPoint (autor, empresa, GPS, câmera, datas).
 - **Anonimizar texto**: nomes (heurística), CPF, CNPJ, Cartão SUS, RG, telefone, e-mail, CEP, datas e termos extras. Sempre revise.
 
+### Utilidades
+- **Conversor de unidades**: comprimento, massa, volume, área, temperatura, velocidade, tempo, dados (KB/MB em base 1000 e KiB/MiB em 1024), pressão (mmHg, cmH₂O, kPa, atm, bar, psi) e energia (J, cal, kcal, Wh, kWh). Mostra o valor em todas as unidades da categoria; vírgula ou ponto decimal.
+- **Datas e idade**: diferença em anos, meses e dias (e em semanas e dias), idade (com semanas de vida para bebês e próximo aniversário), somar/subtrair dias, dias úteis, semanas, meses ou anos, e dias úteis entre datas sem fins de semana e feriados nacionais (Páscoa calculada; Consciência Negra desde 2024; Carnaval e Corpus Christi como ponto facultativo, opcional).
+- **QR Code**: gera texto/link, Wi-Fi, e-mail, telefone e WhatsApp com prévia ao vivo, nível de correção e tamanho; salva PNG ou SVG e copia a imagem. Lê QR de imagens soltas, abertas ou coladas (Ctrl+V lê direto, sem salvar o print).
+- **Calculadora** científica: + − × ÷ ^ %, parênteses, raiz, sin/cos/tan em graus ou radianos, log, ln, fatorial, π, e, `ans`; "200 + 10%" dá 220. Resultado ao vivo, histórico clicável, Enter calcula e Esc limpa.
+
 ### PDF
 - **Juntar PDF** (aceita imagens no meio), **Imagens → PDF** (A4 com margem ou tamanho da imagem; corrige a rotação das fotos) e **Juntar frente e verso** (intercala duas digitalizações). A ordem da fila define a ordem das páginas.
 - **Dividir PDF** (cada página, por intervalos, a cada N páginas ou extrair páginas), **Excluir páginas**, **Girar páginas**.
@@ -50,10 +63,15 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Proteger com senha** (AES-256, com opção de bloquear impressão e cópia) e **Desbloquear PDF** com a senha conhecida, via QPDF.
 - Páginas no formato `1-3, 5, 8-` (8 até a última). Saída ao lado do original com sufixo (`exame_juntado.pdf`, `exame_girado.pdf`), sem sobrescrever.
 
+### OCR
+- **OCR: PDF pesquisável** com o Tesseract, em lote: PDFs escaneados e fotos (JPG, PNG, TIFF de várias páginas, HEIC…) viram `_ocr.pdf` com a imagem original e o texto invisível por cima, para pesquisar (Ctrl+F) e copiar. Opcional: `_ocr.txt` com o texto, página a página.
+- Idioma: português, inglês ou os dois (padrão). Qualidade: 300 dpi (padrão) ou 200 dpi, mais rápido e menor.
+- **Pular páginas que já têm texto** (ligado por padrão): páginas de PDF que já são pesquisáveis ficam como estão; se todas já forem, nada é criado. Fotos são endireitadas pela rotação EXIF antes do reconhecimento.
+
 ## Baixar e usar
 
 1. Em **Actions** → último build verde → artefato **Multility-win-x64**.
-2. Descompacte em uma pasta (ex.: `C:\Apps\Multility`). Mantenha as subpastas `ffmpeg`, `qpdf` e `ghostscript` ao lado do `Multility.exe`.
+2. Descompacte em uma pasta (ex.: `C:\Apps\Multility`). Mantenha as subpastas `ffmpeg`, `qpdf`, `ghostscript` e `tesseract` ao lado do `Multility.exe`.
 3. Abra `Multility.exe`. Opções: `--tray` inicia escondido na bandeja.
 
 O executável não é assinado; na primeira execução o SmartScreen pode pedir "Mais informações → Executar assim mesmo".
@@ -71,9 +89,8 @@ dotnet test tests/Multility.Core.Tests
 dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-Para rodar localmente, coloque `ffmpeg.exe`, o QPDF e o Ghostscript nas subpastas `ffmpeg\`, `qpdf\` e `ghostscript\` ao lado do executável, ou defina `MULTILITY_FFMPEG`, `MULTILITY_QPDF` e `MULTILITY_GHOSTSCRIPT`. O script `.github/scripts/baixar-ferramentas.ps1` baixa os três.
+Para rodar localmente, coloque `ffmpeg.exe`, o QPDF, o Ghostscript e o Tesseract (com a pasta `tessdata` e os modelos `por`/`eng`) nas subpastas `ffmpeg\`, `qpdf\`, `ghostscript\` e `tesseract\` ao lado do executável, ou defina `MULTILITY_FFMPEG`, `MULTILITY_QPDF`, `MULTILITY_GHOSTSCRIPT` e `MULTILITY_TESSERACT`. O script `.github/scripts/baixar-ferramentas.ps1` baixa os quatro. No Linux, os testes de OCR usam os pacotes `tesseract-ocr` e `tesseract-ocr-por` e são pulados se o Tesseract não estiver instalado.
 
 ## Próximos passos
 
-- Restante da v1 (42 ferramentas): OCR com Tesseract, Mídia (aparar, comprimir vídeo, GIF, volume), Utilidades (unidades, datas, QR Code, calculadora).
 - Depois: roda radial ao arrastar com tecla, menu do Explorer, instalador, pastas monitoradas.

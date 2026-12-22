@@ -73,6 +73,7 @@ public partial class App : Application
         };
         shell.Pdf.Completed += notify;
         shell.Images.Completed += notify;
+        shell.Media.Completed += notify;
         shell.Metadata.Completed += notify;
 
         _pipeCts = new CancellationTokenSource();
@@ -88,8 +89,16 @@ public partial class App : Application
             {
                 if (fileTool is PdfToolViewModel pdf && Arg("--password") is { } password) pdf.Password = pdf.PasswordConfirm = password;
                 if (fileTool is ImageToolViewModel img && Arg("--text") is { } text) img.WatermarkText = text;
+                if (fileTool is MediaToolViewModel media)
+                {
+                    if (Arg("--start") is { } start) media.TrimStartText = media.GifStartText = start;
+                    if (Arg("--end") is { } end) media.TrimEndText = end;
+                }
                 if (e.Args.Contains("--run")) fileTool.RunCommand.Execute(null);
             }
+            // Utilidades (painéis): --text= preenche a entrada, --mode= escolhe aba/categoria, --run grava (calculadora).
+            if (diagDir is not null && shell.CurrentTool is IDiagnosticInput diagInput)
+                diagInput.ApplyDiagnostic(Arg("--text"), Arg("--mode"), e.Args.Contains("--run"));
         }
         if (!startInTray || files.Length > 0) _window.ShowAndActivate();
 
@@ -98,7 +107,12 @@ public partial class App : Application
             var window = _window;
             window.ContentRendered += async (_, _) =>
             {
-                try { await Interop.FrameDiagnostics.RunAsync(window, diagDir, Arg("--name") ?? "diag"); }
+                try
+                {
+                    // --run: espera a ferramenta terminar (OCR e compressão levam alguns segundos) para capturar o resultado.
+                    for (var i = 0; i < 100 && shell.CurrentTool is FileToolViewModel { IsBusy: true }; i++) await Task.Delay(500);
+                    await Interop.FrameDiagnostics.RunAsync(window, diagDir, Arg("--name") ?? "diag");
+                }
                 finally { ExitApp(); }
             };
         }
