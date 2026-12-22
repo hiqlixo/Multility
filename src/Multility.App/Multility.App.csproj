@@ -26,6 +26,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Multility.Core\Multility.Core.csproj" />
+    <!-- Markdown → prévia (BSD-2-Clause). -->
+    <PackageReference Include="Markdig" Version="1.8.0" />
   </ItemGroup>
 
 </Project>

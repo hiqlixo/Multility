@@ -1,0 +1,120 @@
+<UserControl x:Class="Multility.App.Views.TextToolView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Multility.App">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <local:EmptyToVisibilityConverter x:Key="EmptyToVis" />
+    </UserControl.Resources>
+
+    <Grid Margin="20,8,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Opções, em uma faixa acima das caixas -->
+        <Border Grid.Row="0" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
+                CornerRadius="10" Padding="14,10" Margin="0,0,0,12"
+                Visibility="{Binding ShowOutput, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <!-- Limpar -->
+                <WrapPanel Visibility="{Binding ShowClean, Converter={StaticResource BoolToVis}}">
+                    <CheckBox Content="Juntar linhas quebradas" IsChecked="{Binding JoinLines}" Margin="0,4,18,4" />
+                    <CheckBox Content="Desfazer hifenização" IsChecked="{Binding FixHyphen}" Margin="0,4,18,4" />
+                    <CheckBox Content="Espaços repetidos" IsChecked="{Binding CollapseSpaces}" Margin="0,4,18,4" />
+                    <CheckBox Content="Aparar linhas" IsChecked="{Binding TrimLines}" Margin="0,4,18,4" />
+                    <CheckBox Content="Uma linha em branco entre parágrafos" IsChecked="{Binding CollapseBlank}" Margin="0,4,18,4" />
+                    <CheckBox Content="Sem linhas em branco" IsChecked="{Binding RemoveBlank}" Margin="0,4,18,4" />
+                    <CheckBox Content="Aspas e travessões simples" IsChecked="{Binding NormalizeQuotes}" Margin="0,4,18,4" />
+                </WrapPanel>
+                <!-- Maiúsculas -->
+                <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding CaseModes}" SelectedItem="{Binding CaseMode}"
+                         Visibility="{Binding ShowCase, Converter={StaticResource BoolToVis}}" />
+                <!-- Ordenar -->
+                <StackPanel Visibility="{Binding ShowSort, Converter={StaticResource BoolToVis}}">
+                    <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding SortOrders}" SelectedItem="{Binding SortOrder}" />
+                    <WrapPanel Margin="0,8,0,0">
+                        <CheckBox Content="Remover duplicadas" IsChecked="{Binding Dedup}" Margin="0,4,18,4" />
+                        <CheckBox Content="Remover vazias" IsChecked="{Binding RemoveEmpty}" Margin="0,4,18,4" />
+                        <CheckBox Content="Ignorar maiúsculas" IsChecked="{Binding IgnoreCase}" Margin="0,4,18,4" />
+                        <CheckBox Content="Aparar espaços" IsChecked="{Binding Trim}" Margin="0,4,18,4" />
+                        <CheckBox Content="Números em ordem (2 antes de 10)" IsChecked="{Binding Natural}" Margin="0,4,18,4" />
+                    </WrapPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Entrada -->
+            <DockPanel Grid.Column="0">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Style="{StaticResource SmallGhostButton}" Content="Colar" Command="{Binding PasteCommand}" />
+                        <Button Style="{StaticResource SmallGhostButton}" Content="Abrir…" Margin="6,0,0,0" Click="OnOpen" />
+                        <Button Style="{StaticResource SmallGhostButton}" Content="Limpar" Margin="6,0,0,0" Command="{Binding ClearCommand}" />
+                    </StackPanel>
+                    <TextBlock Text="Texto" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </DockPanel>
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding InputInfo}" Style="{StaticResource Muted}" FontSize="11.5" Margin="2,6,0,0" />
+                <Grid>
+                    <TextBox x:Name="InputBox" Style="{StaticResource TextArea}"
+                             Text="{Binding Input, UpdateSourceTrigger=PropertyChanged, Delay=120}" />
+                    <TextBlock Text="{Binding InputPlaceholder}" Style="{StaticResource Muted}" Margin="13,9,0,0" IsHitTestVisible="False"
+                               Visibility="{Binding Text, ElementName=InputBox, Converter={StaticResource EmptyToVis}}" />
+                </Grid>
+            </DockPanel>
+
+            <!-- Saída -->
+            <DockPanel Grid.Column="2" Visibility="{Binding ShowOutput, Converter={StaticResource BoolToVis}}">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Style="{StaticResource SmallGhostButton}" Content="Usar como texto" Command="{Binding ApplyCommand}"
+                                ToolTip="Substitui o texto à esquerda pelo resultado" />
+                        <Button Style="{StaticResource SmallGhostButton}" Content="Salvar…" Margin="6,0,0,0" Click="OnSave" />
+                        <Button Style="{StaticResource AccentButton}" Content="Copiar" Height="28" Padding="14,0" FontSize="12"
+                                Margin="6,0,0,0" Command="{Binding CopyCommand}" />
+                    </StackPanel>
+                    <TextBlock Text="Resultado" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </DockPanel>
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding OutputInfo}" Style="{StaticResource Muted}" FontSize="11.5" Margin="2,6,0,0" />
+                <TextBox Style="{StaticResource TextArea}" IsReadOnly="True" Text="{Binding Output, Mode=OneWay}" />
+            </DockPanel>
+
+            <!-- Contagem -->
+            <DockPanel Grid.Column="2" Visibility="{Binding ShowStats, Converter={StaticResource BoolToVis}}">
+                <TextBlock DockPanel.Dock="Top" Text="Contagem" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,12" />
+                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="2,10,0,0"
+                           Text="Tempos estimados para 200 palavras por minuto (leitura) e 130 (fala)." />
+                <ItemsControl ItemsSource="{Binding Stats}" VerticalAlignment="Top">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="2" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
+                                    CornerRadius="10" Padding="16,12" Margin="0,0,10,10">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Value}" FontSize="24" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Muted}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+        </Grid>
+
+        <TextBlock Grid.Row="2" Text="{Binding Notice}" Style="{StaticResource Muted}" Margin="2,10,0,0"
+                   Visibility="{Binding HasNotice, Converter={StaticResource BoolToVis}}" />
+    </Grid>
+</UserControl>

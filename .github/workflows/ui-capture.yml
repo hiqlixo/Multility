@@ -6,9 +6,9 @@ name: ui-capture
 on:
   push:
     branches: [main]
-    paths: ['src/**', '.github/workflows/ui-capture.yml', '.github/scripts/**']
+    paths: ['src/**', '.github/workflows/ui-capture.yml', '.github/scripts/**', '.github/amostras/**']
   pull_request:
-    paths: ['src/**', '.github/workflows/ui-capture.yml', '.github/scripts/**']
+    paths: ['src/**', '.github/workflows/ui-capture.yml', '.github/scripts/**', '.github/amostras/**']
   workflow_dispatch:
 
 permissions:
@@ -63,6 +63,7 @@ jobs:
           New-Item -ItemType Directory -Force $am | Out-Null
           Copy-Item assets\Multility-256.png "$am\foto1.png"
           Copy-Item assets\Multility-256.png "$am\foto2.png"
+          Copy-Item .github\amostras\* "$am\"
           $runs = @(
             @{ name = 'janela'; args = @() },
             @{ name = 'janela-maximizada'; args = @('--maximize') },
@@ -88,7 +89,14 @@ jobs:
             @{ name = 'img-girar'; args = @('--open=rotate-image', '--run', "$am\foto1.png") },
             @{ name = 'img-metadados'; args = @('--open=strip-exif', '--run', "$am\foto1.png") },
             @{ name = 'img-marca-dagua'; args = @('--open=watermark-image', '--run', '--text=Multility', "$am\foto1.png") },
-            @{ name = 'img-juntar'; args = @('--open=combine-images', '--run', "$am\foto1.png", "$am\foto2.png") }
+            @{ name = 'img-juntar'; args = @('--open=combine-images', '--run', "$am\foto1.png", "$am\foto2.png") },
+            # Ferramentas de texto (abrem o arquivo da amostra)
+            @{ name = 'txt-contar'; args = @('--open=word-count', "$am\texto.txt") },
+            @{ name = 'txt-limpar'; args = @('--open=clean-text', "$am\texto.txt") },
+            @{ name = 'txt-maiusculas'; args = @('--open=change-case', "$am\lista.txt") },
+            @{ name = 'txt-ordenar'; args = @('--open=sort-lines', "$am\lista.txt") },
+            @{ name = 'txt-comparar'; args = @('--open=diff-text', "$am\versao1.txt", "$am\versao2.txt") },
+            @{ name = 'txt-markdown'; args = @('--open=markdown', "$am\nota.md") }
           )
           foreach ($r in $runs) {
             $a = @("--diag=$out", "--name=$($r.name)") + $r.args

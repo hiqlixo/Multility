@@ -25,6 +25,14 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Números, datas e ordenação sempre em português do Brasil, mesmo em Windows em inglês.
+        var ptBr = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = ptBr;
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = ptBr;
+        System.Threading.Thread.CurrentThread.CurrentCulture = ptBr;
+        System.Threading.Thread.CurrentThread.CurrentUICulture = ptBr;
+        FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
+            new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(ptBr.IetfLanguageTag)));
         base.OnStartup(e);
 
         var startInTray = e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
