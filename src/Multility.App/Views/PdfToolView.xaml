@@ -24,6 +24,9 @@
                 CornerRadius="10" Margin="0,8,10,10">
             <DockPanel Margin="20">
                 <StackPanel DockPanel.Dock="Bottom">
+                    <TextBlock Foreground="{StaticResource Danger}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12"
+                               Text="{Binding MissingTool}"
+                               Visibility="{Binding HasMissingTool, Converter={StaticResource BoolToVis}}" />
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
                                Text="Salva ao lado do original, com sufixo no nome. Nada é sobrescrito." />
                     <Button Style="{StaticResource AccentButton}" Content="{Binding RunLabel}" Command="{Binding RunCommand}" />
@@ -138,7 +141,7 @@
                             <TextBlock Text="Senha atual do PDF" Style="{StaticResource OptionLabel}" />
                             <PasswordBox x:Name="UnlockPassword" Style="{StaticResource PasswordField}" PasswordChanged="OnPasswordChanged" />
                             <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap"
-                                       Text="Gera uma cópia sem senha. Só funciona com a senha correta." />
+                                       Text="Gera uma cópia sem senha. Só funciona com a senha correta. Se o PDF abre sem senha e só bloqueia imprimir ou copiar, deixe em branco." />
                         </StackPanel>
 
                         <!-- Juntar -->

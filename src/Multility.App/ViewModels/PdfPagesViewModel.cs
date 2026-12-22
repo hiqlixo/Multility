@@ -108,6 +108,7 @@ public sealed class PdfPagesViewModel : Observable
     {
         _loadCts?.Cancel();
         var cts = _loadCts = new CancellationTokenSource();
+        var ct = cts.Token;
         _path = path;
         Pages.Clear();
         ClearResult();
@@ -116,30 +117,52 @@ public sealed class PdfPagesViewModel : Observable
         IsLoading = true;
         Status = "Lendo páginas…";
 
+        List<PdfPageItem>? items = null;
         try
         {
-            var bytes = await File.ReadAllBytesAsync(path, cts.Token);
-            var count = await Task.Run(() => PdfOps.PageCount(path), cts.Token);
-            var items = Enumerable.Range(1, count).Select(n => new PdfPageItem(n)).ToList();
+            var count = await Task.Run(() => PdfOps.PageCount(path), ct);
+            // Outro arquivo pode ter sido aberto enquanto este era lido: não mistura as páginas.
+            ct.ThrowIfCancellationRequested();
+            items = Enumerable.Range(1, count).Select(n => new PdfPageItem(n)).ToList();
             foreach (var item in items) Pages.Add(item);
-            Status = count == 1 ? "1 página" : $"{count} páginas";
+            var pagesText = count == 1 ? "1 página" : $"{count} páginas";
 
-            // Miniaturas em segundo plano, na ordem; a tela já pode ser usada enquanto carregam.
-            foreach (var item in items)
+            // A partir daqui já dá para reordenar, girar, excluir e salvar; as miniaturas chegam aos poucos.
+            IsLoading = false;
+            Status = pagesText + " · gerando miniaturas…";
+            var ui = SynchronizationContext.Current;
+            var list = items;
+            await Task.Run(() =>
             {
-                cts.Token.ThrowIfCancellationRequested();
-                var png = await Task.Run(() => PdfOps.Thumbnail(bytes, item.SourcePage - 1, 240), cts.Token);
-                item.Thumbnail = Decode(png);
-            }
+                // Uma única abertura do PDF, lido do disco aos poucos; a imagem é decodificada aqui, fora da tela.
+                var i = 0;
+                foreach (var png in PdfOps.Thumbnails(path, 240, ct))
+                {
+                    if (i >= list.Count) break;
+                    var item = list[i++];
+                    var bitmap = Decode(png);
+                    if (ui is null) item.Thumbnail = bitmap;
+                    else ui.Post(_ => item.Thumbnail = bitmap, null);
+                }
+            }, ct);
+            if (ReferenceEquals(cts, _loadCts)) Status = pagesText;
         }
         catch (OperationCanceledException)
         {
             // Outro arquivo foi aberto.
         }
+        catch (Exception ex) when (items is not null)
+        {
+            // As páginas foram lidas, só as miniaturas falharam: ainda dá para organizar pelos números.
+            if (!ReferenceEquals(cts, _loadCts)) return;
+            Status = items.Count == 1 ? "1 página" : $"{items.Count} páginas";
+            ShowError("Não foi possível gerar as miniaturas (" + Friendly(ex) + "). Ainda dá para organizar pelas páginas numeradas.");
+        }
         catch (Exception ex)
         {
+            if (!ReferenceEquals(cts, _loadCts)) return;
             Pages.Clear();
-            ShowError(ex is ConversionException ? ex.Message : "Não foi possível abrir o PDF: " + ex.Message);
+            ShowError(Friendly(ex));
             Status = "";
         }
         finally
@@ -147,6 +170,9 @@ public sealed class PdfPagesViewModel : Observable
             if (ReferenceEquals(cts, _loadCts)) IsLoading = false;
         }
     }
+
+    private static string Friendly(Exception ex) =>
+        ex is ConversionException ? ex.Message : "Não foi possível abrir o PDF: " + ex.Message;
 
     /// <summary>Move uma página para a posição de outra (arrastar e soltar).</summary>
     public void MovePage(PdfPageItem item, int newIndex)
@@ -161,6 +187,7 @@ public sealed class PdfPagesViewModel : Observable
 
     public void DeleteSelected()
     {
+        if (IsBusy) return;
         foreach (var item in Selected.ToList()) Pages.Remove(item);
         Changed();
     }
@@ -219,6 +246,7 @@ public sealed class PdfPagesViewModel : Observable
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
+    /// <summary>Decodifica e congela: pode ser chamado fora da thread da tela.</summary>
     private static BitmapSource Decode(byte[] png)
     {
         var image = new BitmapImage();
