@@ -37,19 +37,19 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 
 ### Texto
 - **Contador de palavras** (caracteres, frases, parágrafos, tempo de leitura e de fala), **Limpar texto** (junta linhas quebradas de PDF, desfaz hifenização, espaços e linhas em branco), **Maiúsculas e minúsculas** (inclui Título com "da/de/dos" minúsculos) e **Ordenar linhas** (ordem natural, sem duplicadas ou vazias).
-- **Comparar textos**: diferenças por linha e por palavra, ignorando espaços ou maiúsculas se quiser.
-- **Editor Markdown** com prévia ao lado, Ctrl+S e exportação para HTML. Sem arquivo aberto, o texto fica como rascunho local.
+- **Comparar textos**: diferenças por linha e por palavra, ignorando espaços ou maiúsculas se quiser. Textos de vários MB são comparados em segundo plano, sem travar a tela.
+- **Editor Markdown** com prévia ao lado, Ctrl+S e exportação para HTML. Sem arquivo aberto, o texto fica como rascunho local; com arquivo alterado, trocar de arquivo, Novo ou sair perguntam se salva.
 - Arquivos .txt/.md soltos na janela ou abertos pelo botão são lidos em UTF-8 ou ANSI.
 
 ### Segurança
-- **Gerador de senhas** (senha ou frase-senha em português; força em bits; a área de transferência é limpa 30 s depois de copiar).
-- **Hash de arquivo** (MD5, SHA-1, SHA-256, SHA-512) com conferência de um hash colado.
+- **Gerador de senhas** (senha ou frase-senha em português; força em bits; a senha copiada fica fora do histórico do Windows e a área de transferência é limpa 30 s depois, ou ao sair).
+- **Hash de arquivo** (MD5, SHA-1, SHA-256, SHA-512) com conferência de um hash colado; arquivos grandes mostram a porcentagem e podem ser cancelados.
 - **Remover metadados** de fotos, PDFs e Word/Excel/PowerPoint (autor, empresa, GPS, câmera, datas).
 - **Anonimizar texto**: nomes (heurística; em textos todo em maiúsculas, a partir de prenomes comuns), CPF (com ou sem pontuação), CNPJ, Cartão SUS, RG, nº de prontuário/registro, telefone (celular e fixo), e-mail, CEP, datas e termos extras. Sempre revise.
 
 ### Utilidades
-- **Conversor de unidades**: comprimento, massa, volume, área, temperatura, velocidade, tempo, dados (KB/MB em base 1000 e KiB/MiB em 1024), pressão (mmHg, cmH₂O, kPa, atm, bar, psi) e energia (J, cal, kcal, Wh, kWh). Mostra o valor em todas as unidades da categoria; vírgula ou ponto decimal.
-- **Datas e idade**: diferença em anos, meses e dias (e em semanas e dias), idade (com semanas de vida para bebês e próximo aniversário), somar/subtrair dias, dias úteis, semanas, meses ou anos, e dias úteis entre datas sem fins de semana e feriados nacionais (Páscoa calculada; Consciência Negra desde 2024; Carnaval e Corpus Christi como ponto facultativo, opcional).
+- **Conversor de unidades**: comprimento, massa, volume, área, temperatura, velocidade, tempo, dados (KB/MB em base 1000 e KiB/MiB em 1024), pressão (mmHg, cmH₂O, kPa, atm, bar, psi) e energia (J, cal, kcal, Wh, kWh). Mostra o valor em todas as unidades da categoria; vírgula ou ponto decimal ("1.250" é mil duzentos e cinquenta).
+- **Datas e idade**: diferença em anos, meses e dias (e em semanas e dias), idade (com semanas de vida para bebês e próximo aniversário; quem nasceu em 29/02 completa o ano em 01/03 nos anos comuns), somar/subtrair dias, dias úteis, semanas, meses ou anos, e dias úteis entre datas sem fins de semana e feriados nacionais (Páscoa calculada; Consciência Negra desde 2024; Carnaval e Corpus Christi como ponto facultativo, opcional).
 - **QR Code**: gera texto/link, Wi-Fi, e-mail, telefone e WhatsApp com prévia ao vivo, nível de correção e tamanho; salva PNG ou SVG e copia a imagem. Lê QR de imagens soltas, abertas ou coladas (Ctrl+V lê direto, sem salvar o print).
 - **Calculadora** científica: + − × ÷ ^ %, parênteses, raiz, sin/cos/tan em graus ou radianos, log, ln, fatorial, π, e, `ans`; "200 + 10%" dá 220. Resultado ao vivo, histórico clicável, Enter calcula e Esc limpa.
 

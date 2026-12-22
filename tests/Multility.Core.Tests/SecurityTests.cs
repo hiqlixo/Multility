@@ -284,6 +284,25 @@ public class SecurityTests
         Assert.Equal(1, r.Counts["REGISTRO"]);
     }
 
+    [Theory]
+    [InlineData("HDA: PACIENTE DO SEXO FEMININO, 45 ANOS, REFERE CEFALEIA HÁ 2 DIAS. NEGA FEBRE. LOSARTANA 50 MG 12/12H.")]
+    [InlineData("EXAME FÍSICO: BEG, LOTE, ACIANÓTICA. PA 120X80 MMHG, FC 88 BPM, SAT 97%.")]
+    [InlineData("Encaminhado ao Hospital São Paulo e à Santa Casa. Atendimento 2024. Leito 12.")]
+    [InlineData("PAI: NÃO DECLARADO")]
+    public void Anonymize_ClinicalTextWithoutPersonalData_IsUntouched(string text)
+    {
+        var r = Anonymizer.Anonymize(text, new AnonymizeOptions());
+        Assert.Equal(text, r.Text);
+    }
+
+    [Fact]
+    public void Anonymize_LabeledNameStopsAtSentenceEnd()
+    {
+        var r = Anonymizer.Anonymize("MÃE: MARIA JOSÉ DA CONCEIÇÃO. PAI: NÃO DECLARADO. RETORNO COM DR CARLOS EDUARDO.", new AnonymizeOptions());
+        Assert.Equal("MÃE: [NOME]. PAI: NÃO DECLARADO. RETORNO COM DR [NOME].", r.Text);
+        Assert.Equal("Médico: [NOME].", Anonymizer.Anonymize("Médico: Dr. José Lima.", new AnonymizeOptions()).Text);
+    }
+
     [Fact]
     public void Anonymize_NameRunDoesNotCrossLines()
     {

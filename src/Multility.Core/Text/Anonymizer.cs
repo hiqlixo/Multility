@@ -81,9 +81,15 @@ public static class Anonymizer
         @"(?<!\d)(?:0?[1-9]|[12]\d|3[01])[/.-](?:0?[1-9]|1[0-2])[/.-](?:\d{4}|\d{2})(?!\d)" +
         @"|(?<!\d)(?:1[89]|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?!\d)" +
         @"|(?i)\b\d{1,2}\s+de\s+(?:janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+de\s+\d{4}\b", Rx);
+    // Valor depois de "Paciente:", "Mãe:"… até vírgula, ponto final, dois-pontos ou fim da linha ("Dr." no começo é permitido).
     private static readonly Regex LabeledName = new(
         @"(?im)(?<=\b(?:nome(?:\s+social)?|paciente|pacient|mãe|mae|pai|genitora|genitor|cônjuge|conjuge|esposa|esposo|responsável|responsavel|" +
-        @"acompanhante|médico|medico|médica|medica|dr\.?|dra\.?)\s*(?:completo)?\s*:\s*)\S[^\n,;:()]{2,79}", Rx);
+        @"acompanhante|médico|medico|médica|medica|dr\.?|dra\.?)\s*(?:completo)?\s*:\s*)(?:(?:dra?|sra?)\.\s*)?[^\s.,;:()][^\n,;:().]{2,79}", Rx);
+    private static readonly HashSet<string> NotDeclared = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "não declarado", "nao declarado", "não declarada", "nao declarada", "desconhecido", "desconhecida", "ignorado", "ignorada",
+        "não informado", "nao informado", "não informada", "nao informada", "falecido", "falecida", "não consta", "nao consta",
+    };
 
     // Palavra com inicial maiúscula (inclui acentos) e partículas que ligam nomes. Só espaços na mesma linha.
     private static readonly Regex NameRun = new(
@@ -111,6 +117,8 @@ public static class Anonymizer
         "Deu", "Entrada", "Evolui", "Evoluindo", "Estável", "Estavel", "Queixa", "Procura", "Vem", "Chega", "Comparece", "Retorna",
         "Acompanhado", "Acompanhada", "Acompanhante", "Leito", "Enfermaria", "Quarto", "Setor", "Médico", "Medico", "Médica", "Medica", "Enfermeira",
         "Enfermeiro", "Residente", "Nome", "Mãe", "Mae", "Pai", "Filho", "Filha", "Esposo", "Esposa", "Responsável", "Responsavel",
+        // Lugares e instituições ("Hospital São Paulo", "Santa Casa").
+        "São", "Sao", "Santa", "Santo", "Rua", "Avenida", "Av", "Praça", "Praca", "Cidade", "Estado", "Serviço", "Servico",
     };
 
     // Prenomes brasileiros comuns, sem acento e em maiúsculas. Ficaram de fora os que também são palavras comuns
@@ -183,7 +191,14 @@ public static class Anonymizer
         if (o.Cns) text = Apply(text, Cns15, "CNS", m => IsCns(m.Value));
         if (o.Rg) text = RgLabeled.Replace(text, m => m.Groups[1].Value + Mask("RG", m.Groups[2].Value));
         if (o.Dates) text = Apply(text, Date, "DATA");
-        if (o.Records) text = ApplyLabeled(text, RecordLabeled, "REGISTRO", n => n >= 4);
+        if (o.Records)
+            text = RecordLabeled.Replace(text, m =>
+            {
+                var digits = new string(m.Groups[2].Value.Where(char.IsDigit).ToArray());
+                // "Atendimento 2024" é um ano, não um número de registro.
+                var isYear = digits.Length == 4 && m.Groups[2].Value.Length == 4 && digits[..2] is "19" or "20";
+                return digits.Length >= 4 && !isYear ? m.Groups[1].Value + Mask("REGISTRO", m.Groups[2].Value) : m.Value;
+            });
         if (o.Cep) text = Apply(text, Cep, "CEP");
         if (o.Phones) text = Apply(text, Phone, "TELEFONE", m => m.Value.Count(char.IsDigit) >= 8);
         if (o.Names)
@@ -191,7 +206,7 @@ public static class Anonymizer
             text = LabeledName.Replace(text, m =>
             {
                 var value = m.Value.TrimEnd();
-                if (value.StartsWith('[') || value.Length == 0) return m.Value;
+                if (value.StartsWith('[') || value.Length == 0 || NotDeclared.Contains(value)) return m.Value;
                 return Mask("NOME", value) + m.Value[value.Length..];
             });
             text = NameRun.Replace(text, m => MaskRun(m.Value, upper: false));
@@ -204,24 +219,33 @@ public static class Anonymizer
         string MaskRun(string run, bool upper)
         {
             var words = Word.Matches(run).ToList();
-            var first = 0;
-            while (first < words.Count && IsNotName(words[first].Value)) first++;
-            if (first == words.Count) return run;
-            if (upper && !IsFirstName(words[first].Value)) return run;
-
-            // Vai até a próxima palavra comum (em maiúsculas, o nome costuma vir colado ao resto da frase), no máximo 6 palavras.
-            var last = first;
-            var nameWords = 1;
-            for (var i = first + 1; i < words.Count && nameWords < 6; i++)
+            var sb = new System.Text.StringBuilder();
+            var copied = 0;
+            var i = 0;
+            while (i < words.Count)
             {
+                // Começo do nome: em maiúsculas, um prenome conhecido; no texto normal, a primeira palavra que não é comum.
                 var w = words[i].Value;
-                if (IsNotName(w) && !Particles.Contains(w)) break;
-                if (!Particles.Contains(w)) { last = i; nameWords++; }
+                if (upper ? !IsFirstName(w) : IsNotName(w) || Particles.Contains(w)) { i++; continue; }
+
+                // Vai até a próxima palavra comum (em maiúsculas o nome costuma vir colado ao resto da frase), no máximo 6 palavras.
+                var first = i;
+                var last = i;
+                var nameWords = 1;
+                for (var j = i + 1; j < words.Count && nameWords < 6; j++)
+                {
+                    var next = words[j].Value;
+                    if (IsNotName(next) && !Particles.Contains(next)) break;
+                    if (!Particles.Contains(next)) { last = j; nameWords++; }
+                }
+                if (nameWords < 2) { i++; continue; }
+                var start = words[first].Index;
+                var end = words[last].Index + words[last].Length;
+                sb.Append(run, copied, start - copied).Append(Mask("NOME", run[start..end]));
+                copied = end;
+                i = last + 1;
             }
-            if (nameWords < 2) return run;
-            var start = words[first].Index;
-            var end = words[last].Index + words[last].Length;
-            return run[..start] + Mask("NOME", run[start..end]) + run[end..];
+            return copied == 0 ? run : sb.Append(run, copied, run.Length - copied).ToString();
         }
     }
 
