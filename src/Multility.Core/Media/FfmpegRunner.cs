@@ -60,6 +60,7 @@ public static class FfmpegRunner
         {
             throw new ConversionException("Não foi possível iniciar o FFmpeg: " + ex.Message, ex);
         }
+        External.ExternalTool.Track(process); // morre junto se o Multility fechar no meio
         process.BeginErrorReadLine();
         process.BeginOutputReadLine();
 
