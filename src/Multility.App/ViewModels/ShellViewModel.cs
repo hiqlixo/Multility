@@ -85,6 +85,9 @@ public sealed class ShellViewModel : Observable
         Text = new TextToolViewModel();
         Diff = new DiffViewModel();
         Markdown = new MarkdownViewModel();
+        Metadata = new MetadataToolViewModel();
+        Passwords = new PasswordViewModel();
+        Hashes = new HashViewModel();
         _prefsPath = prefsPath ?? UserPrefs.DefaultPath;
         Prefs = UserPrefs.Load(_prefsPath);
 
@@ -117,6 +120,9 @@ public sealed class ShellViewModel : Observable
     public TextToolViewModel Text { get; }
     public DiffViewModel Diff { get; }
     public MarkdownViewModel Markdown { get; }
+    public MetadataToolViewModel Metadata { get; }
+    public PasswordViewModel Passwords { get; }
+    public HashViewModel Hashes { get; }
 
     public ObservableCollection<NavItemViewModel> Nav { get; } = [];
     public ObservableCollection<NavItemViewModel> Categories { get; } = [];
@@ -284,6 +290,11 @@ public sealed class ShellViewModel : Observable
             pages.AddPaths(files);
             return;
         }
+        if (CurrentTool is HashViewModel hashes)
+        {
+            hashes.AddPaths(files);
+            return;
+        }
         if (CurrentTool is ITextFileTarget textTarget)
         {
             textTarget.LoadFiles(files);
@@ -341,6 +352,7 @@ public sealed class ShellViewModel : Observable
 
         FileToolViewModel? target = PdfToolRunner.ToolIds.Contains(tool.Id) ? Pdf
             : Core.Images.ImageToolRunner.ToolIds.Contains(tool.Id) ? Images
+            : tool.Id == "strip-metadata" ? Metadata
             : null;
         if (target is not null)
         {
@@ -365,6 +377,22 @@ public sealed class ShellViewModel : Observable
             ClearDrop();
             CurrentToolName = tool.Name;
             CurrentTool = textTool;
+            return;
+        }
+
+        if (tool.Id == "password")
+        {
+            ClearDrop();
+            CurrentToolName = tool.Name;
+            CurrentTool = Passwords;
+            return;
+        }
+        if (tool.Id == "file-hash")
+        {
+            if (_droppedPaths.Length > 0) Hashes.AddPaths(_droppedPaths);
+            ClearDrop();
+            CurrentToolName = tool.Name;
+            CurrentTool = Hashes;
             return;
         }
 

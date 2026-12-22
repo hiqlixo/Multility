@@ -1,0 +1,6 @@
+Paciente: Maria da Silva Souza
+CPF 529.982.247-25 · Cartão SUS 700000000000005 · nascida em 12/03/1985
+Telefone (11) 98765-4321 · maria.souza@gmail.com · CEP 01310-100
+
+Acompanhada por João Pereira (filho). Refere dor abdominal há 3 dias,
+sem febre. Encaminhada pela Dra. Ana Lúcia Ferreira.

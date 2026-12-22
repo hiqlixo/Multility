@@ -1,0 +1,44 @@
+<UserControl x:Class="Multility.App.Views.MetadataToolView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Multility.App.Views">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="300" />
+        </Grid.ColumnDefinitions>
+
+        <views:FileQueueView Grid.Column="0" />
+
+        <Border Grid.Column="1" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
+                CornerRadius="10" Margin="0,8,10,10">
+            <DockPanel Margin="20">
+                <StackPanel DockPanel.Dock="Bottom">
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
+                               Text="Salva uma cópia limpa ao lado do original, com sufixo no nome. O original não muda." />
+                    <Button Style="{StaticResource AccentButton}" Content="{Binding RunLabel}" Command="{Binding RunCommand}" />
+                    <Button Style="{StaticResource GhostButton}" Content="Cancelar" Margin="0,8,0,0" Command="{Binding CancelCommand}"
+                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="O que é removido" FontSize="14" FontWeight="SemiBold" />
+                        <TextBlock Text="Fotos" Style="{StaticResource OptionLabel}" />
+                        <TextBlock TextWrapping="Wrap" FontSize="12.5"
+                                   Text="Localização (GPS), câmera, data, programa e miniaturas. A rotação do celular é aplicada antes; o perfil de cor fica." />
+                        <TextBlock Text="PDF" Style="{StaticResource OptionLabel}" />
+                        <TextBlock TextWrapping="Wrap" FontSize="12.5"
+                                   Text="Autor, título, assunto, palavras-chave, programa, datas e o bloco XMP." />
+                        <TextBlock Text="Word, Excel e PowerPoint" Style="{StaticResource OptionLabel}" />
+                        <TextBlock TextWrapping="Wrap" FontSize="12.5"
+                                   Text="Autor, quem modificou por último, empresa, gerente, modelo, tempo de edição e propriedades personalizadas. Comentários e revisões dentro do texto não são alterados." />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

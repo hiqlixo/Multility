@@ -73,6 +73,7 @@ public partial class App : Application
         };
         shell.Pdf.Completed += notify;
         shell.Images.Completed += notify;
+        shell.Metadata.Completed += notify;
 
         _pipeCts = new CancellationTokenSource();
         _ = ListenForOtherInstancesAsync(_pipeCts.Token);

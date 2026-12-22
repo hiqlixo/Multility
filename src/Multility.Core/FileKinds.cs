@@ -11,6 +11,7 @@ public enum FileKind
     Text,
     Data,
     Archive,
+    Document,
 }
 
 public static class FileKinds
@@ -24,6 +25,9 @@ public static class FileKinds
         [".yaml"] = FileKind.Data, [".yml"] = FileKind.Data,
         [".zip"] = FileKind.Archive, [".7z"] = FileKind.Archive, [".rar"] = FileKind.Archive, [".tar"] = FileKind.Archive,
         [".gz"] = FileKind.Archive,
+        [".docx"] = FileKind.Document, [".xlsx"] = FileKind.Document, [".pptx"] = FileKind.Document,
+        [".docm"] = FileKind.Document, [".xlsm"] = FileKind.Document, [".pptm"] = FileKind.Document,
+        [".doc"] = FileKind.Document, [".xls"] = FileKind.Document, [".ppt"] = FileKind.Document, [".odt"] = FileKind.Document,
     };
 
     public static FileKind Detect(string path)
@@ -49,6 +53,7 @@ public static class FileKinds
             FileKind.Text => one ? "texto" : "textos",
             FileKind.Data => one ? "arquivo de dados" : "arquivos de dados",
             FileKind.Archive => one ? "arquivo compactado" : "arquivos compactados",
+            FileKind.Document => one ? "documento" : "documentos",
             _ => one ? "arquivo" : "arquivos",
         };
     }

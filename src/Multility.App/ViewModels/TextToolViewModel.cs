@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using Multility.Core;
 using Multility.Core.Text;
@@ -13,7 +14,7 @@ public sealed record StatItem(string Label, string Value);
 /// <summary>Ferramentas de texto com entrada e saída: contar, limpar, maiúsculas e ordenar linhas.</summary>
 public sealed class TextToolViewModel : Observable, ITextFileTarget
 {
-    public static readonly IReadOnlyCollection<string> ToolIds = ["word-count", "clean-text", "change-case", "sort-lines"];
+    public static readonly IReadOnlyCollection<string> ToolIds = ["word-count", "clean-text", "change-case", "sort-lines", "anonymize-text"];
 
     private ToolInfo _tool = ToolCatalog.ById("word-count")!;
     private string _input = "";
@@ -31,6 +32,10 @@ public sealed class TextToolViewModel : Observable, ITextFileTarget
     // Ordenar
     private Choice<SortOrder> _sortOrder;
     private bool _dedup = true, _removeEmpty = true, _ignoreCase = true, _trim = true, _natural = true;
+    // Anonimizar
+    private bool _anNames = true, _anCpf = true, _anCnpj = true, _anCns = true, _anRg = true, _anPhones = true, _anEmails = true;
+    private bool _anCep = true, _anDates = true, _anLabels = true;
+    private string _anExtra = "";
 
     public TextToolViewModel()
     {
@@ -58,11 +63,13 @@ public sealed class TextToolViewModel : Observable, ITextFileTarget
     public bool ShowClean => Tool.Id == "clean-text";
     public bool ShowCase => Tool.Id == "change-case";
     public bool ShowSort => Tool.Id == "sort-lines";
+    public bool ShowAnonymize => Tool.Id == "anonymize-text";
 
     public string InputPlaceholder => Tool.Id switch
     {
         "clean-text" => "Cole aqui o texto copiado de um PDF ou site…",
         "sort-lines" => "Uma linha por item…",
+        "anonymize-text" => "Cole o texto com dados pessoais (evolução, laudo, e-mail)…",
         _ => "Digite, cole (Ctrl+V) ou solte um arquivo .txt…",
     };
 
@@ -126,6 +133,18 @@ public sealed class TextToolViewModel : Observable, ITextFileTarget
     public bool IgnoreCase { get => _ignoreCase; set { if (Set(ref _ignoreCase, value)) Recompute(); } }
     public bool Trim { get => _trim; set { if (Set(ref _trim, value)) Recompute(); } }
     public bool Natural { get => _natural; set { if (Set(ref _natural, value)) Recompute(); } }
+
+    public bool AnNames { get => _anNames; set { if (Set(ref _anNames, value)) Recompute(); } }
+    public bool AnCpf { get => _anCpf; set { if (Set(ref _anCpf, value)) Recompute(); } }
+    public bool AnCnpj { get => _anCnpj; set { if (Set(ref _anCnpj, value)) Recompute(); } }
+    public bool AnCns { get => _anCns; set { if (Set(ref _anCns, value)) Recompute(); } }
+    public bool AnRg { get => _anRg; set { if (Set(ref _anRg, value)) Recompute(); } }
+    public bool AnPhones { get => _anPhones; set { if (Set(ref _anPhones, value)) Recompute(); } }
+    public bool AnEmails { get => _anEmails; set { if (Set(ref _anEmails, value)) Recompute(); } }
+    public bool AnCep { get => _anCep; set { if (Set(ref _anCep, value)) Recompute(); } }
+    public bool AnDates { get => _anDates; set { if (Set(ref _anDates, value)) Recompute(); } }
+    public bool AnLabels { get => _anLabels; set { if (Set(ref _anLabels, value)) Recompute(); } }
+    public string AnExtra { get => _anExtra; set { if (Set(ref _anExtra, value ?? "")) Recompute(); } }
 
     // ---- Arquivos ----
 
@@ -198,6 +217,17 @@ public sealed class TextToolViewModel : Observable, ITextFileTarget
             case "change-case":
                 Output = TextOps.ChangeCase(Input, CaseMode.Value);
                 break;
+            case "anonymize-text":
+                var anon = Anonymizer.Anonymize(Input, new AnonymizeOptions
+                {
+                    Names = AnNames, Cpf = AnCpf, Cnpj = AnCnpj, Cns = AnCns, Rg = AnRg, Phones = AnPhones, Emails = AnEmails,
+                    Cep = AnCep, Dates = AnDates, UseLabels = AnLabels, ExtraTerms = AnExtra,
+                });
+                Output = anon.Text;
+                OutputInfo = Input.Length == 0 ? ""
+                    : anon.Total == 0 ? "Nenhum dado pessoal encontrado. Revise mesmo assim."
+                    : $"{anon.Total} ocultos: " + string.Join(", ", anon.Counts.OrderByDescending(c => c.Value).Select(c => $"{c.Value} {c.Key.ToLowerInvariant()}"));
+                return;
             case "sort-lines":
                 var (text, before, after) = TextOps.SortLines(Input, new SortOptions
                 {
