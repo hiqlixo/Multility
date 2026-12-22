@@ -2,44 +2,12 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Multility.App.ViewModels"
-             xmlns:local="clr-namespace:Multility.App">
+             xmlns:local="clr-namespace:Multility.App"
+             xmlns:views="clr-namespace:Multility.App.Views">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <local:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
 
-        <!-- Lista de opções em segmentos (uma linha) -->
-        <Style x:Key="SegmentList" TargetType="ListBox">
-            <Setter Property="ItemContainerStyle" Value="{StaticResource Segment}" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
-            <Setter Property="ItemsPanel">
-                <Setter.Value>
-                    <ItemsPanelTemplate>
-                        <UniformGrid Rows="1" />
-                    </ItemsPanelTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- Lista de opções em chips (quebra linha) -->
-        <Style x:Key="ChipList" TargetType="ListBox">
-            <Setter Property="ItemContainerStyle" Value="{StaticResource Chip}" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
-            <Setter Property="ItemsPanel">
-                <Setter.Value>
-                    <ItemsPanelTemplate>
-                        <WrapPanel />
-                    </ItemsPanelTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
-            <Setter Property="Margin" Value="0,18,0,8" />
-        </Style>
     </UserControl.Resources>
 
     <Grid>
@@ -48,148 +16,8 @@
             <ColumnDefinition Width="300" />
         </Grid.ColumnDefinitions>
 
-        <!-- Coluna esquerda: área de soltar + fila -->
-        <Grid Grid.Column="0" Margin="20,8,20,20">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-
-            <Grid Grid.Row="0" Height="96">
-                <Rectangle x:Name="DropOutline" RadiusX="10" RadiusY="10" StrokeThickness="1.5"
-                           StrokeDashArray="5 4" Stroke="{StaticResource StrokeStrong}" Fill="{StaticResource Glass1}" />
-                <!-- DockPanel (e não StackPanel) para o texto quebrar linha em janelas estreitas. -->
-                <DockPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,0">
-                    <Path DockPanel.Dock="Left" Data="{StaticResource GeoUpload}" Stroke="{StaticResource Accent}"
-                          StrokeThickness="2" Width="24" Height="24" Stretch="None" VerticalAlignment="Center" />
-                    <TextBlock Margin="12,0,0,0" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap"
-                               Foreground="{StaticResource TextMuted}">
-                        <Run Text="{Binding DropHint, Mode=OneWay}" />
-                        <Hyperlink Click="OnBrowse" Foreground="{StaticResource Accent}">procure no computador</Hyperlink>
-                    </TextBlock>
-                </DockPanel>
-            </Grid>
-
-            <StackPanel Grid.Row="1" Margin="0,16,0,10">
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Limpar" Height="30"
-                            Command="{Binding ClearCommand}" Margin="12,0,0,0" />
-                    <TextBlock Text="{Binding QueueTitle}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                </DockPanel>
-                <TextBlock Text="{Binding QueueHint}" Style="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
-            </StackPanel>
-
-            <Grid Grid.Row="2">
-                <TextBlock Text="Nenhum arquivo na fila." Style="{StaticResource Muted}" FontSize="13"
-                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0"
-                           Visibility="{Binding HasJobs, Converter={StaticResource InverseBoolToVis}}" />
-
-                <ListBox x:Name="Queue" ItemsSource="{Binding Jobs}" Background="Transparent" BorderThickness="0"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
-                         VirtualizingPanel.ScrollUnit="Pixel">
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Margin" Value="0,0,0,6" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListBoxItem">
-                                        <ContentPresenter />
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:JobViewModel}">
-                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="12,10" ToolTip="{Binding Error}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" MinWidth="72" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Width="44" Height="26" CornerRadius="4" Background="{StaticResource Glass3}" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Badge}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Accent}"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Border>
-                                    <!-- Nome em largura total; tamanho ao lado da barra, para o nome não ser cortado cedo. -->
-                                    <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
-                                        <DockPanel Margin="0,5,0,0">
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Style="{StaticResource Muted}" FontSize="11"
-                                                       Margin="10,0,0,0" VerticalAlignment="Center" />
-                                            <ProgressBar Value="{Binding Progress}" Maximum="100" VerticalAlignment="Center" />
-                                        </DockPanel>
-                                    </StackPanel>
-                                    <TextBlock x:Name="StatusText" Grid.Column="2" Text="{Binding Status}" FontSize="12"
-                                               Foreground="{StaticResource TextMuted}" TextAlignment="Right" VerticalAlignment="Center" />
-                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="8,0,0,0">
-                                        <StackPanel Orientation="Horizontal"
-                                                    Visibility="{Binding DataContext.IsCombined, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource BoolToVis}}">
-                                            <Button Style="{StaticResource IconButton}" ToolTip="Subir"
-                                                    Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                    CommandParameter="{Binding}">
-                                                <Path Data="M1,7 L6,2 L11,7" Width="12" Height="9" StrokeThickness="1.6"
-                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                            </Button>
-                                            <Button Style="{StaticResource IconButton}" ToolTip="Descer"
-                                                    Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                    CommandParameter="{Binding}">
-                                                <Path Data="M1,2 L6,7 L11,2" Width="12" Height="9" StrokeThickness="1.6"
-                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                            </Button>
-                                        </StackPanel>
-                                        <Button x:Name="RevealButton" Style="{StaticResource IconButton}" Visibility="Collapsed"
-                                                ToolTip="Mostrar na pasta" Content="{StaticResource FolderIcon}"
-                                                Command="{Binding DataContext.RevealCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                CommandParameter="{Binding}" />
-                                        <Button Style="{StaticResource IconButton}" ToolTip="Remover da fila" Content="{StaticResource RemoveIcon}"
-                                                Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                CommandParameter="{Binding}" />
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                            <DataTemplate.Triggers>
-                                <MultiDataTrigger>
-                                    <MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding State}" Value="Done" />
-                                        <Condition Binding="{Binding OutputPath, Converter={x:Static local:IsNotNullConverter.Instance}}" Value="True" />
-                                    </MultiDataTrigger.Conditions>
-                                    <Setter TargetName="RevealButton" Property="Visibility" Value="Visible" />
-                                </MultiDataTrigger>
-                                <DataTrigger Binding="{Binding State}" Value="Done">
-                                    <Setter TargetName="StatusText" Property="Foreground" Value="{StaticResource Success}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding State}" Value="Running">
-                                    <Setter TargetName="StatusText" Property="Foreground" Value="{StaticResource Accent}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding State}" Value="Failed">
-                                    <Setter TargetName="StatusText" Property="Foreground" Value="{StaticResource Danger}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding State}" Value="Skipped">
-                                    <Setter TargetName="StatusText" Property="Foreground" Value="{StaticResource Danger}" />
-                                </DataTrigger>
-                            </DataTemplate.Triggers>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </Grid>
-
-            <!-- Resultado -->
-            <Border Grid.Row="3" Margin="0,10,0,0" Padding="14,10" CornerRadius="8" BorderThickness="1"
-                    Background="{StaticResource Glass2}" BorderBrush="{StaticResource Success}"
-                    Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}" x:Name="ResultBar">
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Mostrar na pasta" Height="30"
-                            Command="{Binding RevealCommand}" Margin="12,0,0,0"
-                            Visibility="{Binding HasResultPath, Converter={StaticResource BoolToVis}}" />
-                    <TextBlock Text="{Binding ResultText}" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap" />
-                </DockPanel>
-            </Border>
-        </Grid>
+        <!-- Coluna esquerda: área de soltar, fila e resultado (comum às ferramentas de arquivos) -->
+        <views:FileQueueView Grid.Column="0" />
 
         <!-- Coluna direita: opções -->
         <Border Grid.Column="1" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
@@ -210,25 +38,25 @@
 
                         <!-- Dividir -->
                         <StackPanel Visibility="{Binding ShowSplit, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Como dividir" Style="{StaticResource Label}" />
+                            <TextBlock Text="Como dividir" Style="{StaticResource OptionLabel}" />
                             <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding SplitModes}" SelectedItem="{Binding SplitMode}" />
                         </StackPanel>
                         <StackPanel Visibility="{Binding ShowEveryN, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Páginas por arquivo" Style="{StaticResource Label}" />
+                            <TextBlock Text="Páginas por arquivo" Style="{StaticResource OptionLabel}" />
                             <TextBox Style="{StaticResource Field}" Width="90" HorizontalAlignment="Left"
                                      Text="{Binding EveryN, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
 
                         <!-- Intervalo de páginas -->
                         <StackPanel Visibility="{Binding ShowRanges, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding RangesLabel}" Style="{StaticResource Label}" />
+                            <TextBlock Text="{Binding RangesLabel}" Style="{StaticResource OptionLabel}" />
                             <TextBox Style="{StaticResource Field}" Text="{Binding Ranges, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock Text="{Binding RangesHint}" Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap" />
                         </StackPanel>
 
                         <!-- Girar -->
                         <StackPanel Visibility="{Binding ShowRotation, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Girar" Style="{StaticResource Label}" />
+                            <TextBlock Text="Girar" Style="{StaticResource OptionLabel}" />
                             <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding Rotations}" SelectedItem="{Binding Rotation}" />
                             </Border>
@@ -236,7 +64,7 @@
 
                         <!-- Imagens → PDF -->
                         <StackPanel Visibility="{Binding ShowPageSize, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Tamanho da página" Style="{StaticResource Label}" />
+                            <TextBlock Text="Tamanho da página" Style="{StaticResource OptionLabel}" />
                             <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding PageSizes}" SelectedItem="{Binding PageSize}" />
                             </Border>
@@ -246,26 +74,26 @@
 
                         <!-- PDF → imagens -->
                         <StackPanel Visibility="{Binding ShowRaster, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Formato" Style="{StaticResource Label}" />
+                            <TextBlock Text="Formato" Style="{StaticResource OptionLabel}" />
                             <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding RasterFormats}" SelectedItem="{Binding RasterFormat}" />
                             </Border>
-                            <TextBlock Text="Resolução" Style="{StaticResource Label}" />
+                            <TextBlock Text="Resolução" Style="{StaticResource OptionLabel}" />
                             <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding DpiChoices}" SelectedItem="{Binding Dpi}" />
                         </StackPanel>
 
                         <!-- Numerar -->
                         <StackPanel Visibility="{Binding ShowNumbers, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Posição" Style="{StaticResource Label}" />
+                            <TextBlock Text="Posição" Style="{StaticResource OptionLabel}" />
                             <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding NumberPositions}" SelectedItem="{Binding NumberPosition}" />
-                            <TextBlock Text="Texto" Style="{StaticResource Label}" />
+                            <TextBlock Text="Texto" Style="{StaticResource OptionLabel}" />
                             <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding NumberPatterns}" SelectedItem="{Binding NumberPattern}" />
                             <CheckBox Content="Não numerar a primeira página (capa)" IsChecked="{Binding SkipFirstPage}" Margin="0,12,0,0" />
                         </StackPanel>
 
                         <!-- Marca d'água -->
                         <StackPanel Visibility="{Binding ShowWatermark, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Texto" Style="{StaticResource Label}" />
+                            <TextBlock Text="Texto" Style="{StaticResource OptionLabel}" />
                             <TextBox Style="{StaticResource Field}" Text="{Binding WatermarkText, UpdateSourceTrigger=PropertyChanged}" />
                             <DockPanel Margin="0,18,0,6">
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding WatermarkOpacity, StringFormat={}{0}%}" FontSize="12" />
@@ -285,7 +113,7 @@
 
                         <!-- Comprimir -->
                         <StackPanel Visibility="{Binding ShowCompression, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Compressão" Style="{StaticResource Label}" />
+                            <TextBlock Text="Compressão" Style="{StaticResource OptionLabel}" />
                             <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding CompressionLevels}" SelectedItem="{Binding Compression}" />
                             </Border>
@@ -296,9 +124,9 @@
 
                         <!-- Proteger / desbloquear -->
                         <StackPanel Visibility="{Binding ShowProtect, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Senha para abrir" Style="{StaticResource Label}" />
+                            <TextBlock Text="Senha para abrir" Style="{StaticResource OptionLabel}" />
                             <PasswordBox x:Name="ProtectPassword" Style="{StaticResource PasswordField}" PasswordChanged="OnPasswordChanged" />
-                            <TextBlock Text="Repita a senha" Style="{StaticResource Label}" />
+                            <TextBlock Text="Repita a senha" Style="{StaticResource OptionLabel}" />
                             <PasswordBox x:Name="ProtectConfirm" Style="{StaticResource PasswordField}" PasswordChanged="OnPasswordChanged" />
                             <TextBlock Text="{Binding PasswordHint}" Foreground="{StaticResource Danger}" FontSize="11" Margin="0,6,0,0" />
                             <CheckBox Content="Permitir imprimir" IsChecked="{Binding AllowPrint}" Margin="0,12,0,0" />
@@ -307,7 +135,7 @@
                                        Text="Criptografia AES-256. Sem a senha não há como recuperar o conteúdo; guarde-a." />
                         </StackPanel>
                         <StackPanel Visibility="{Binding ShowUnlock, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Senha atual do PDF" Style="{StaticResource Label}" />
+                            <TextBlock Text="Senha atual do PDF" Style="{StaticResource OptionLabel}" />
                             <PasswordBox x:Name="UnlockPassword" Style="{StaticResource PasswordField}" PasswordChanged="OnPasswordChanged" />
                             <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap"
                                        Text="Gera uma cópia sem senha. Só funciona com a senha correta." />

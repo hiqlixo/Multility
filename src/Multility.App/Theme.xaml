@@ -442,4 +442,39 @@
         <Setter Property="BorderBrush" Value="{StaticResource Stroke}" />
         <Setter Property="MaxWidth" Value="480" />
     </Style>
+
+    <!-- Opções das ferramentas -->
+    <!-- Lista de opções em segmentos (uma linha) -->
+    <Style x:Key="SegmentList" TargetType="ListBox">
+        <Setter Property="ItemContainerStyle" Value="{StaticResource Segment}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Lista de opções em chips (quebra linha) -->
+    <Style x:Key="ChipList" TargetType="ListBox">
+        <Setter Property="ItemContainerStyle" Value="{StaticResource Chip}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="OptionLabel" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+        <Setter Property="Margin" Value="0,18,0,8" />
+    </Style>
 </ResourceDictionary>

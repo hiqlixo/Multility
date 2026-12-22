@@ -81,6 +81,7 @@ public sealed class ShellViewModel : Observable
         Converter = converter;
         Pdf = new PdfToolViewModel();
         PdfPages = new PdfPagesViewModel();
+        Images = new ImageToolViewModel();
         _prefsPath = prefsPath ?? UserPrefs.DefaultPath;
         Prefs = UserPrefs.Load(_prefsPath);
 
@@ -109,6 +110,7 @@ public sealed class ShellViewModel : Observable
     public ConverterViewModel Converter { get; }
     public PdfToolViewModel Pdf { get; }
     public PdfPagesViewModel PdfPages { get; }
+    public ImageToolViewModel Images { get; }
 
     public ObservableCollection<NavItemViewModel> Nav { get; } = [];
     public ObservableCollection<NavItemViewModel> Categories { get; } = [];
@@ -266,9 +268,9 @@ public sealed class ShellViewModel : Observable
             converter.AddPaths(files);
             return;
         }
-        if (CurrentTool is PdfToolViewModel pdf)
+        if (CurrentTool is FileToolViewModel fileTool)
         {
-            pdf.AddPaths(files);
+            fileTool.AddPaths(files);
             return;
         }
         if (CurrentTool is PdfPagesViewModel pages)
@@ -326,14 +328,17 @@ public sealed class ShellViewModel : Observable
             return;
         }
 
-        if (PdfToolRunner.ToolIds.Contains(tool.Id))
+        FileToolViewModel? target = PdfToolRunner.ToolIds.Contains(tool.Id) ? Pdf
+            : Core.Images.ImageToolRunner.ToolIds.Contains(tool.Id) ? Images
+            : null;
+        if (target is not null)
         {
-            Pdf.Configure(tool);
-            var files = _droppedPaths.Where(Pdf.Accepts).ToList();
-            if (files.Count > 0) Pdf.AddPaths(files);
+            target.Configure(tool);
+            var files = _droppedPaths.Where(target.Accepts).ToList();
+            if (files.Count > 0) target.AddPaths(files);
             ClearDrop();
             CurrentToolName = tool.Name;
-            CurrentTool = Pdf;
+            CurrentTool = target;
             return;
         }
 

@@ -80,7 +80,15 @@ jobs:
             @{ name = 'pdf-comprimir'; args = @('--open=compress-pdf', '--run', "$am\foto1_e_outras_numerado_marca_dagua.pdf") },
             @{ name = 'pdf-proteger'; args = @('--open=protect-pdf', '--run', '--password=multility', "$am\foto1_e_outras.pdf") },
             @{ name = 'pdf-desbloquear'; args = @('--open=unlock-pdf', '--run', '--password=multility', "$am\foto1_e_outras_protegido.pdf") },
-            @{ name = 'pdf-organizar'; args = @('--open=reorder-pdf', "$am\foto1_e_outras_numerado_marca_dagua.pdf") }
+            @{ name = 'pdf-organizar'; args = @('--open=reorder-pdf', "$am\foto1_e_outras_numerado_marca_dagua.pdf") },
+            # Ferramentas de imagem
+            @{ name = 'img-comprimir'; args = @('--open=compress-image', '--run', "$am\foto1.png") },
+            @{ name = 'img-redimensionar'; args = @('--open=resize-image', '--run', "$am\foto1.png") },
+            @{ name = 'img-recortar'; args = @('--open=crop-image', '--run', "$am\foto1.png") },
+            @{ name = 'img-girar'; args = @('--open=rotate-image', '--run', "$am\foto1.png") },
+            @{ name = 'img-metadados'; args = @('--open=strip-exif', '--run', "$am\foto1.png") },
+            @{ name = 'img-marca-dagua'; args = @('--open=watermark-image', '--run', '--text=Multility', "$am\foto1.png") },
+            @{ name = 'img-juntar'; args = @('--open=combine-images', '--run', "$am\foto1.png", "$am\foto2.png") }
           )
           foreach ($r in $runs) {
             $a = @("--diag=$out", "--name=$($r.name)") + $r.args
@@ -97,7 +105,7 @@ jobs:
           Select-String -Path capturas\*.txt -Pattern '^redCaptionPixels' | ForEach-Object { $_.Line }
           if ($bad) { $bad | ForEach-Object { "::error::Faixa da barra de título visível: $($_.Filename) $($_.Line)" }; exit 1 }
 
-      - name: Conferir arquivos gerados pelas ferramentas de PDF
+      - name: Conferir arquivos gerados pelas ferramentas de PDF e imagem
         shell: pwsh
         run: |
           Get-ChildItem amostras | Format-Table Name, Length
@@ -105,7 +113,9 @@ jobs:
           Copy-Item amostras\* capturas\amostras\
           $expected = 'foto1_e_outras.pdf', 'foto1_e_outras_numerado.pdf', 'foto1_e_outras_numerado_marca_dagua.pdf',
                       'foto1_e_outras_numerado_marca_dagua_p1.png', 'foto1_e_outras_numerado_marca_dagua_p2.png',
-                      'foto1_e_outras_protegido.pdf', 'foto1_e_outras_protegido_desbloqueado.pdf'
+                      'foto1_e_outras_protegido.pdf', 'foto1_e_outras_protegido_desbloqueado.pdf',
+                      'foto1_redimensionada.png', 'foto1_recortada.png', 'foto1_girada.png', 'foto1_sem_metadados.png',
+                      'foto1_marca_dagua.png', 'foto1_juntas.png'
           $missing = $expected | Where-Object { -not (Test-Path "amostras\$_") }
           if ($missing) { $missing | ForEach-Object { "::error::Não gerado: $_" }; exit 1 }
 

@@ -30,6 +30,9 @@
         <DataTemplate DataType="{x:Type vm:PdfToolViewModel}">
             <views:PdfToolView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ImageToolViewModel}">
+            <views:ImageToolView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:PdfPagesViewModel}">
             <views:PdfPagesView />
         </DataTemplate>

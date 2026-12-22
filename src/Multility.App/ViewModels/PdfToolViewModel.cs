@@ -12,21 +12,12 @@ using Multility.Core.Tools;
 
 namespace Multility.App.ViewModels;
 
-/// <summary>Opção de lista (segmentos e chips) com rótulo para a tela e valor para o motor.</summary>
-public sealed record Choice<T>(string Label, T Value)
-{
-    public override string ToString() => Label;
-}
-
 /// <summary>
 /// Tela comum das ferramentas de PDF: fila de arquivos (com ordem, quando a ferramenta junta tudo num arquivo),
 /// opções da ferramenta, progresso, cancelar e saída ao lado do original.
 /// </summary>
-public sealed class PdfToolViewModel : Observable
+public sealed class PdfToolViewModel : FileToolViewModel
 {
-    private ToolInfo _tool = ToolCatalog.ById("merge-pdf")!;
-    private bool _isBusy;
-    private CancellationTokenSource? _cts;
     private string _ranges = "";
     private Choice<SplitMode> _splitMode;
     private int _everyN = 2;
@@ -46,11 +37,8 @@ public sealed class PdfToolViewModel : Observable
     private string _passwordConfirm = "";
     private bool _allowPrint = true;
     private bool _allowCopy = true;
-    private string? _resultPath;
-    private string _resultText = "";
-    private bool _resultIsError;
 
-    public PdfToolViewModel()
+    public PdfToolViewModel() : base(ToolCatalog.ById("merge-pdf")!)
     {
         _splitMode = SplitModes[0];
         _rotation = Rotations[0];
@@ -60,46 +48,17 @@ public sealed class PdfToolViewModel : Observable
         _numberPosition = NumberPositions[0];
         _numberPattern = NumberPatterns[1];
         _compression = CompressionLevels[1];
-
-        Jobs.CollectionChanged += (_, _) => RaiseQueue();
-
-        RunCommand = new RelayCommand(async _ => await RunAsync(), _ => !IsBusy && Jobs.Any(j => j.IsSupported) && PasswordReady);
-        CancelCommand = new RelayCommand(_ => _cts?.Cancel(), _ => IsBusy);
-        ClearCommand = new RelayCommand(_ => { Jobs.Clear(); ClearResult(); }, _ => !IsBusy && Jobs.Count > 0);
-        RemoveCommand = new RelayCommand(p => { if (p is JobViewModel j && !IsBusy) Jobs.Remove(j); });
-        MoveUpCommand = new RelayCommand(p => Move(p as JobViewModel, -1));
-        MoveDownCommand = new RelayCommand(p => Move(p as JobViewModel, +1));
-        RevealCommand = new RelayCommand(p =>
-        {
-            var path = p switch
-            {
-                JobViewModel j => j.OutputPath,
-                string s => s,
-                _ => ResultPath,
-            };
-            Reveal(path);
-        });
     }
 
     // ---- Ferramenta ----
 
-    public ToolInfo Tool => _tool;
-
-    /// <summary>Prepara a tela para outra ferramenta de PDF. A fila é mantida se os arquivos servirem.</summary>
-    public void Configure(ToolInfo tool)
+    protected override void OnConfigured()
     {
-        if (IsBusy) return;
-        _tool = tool;
-        var keep = Jobs.Where(j => Accepts(j.Path)).Select(j => j.Path).ToList();
-        Jobs.Clear();
-        AddPaths(keep);
-        ClearResult();
         _password = _passwordConfirm = "";
         PasswordsCleared?.Invoke(this, EventArgs.Empty);
-        Raise(string.Empty); // todas as propriedades dependem da ferramenta
     }
 
-    public bool IsCombined => PdfToolRunner.IsCombined(Tool.Id);
+    public override bool IsCombined => PdfToolRunner.IsCombined(Tool.Id);
     public bool ShowRanges => Tool.Id is "delete-pages" or "rotate-pdf" or "pdf-to-images"
         || (Tool.Id == "split-pdf" && SplitMode.Value is Core.Pdf.SplitMode.Ranges or Core.Pdf.SplitMode.Extract);
     public bool ShowSplit => Tool.Id == "split-pdf";
@@ -130,19 +89,19 @@ public sealed class PdfToolViewModel : Observable
         : "Ex.: 1-3, 5, 8- (8 até a última)";
 
     /// <summary>Texto curto sobre a fila, que muda conforme a ferramenta.</summary>
-    public string QueueHint => Tool.Id switch
+    public override string QueueHint => Tool.Id switch
     {
         "merge-pdf" => "PDFs e imagens, na ordem da lista. Use as setas para reordenar.",
         "images-to-pdf" => "Uma página por imagem, na ordem da lista.",
         "interleave-pdf" => "Dois PDFs: primeiro o das frentes, depois o dos versos.",
-        _ => "Cada PDF da fila é processado separadamente.",
+        _ => base.QueueHint,
     };
 
-    public string DropHint => Tool.AcceptsKind(FileKind.Image) && Tool.AcceptsKind(FileKind.Pdf)
+    public override string DropHint => Tool.AcceptsKind(FileKind.Image) && Tool.AcceptsKind(FileKind.Pdf)
         ? "Solte PDFs ou imagens · ou "
-        : Tool.AcceptsKind(FileKind.Image) ? "Solte imagens aqui · ou " : "Solte PDFs aqui · ou ";
+        : base.DropHint;
 
-    public string BrowseFilter => Tool.AcceptsKind(FileKind.Image) && !Tool.AcceptsKind(FileKind.Pdf)
+    public override string BrowseFilter => Tool.AcceptsKind(FileKind.Image) && !Tool.AcceptsKind(FileKind.Pdf)
         ? "Imagens|*.jpg;*.jpeg;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.bmp;*.gif;*.avif|Todos os arquivos|*.*"
         : Tool.AcceptsKind(FileKind.Image)
             ? "PDFs e imagens|*.pdf;*.jpg;*.jpeg;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.bmp;*.gif;*.avif|Todos os arquivos|*.*"
@@ -226,7 +185,7 @@ public sealed class PdfToolViewModel : Observable
     public bool AllowPrint { get => _allowPrint; set => Set(ref _allowPrint, value); }
     public bool AllowCopy { get => _allowCopy; set => Set(ref _allowCopy, value); }
 
-    private bool PasswordReady => Tool.Id switch
+    protected override bool CanRunOptions => Tool.Id switch
     {
         "protect-pdf" => Password.Length > 0 && Password == PasswordConfirm,
         "unlock-pdf" => Password.Length > 0,
@@ -243,99 +202,25 @@ public sealed class PdfToolViewModel : Observable
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
-    // ---- Fila ----
+    protected override (string One, string Many) Noun =>
+        Tool.Id == "images-to-pdf" ? ("imagem", "imagens") : ("PDF", "PDFs");
 
-    public ObservableCollection<JobViewModel> Jobs { get; } = [];
-    public bool HasJobs => Jobs.Count > 0;
-    public string QueueTitle => Jobs.Count == 1 ? "Fila · 1 arquivo" : $"Fila · {Jobs.Count} arquivos";
-
-    public bool IsBusy
+    protected override string Verb => Tool.Id switch
     {
-        get => _isBusy;
-        private set
-        {
-            if (Set(ref _isBusy, value)) Raise(nameof(RunLabel));
-        }
-    }
-
-    public string RunLabel
-    {
-        get
-        {
-            if (IsBusy) return "Processando…";
-            var n = Jobs.Count(j => j.IsSupported);
-            var verb = Tool.Id switch
-            {
-                "merge-pdf" => "Juntar",
-                "images-to-pdf" => "Criar PDF",
-                "interleave-pdf" => "Intercalar",
-                "split-pdf" => "Dividir",
-                "delete-pages" => "Excluir páginas",
-                "rotate-pdf" => "Girar",
-                "pdf-to-images" => "Exportar imagens",
-                "page-numbers" => "Numerar",
-                "watermark-pdf" => "Aplicar marca d'água",
-                "compress-pdf" => "Comprimir",
-                "protect-pdf" => "Proteger",
-                "unlock-pdf" => "Desbloquear",
-                _ => "Executar",
+        "merge-pdf" => "Juntar",
+        "images-to-pdf" => "Criar PDF",
+        "interleave-pdf" => "Intercalar",
+        "split-pdf" => "Dividir",
+        "delete-pages" => "Excluir páginas",
+        "rotate-pdf" => "Girar",
+        "pdf-to-images" => "Exportar imagens",
+        "page-numbers" => "Numerar",
+        "watermark-pdf" => "Aplicar marca d'água",
+        "compress-pdf" => "Comprimir",
+        "protect-pdf" => "Proteger",
+        "unlock-pdf" => "Desbloquear",
+        _ => "Executar",
             };
-            if (IsCombined) return n < 2 ? verb : $"{verb} {n} arquivos";
-            return n switch { 0 => verb, 1 => $"{verb} · 1 PDF", _ => $"{verb} · {n} PDFs" };
-        }
-    }
-
-    public string? ResultPath { get => _resultPath; private set { if (Set(ref _resultPath, value)) Raise(nameof(HasResultPath)); } }
-    public bool HasResultPath => ResultPath is not null;
-    public string ResultText { get => _resultText; private set { if (Set(ref _resultText, value)) Raise(nameof(HasResult)); } }
-    public bool HasResult => ResultText.Length > 0;
-    public bool ResultIsError { get => _resultIsError; private set => Set(ref _resultIsError, value); }
-
-    public RelayCommand RunCommand { get; }
-    public RelayCommand CancelCommand { get; }
-    public RelayCommand ClearCommand { get; }
-    public RelayCommand RemoveCommand { get; }
-    public RelayCommand MoveUpCommand { get; }
-    public RelayCommand MoveDownCommand { get; }
-    public RelayCommand RevealCommand { get; }
-
-    /// <summary>Disparado ao fim: (concluídos, com erro).</summary>
-    public event EventHandler<(int Done, int Failed)>? Completed;
-
-    public bool Accepts(string path) => Tool.AcceptsKind(FileKinds.Detect(path));
-
-    public void AddPaths(IEnumerable<string> paths)
-    {
-        if (IsBusy) return;
-        var files = new List<string>();
-        foreach (var p in paths)
-        {
-            if (Directory.Exists(p))
-            {
-                files.AddRange(Directory.EnumerateFiles(p, "*", SearchOption.AllDirectories)
-                    .Where(Accepts)
-                    .OrderBy(f => f, NaturalComparer.Instance));
-            }
-            else if (File.Exists(p))
-            {
-                files.Add(p);
-            }
-        }
-
-        var existing = new HashSet<string>(Jobs.Select(j => j.Path), StringComparer.OrdinalIgnoreCase);
-        var expected = Tool.AcceptsKind(FileKind.Image) && !Tool.AcceptsKind(FileKind.Pdf) ? "Não é imagem" : "Não é PDF";
-        foreach (var f in files.Where(existing.Add)) Jobs.Add(new JobViewModel(f, Accepts(f), expected));
-        ClearResult();
-    }
-
-    private void Move(JobViewModel? job, int delta)
-    {
-        if (job is null || IsBusy) return;
-        var i = Jobs.IndexOf(job);
-        var j = i + delta;
-        if (i < 0 || j < 0 || j >= Jobs.Count) return;
-        Jobs.Move(i, j);
-    }
 
     private PdfToolSettings Settings() => new()
     {
@@ -359,160 +244,15 @@ public sealed class PdfToolViewModel : Observable
         AllowCopy = AllowCopy,
     };
 
-    private async Task RunAsync()
-    {
-        var jobs = Jobs.Where(j => j.IsSupported).ToList();
-        if (jobs.Count == 0) return;
-        var settings = Settings();
-        foreach (var job in jobs) job.Reset();
-        ClearResult();
+    protected override Task<IReadOnlyList<string>> RunCombinedAsync(IReadOnlyList<string> inputs, IProgress<double> progress,
+        CancellationToken ct) => PdfToolRunner.RunCombinedAsync(Tool.Id, inputs, Settings(), progress, ct);
 
-        IsBusy = true;
-        _cts = new CancellationTokenSource();
-        var ct = _cts.Token;
-        int done = 0, failed = 0;
-        try
-        {
-            if (IsCombined)
-            {
-                foreach (var job in jobs) { job.State = JobState.Running; job.Status = "Processando…"; }
-                var progress = new Progress<double>(v => { foreach (var job in jobs) job.Progress = v * 100; });
-                try
-                {
-                    var outputs = await PdfToolRunner.RunCombinedAsync(Tool.Id, jobs.Select(j => j.Path).ToList(), settings, progress, ct);
-                    foreach (var job in jobs) { job.State = JobState.Done; job.Status = "Incluído"; job.Progress = 100; }
-                    ShowResult(outputs);
-                    done = 1;
-                }
-                catch (OperationCanceledException)
-                {
-                    foreach (var job in jobs) { job.State = JobState.Canceled; job.Status = "Cancelado"; }
-                }
-                catch (Exception ex)
-                {
-                    foreach (var job in jobs) { job.State = JobState.Pending; job.Status = "Na fila"; job.Progress = 0; }
-                    ShowError(ex);
-                    failed = 1;
-                }
-            }
-            else
-            {
-                var all = new List<string>();
-                foreach (var job in jobs)
-                {
-                    if (ct.IsCancellationRequested)
-                    {
-                        job.State = JobState.Canceled;
-                        job.Status = "Cancelado";
-                        continue;
-                    }
-                    job.State = JobState.Running;
-                    job.Status = "Processando…";
-                    var progress = new Progress<double>(v => { job.Progress = v * 100; job.Status = $"{v:P0}"; });
-                    try
-                    {
-                        var outputs = await PdfToolRunner.RunPerFileAsync(Tool.Id, job.Path, settings, progress, ct);
-                        if (outputs.Count == 0)
-                        {
-                            job.Progress = 100;
-                            job.State = JobState.Skipped;
-                            job.Status = "Já otimizado";
-                            job.Error = "A compressão não deixaria o arquivo menor; nada foi criado.";
-                            continue;
-                        }
-                        all.AddRange(outputs);
-                        job.OutputPath = outputs[0];
-                        job.Progress = 100;
-                        job.State = JobState.Done;
-                        job.Status = outputs.Count == 1 ? "Concluído" : $"{outputs.Count} arquivos";
-                        var outBytes = new FileInfo(outputs[0]).Length;
-                        job.SizeText = outputs.Count != 1
-                            ? ConversionService.FormatSize(job.InputBytes)
-                            : Tool.Id == "compress-pdf"
-                                ? $"{ConversionService.FormatSize(job.InputBytes)} → {ConversionService.FormatSize(outBytes)} (−{PdfCompressor.Percent(job.InputBytes, outBytes)})"
-                                : $"{ConversionService.FormatSize(job.InputBytes)} → {ConversionService.FormatSize(outBytes)}";
-                        done++;
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        job.State = JobState.Canceled;
-                        job.Status = "Cancelado";
-                    }
-                    catch (Exception ex)
-                    {
-                        job.State = JobState.Failed;
-                        job.Status = "Erro";
-                        job.Error = Friendly(ex);
-                        failed++;
-                    }
-                }
-                if (all.Count > 0) ShowResult(all);
-                else if (failed == 0 && jobs.All(j => j.State is JobState.Skipped or JobState.Canceled) && Tool.Id == "compress-pdf")
-                {
-                    ResultIsError = false;
-                    ResultText = "Os PDFs já estão otimizados: comprimir não reduziria o tamanho.";
-                }
-                if (failed > 0 && done == 0) ShowError(new ConversionException(jobs.First(j => j.State == JobState.Failed).Error!));
-            }
-        }
-        finally
-        {
-            IsBusy = false;
-            _cts.Dispose();
-            _cts = null;
-            RaiseQueue();
-        }
+    protected override Task<IReadOnlyList<string>> RunOneAsync(string input, IProgress<double> progress, CancellationToken ct) =>
+        PdfToolRunner.RunPerFileAsync(Tool.Id, input, Settings(), progress, ct);
 
-        Completed?.Invoke(this, (done, failed));
-    }
+    protected override string SkippedDetail => "A compressão não deixaria o PDF menor; nada foi criado.";
 
-    private void ShowResult(IReadOnlyList<string> outputs)
-    {
-        ResultIsError = false;
-        ResultPath = outputs[0];
-        var folder = Path.GetDirectoryName(outputs[0]);
-        ResultText = outputs.Count == 1
-            ? $"Pronto: {Path.GetFileName(outputs[0])} ({ConversionService.FormatSize(new FileInfo(outputs[0]).Length)})"
-            : $"Pronto: {outputs.Count} arquivos em {Path.GetFileName(folder)}";
-    }
-
-    private void ShowError(Exception ex)
-    {
-        ResultIsError = true;
-        ResultPath = null;
-        ResultText = Friendly(ex);
-    }
-
-    private void ClearResult()
-    {
-        ResultIsError = false;
-        ResultPath = null;
-        ResultText = "";
-    }
-
-    private static string Friendly(Exception ex) => ex is ConversionException ? ex.Message : "Erro inesperado: " + ex.Message;
-
-    private static void Reveal(string? path)
-    {
-        if (path is null || !File.Exists(path)) return;
-        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
-    }
-
-    private void RaiseQueue()
-    {
-        Raise(nameof(QueueTitle));
-        Raise(nameof(HasJobs));
-        Raise(nameof(RunLabel));
-    }
-
-    /// <summary>Ordena "foto 2" antes de "foto 10", como o Explorer.</summary>
-    private sealed class NaturalComparer : IComparer<string>
-    {
-        public static readonly NaturalComparer Instance = new();
-
-        [System.Runtime.InteropServices.DllImport("shlwapi.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
-        private static extern int StrCmpLogicalW(string x, string y);
-
-        public int Compare(string? x, string? y) => StrCmpLogicalW(x ?? "", y ?? "");
-    }
+    protected override string DescribeSize(long inputBytes, long outputBytes) => Tool.Id == "compress-pdf"
+        ? $"{base.DescribeSize(inputBytes, outputBytes)} (−{PdfCompressor.Percent(inputBytes, outputBytes)})"
+        : base.DescribeSize(inputBytes, outputBytes);
 }
