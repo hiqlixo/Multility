@@ -93,7 +93,7 @@ public class UserPrefsTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("mlt-prefs-").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFiles.DeleteDir(_dir);
 
     [Fact]
     public void Toggle_and_recents_roundtrip()
@@ -144,7 +144,7 @@ public class InputFilesTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("mlt-input-").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFiles.DeleteDir(_dir);
 
     private string Touch(string relative)
     {
@@ -187,7 +187,7 @@ public class ShellRulesTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("mlt-shell-").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFiles.DeleteDir(_dir);
 
     [Fact]
     public void Default_favorites_exist_in_the_catalog()

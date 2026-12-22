@@ -109,8 +109,13 @@ public static class ToolCatalog
         // Conversor: uma aba só para converter qualquer arquivo (também tem item próprio na barra lateral).
         new(ConverterId, "Conversor", "Solte qualquer arquivo e escolha o formato", "utilities",
             ["converter", "conversão", "transformar", "formato", "extensão", "mudar formato", "heic", "jpg", "png", "webp", "mp3", "mp4",
-             "pdf para imagem", "extrair áudio"],
-            [FileKind.Image, FileKind.Audio, FileKind.Video, FileKind.Pdf], IsAvailable: true),
+             "pdf para imagem", "extrair áudio",
+             "raw", "dng", "cr2", "nef", "arw", "jpeg xl", "jxl", "jpeg 2000", "tga", "qoi", "pdf para texto", "pdf/a", "pdfa",
+             "arquivamento", "tons de cinza", "preto e branco",
+             "legenda", "srt", "vtt", "avi", "wma", "toque iphone", "m4r", "capa",
+                         "csv", "json", "planilha", "markdown para pdf", "html para pdf", "utf-8", "ansi", "codificação", "acentos"],
+            // Texto (.txt, .md, .html) fica com as ferramentas de texto nas sugestões; o Conversor também os aceita na aba.
+            [FileKind.Image, FileKind.Audio, FileKind.Video, FileKind.Pdf, FileKind.Data], IsAvailable: true),
         new("unit-converter", "Conversor de unidades", "Comprimento, massa, temperatura, pressão e mais", "utilities",
             ["medidas", "metros", "quilos", "litros", "temperatura", "mmhg", "pressão", "calorias", "bytes"], None, IsAvailable: true),
         new("date-calc", "Datas e idade", "Diferença entre datas, idade e dias úteis", "utilities",

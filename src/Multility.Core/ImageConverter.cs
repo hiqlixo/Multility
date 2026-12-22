@@ -58,6 +58,13 @@ public static class ImageConverter
                     image.Resize(new MagickGeometry(256, 256) { IgnoreAspectRatio = false });
                 }
 
+                // PNG de paleta chega com profundidade 1, 2 ou 4: o gravador de JPEG 2000 usaria isso como precisão de
+                // cada canal e estragaria a transparência. Nos formatos novos, sempre 8 bits por canal.
+                if (target is MagickFormat.Jxl or MagickFormat.Jp2 or MagickFormat.Tga or MagickFormat.Qoi && image.Depth != 8)
+                {
+                    image.Depth = 8;
+                }
+
                 image.Quality = quality;
                 ct.ThrowIfCancellationRequested();
                 image.Write(temp, target);
@@ -91,6 +98,11 @@ public static class ImageConverter
         "gif" => MagickFormat.Gif,
         "ico" => MagickFormat.Ico,
         "pdf" => MagickFormat.Pdf,
+        // JPEG XL e JPEG 2000 usam a qualidade (100 = sem perda); TGA e QOI são sem perda. Os quatro guardam transparência.
+        "jxl" => MagickFormat.Jxl,
+        "jp2" => MagickFormat.Jp2,
+        "tga" => MagickFormat.Tga,
+        "qoi" => MagickFormat.Qoi,
         _ => throw new ConversionException($"{format.Label} não é um formato de imagem."),
     };
 

@@ -17,14 +17,23 @@ São **43 ferramentas**, todas prontas: Imagens (8), PDF (14, inclui OCR), Mídi
 
 ### Conversor
 - **Aba Conversor** (logo abaixo de Início na barra lateral, ou "conversor" no Ctrl+K): solte um ou vários arquivos de qualquer tipo, misturados. O tipo de cada um é reconhecido sozinho e o painel mostra um bloco por tipo presente na fila, só com os formatos possíveis para ele — por exemplo "Imagens · 3 arquivos → PNG, JPG, WebP…", "Vídeo · 1 arquivo → MP4, WebM… / Só o áudio → MP3, M4A…", "PDF · 2 arquivos → PNG, JPG". Cada arquivo é convertido para o formato escolhido no bloco do seu tipo; arquivos de outros tipos ficam na fila como "Formato não suportado".
-- Formato inicial de cada tipo: a última escolha (lembrada em `prefs.json`); na primeira vez, imagem → JPG se houver HEIC, senão PNG; áudio → MP3; vídeo → MP4; PDF → PNG.
+- Formato inicial de cada tipo: a última escolha (lembrada em `prefs.json`); na primeira vez, imagem → JPG se houver HEIC ou foto RAW, senão PNG; áudio → MP3; vídeo → MP4; PDF → PNG.
 - **PDF → PNG/JPG** gera uma imagem por página (`laudo_p1.png`, `laudo_p2.png`…, 150 dpi); **imagem → PDF** é uma das saídas de imagem.
+- **PDF → Documento** (com o Ghostscript do pacote; sem ele o grupo não aparece): **texto** (`laudo.txt`, UTF-8 com BOM e CRLF para o Bloco de Notas, páginas separadas por linhas em branco; PDF escaneado sem texto sugere o OCR), **PDF/A-2b** para arquivamento (`laudo_pdfa.pdf`, fontes embutidas e perfil sRGB) e **tons de cinza** (`laudo_cinza.pdf`). PDF com senha de abertura: use "Desbloquear PDF" antes.
+- **Fotos RAW de câmera** (DNG, CR2, CR3, NEF, NRW, ARW, RAF, ORF, RW2, PEF, SRW) entram no bloco de imagens: revelação pelo LibRaw com o balanço de branco da câmera, em sRGB e 8 bits, na orientação certa; até duas por vez.
+- **CSV/JSON:** CSV ou TSV → JSON (lista de objetos com o cabeçalho como chaves; separador `;`, `,` ou tab detectado; aspas, quebras de linha dentro de aspas, BOM e CSV em ANSI do Excel; todo valor fica como texto, para não perder zeros de CPF/CEP nem confundir "1.234"); JSON → CSV para o Excel em português (`;`, UTF-8 com BOM; objetos aninhados viram colunas `a.b`, listas viram JSON na célula, decimais com vírgula); JSON → JSON formatado (`_formatado.json`). JSON inválido diz a linha e a coluna.
+- **Texto (.txt):** UTF-8 (com BOM) ou ANSI (Windows-1252), com fim de linha do Windows (`_utf8.txt`, `_ansi.txt`). No ANSI, o que não existe no Windows-1252 vira "?" e o item avisa quantos; se o arquivo já estiver na codificação escolhida, nada é criado.
+- **Markdown/HTML → PDF** (A4, margens de 15 mm, Segoe UI 11 pt, tabelas e código sem quebrar entre páginas; imagens relativas funcionam) pelo WebView2 do Windows 11, e **Markdown → HTML**. Sem o WebView2 Runtime, a saída PDF fica indisponível com aviso.
 - "Converter imagem", "Converter áudio/vídeo" e "Extrair áudio" abrem a mesma tela (Extrair áudio já com vídeo → MP3). Ao soltar arquivos convertíveis no Início, o Conversor é a primeira sugestão.
 - Janela com efeito vidro (Acrylic do Windows 11; fundo sólido no Windows 10).
 - Arraste arquivos ou pastas para a janela, ou use "procure no computador".
-- **Imagens:** JPG, PNG, WebP, HEIC, AVIF, TIFF, BMP, GIF, ICO, SVG → PNG, JPG, WebP, AVIF, TIFF, BMP, GIF, ICO, PDF.
+- **Imagens:** JPG, PNG, WebP, HEIC, AVIF, TIFF, BMP, GIF, ICO, SVG, JPEG XL, JPEG 2000, TGA, QOI e RAW → PNG, JPG, WebP, AVIF, TIFF, BMP, GIF, ICO, PDF, JPEG XL, JPEG 2000, TGA, QOI (JPEG XL e JPEG 2000 usam a qualidade; 100 = sem perda).
 - **Áudio:** MP3, M4A, WAV, FLAC, OGG, Opus, AIFF, WMA → MP3, M4A, WAV, FLAC, OGG, Opus (também extrai o áudio de vídeos).
 - **Vídeo:** MP4, MOV, MKV, WebM, AVI, WMV → MP4 (H.264/HEVC), WebM, MOV, MKV, GIF animado.
+- **Áudio (novos):** → AIFF, ALAC (M4A sem perda), toque de iPhone M4R (cortado em 40 s, o limite do iPhone, com fade-out de 2 s) e WMA; também lê .m4r, .caf e .alac. ALAC e M4A (AAC) têm a mesma extensão: o segundo do mesmo arquivo sai como `nome (1).m4a`.
+- **Áudio → vídeo com capa (MP4):** para postar música ou gravação. Usa a capa embutida no áudio; sem capa, fundo escuro com o nome do arquivo. 1280×720, H.264 + AAC.
+- **Vídeo (novos):** → AVI (MPEG-4 Part 2/XviD + MP3, para TVs e players antigos) e MP4 (AV1, SVT-AV1 ou libaom; arquivo menor, mais lento de gerar). Sem codificador AV1 no FFmpeg, avisa.
+- **Legendas:** SRT, WebVTT, ASS/SSA → SRT, VTT, ASS (acentos preservados, também de .srt antigo em Windows-1252; sai em UTF-8). De vídeos MKV/MP4, "Legendas → SRT" extrai cada trilha de texto (`filme.por.srt`, `filme.eng.srt`); legendas em imagem (Blu-ray/DVD) não são texto e são recusadas com aviso.
 - Controle de qualidade, remoção de metadados (GPS/câmera), saída ao lado do original ou em outra pasta.
 - Nunca sobrescreve: gera `arquivo (1).png` se já existir.
 - Fica na bandeja do sistema; fechar a janela só a esconde. Clique direito no ícone → Sair (pede confirmação se ainda houver arquivos sendo processados).

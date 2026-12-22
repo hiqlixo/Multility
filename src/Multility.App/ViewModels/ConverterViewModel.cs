@@ -160,7 +160,8 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
     /// <summary>JPG/WebP/AVIF e os formatos de áudio e vídeo com perda usam a qualidade; PNG, WAV, FLAC, GIF... não.</summary>
     public bool ShowQuality => Blocks.Any(b => b.Kind != SourceKind.Pdf && UsesQuality(b.Selected));
 
-    private static bool UsesQuality(OutputFormat f) => f.Id is not ("png" or "bmp" or "tiff" or "ico" or "wav" or "flac" or "gif" or "gif-anim" or "pdf");
+    private static bool UsesQuality(OutputFormat f) => f.Id is not ("png" or "bmp" or "tiff" or "ico" or "wav" or "flac" or "gif" or "gif-anim" or "pdf"
+        or "tga" or "qoi" or "aiff" or "alac") && f.Kind != MediaKind.Unknown; // sem perda, e legendas/textos/PDF (Kind Unknown)
 
     public int Quality { get => _quality; set => Set(ref _quality, Math.Clamp(value, 10, 100)); }
 
@@ -274,7 +275,7 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
         RaiseSummary();
 
         if (truncated) return $"Muitos arquivos: só os primeiros {InputFiles.DefaultMax:N0} entraram na fila.";
-        if (files.Count == 0) return "Nenhuma imagem, áudio, vídeo ou PDF encontrado.";
+        if (files.Count == 0) return "Nenhum arquivo convertível encontrado (imagem, áudio, vídeo, PDF, legenda, texto, CSV/JSON ou Markdown/HTML).";
         return null;
     }
 
@@ -349,6 +350,9 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
         using var imageGate = new SemaphoreSlim(Math.Clamp(Environment.ProcessorCount / 2, 2, 4));
         using var mediaGate = new SemaphoreSlim(2);
         using var pdfGate = new SemaphoreSlim(1);
+        // Fotos RAW: a revelação de uma foto de 45 MP passa de 600 MB de memória; no máximo duas por vez.
+        using var rawGate = new SemaphoreSlim(2);
+        using var markupGate = new SemaphoreSlim(1); // Markdown/HTML → PDF: um WebView2 por vez
 
         var tasks = jobs.Select(async job =>
         {
@@ -360,7 +364,7 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
                 return;
             }
 
-            var gate = kind switch { SourceKind.Image => imageGate, SourceKind.Pdf => pdfGate, _ => mediaGate };
+            var gate = kind switch { SourceKind.Image when Formats.IsCameraRaw(job.Path) => rawGate, SourceKind.Image => imageGate, SourceKind.Pdf => pdfGate, SourceKind.Markup => markupGate, _ => mediaGate };
             await gate.WaitAsync(ct).ConfigureAwait(true);
             try
             {
@@ -372,13 +376,25 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
                     job.Progress = v * 100;
                     job.Status = $"{v:P0}";
                 });
-                var outputs = await AutoConvert.ConvertAsync(job.Path, format, options, progress, ct).ConfigureAwait(true);
+                string? note = null; // aviso da conversão (ex.: caracteres trocados por "?" no ANSI)
+                var outputs = await AutoConvert.ConvertAsync(job.Path, format, options with { Note = n => note = n }, progress, ct)
+                    .ConfigureAwait(true);
+                job.Warning = note;
                 var outBytes = outputs.Sum(p => File.Exists(p) ? new FileInfo(p).Length : 0);
                 _outputBytes[job] = outBytes;
                 job.OutputPath = outputs.Count > 0 ? outputs[0] : null;
                 job.Progress = 100;
+                if (outputs.Count == 0)
+                {
+                    // Nada a mudar (ex.: o texto já estava em UTF-8): o aviso diz por quê.
+                    job.State = JobState.Skipped;
+                    job.Status = "Sem mudança";
+                    job.SizeText = ConversionService.FormatSize(job.InputBytes);
+                    _outputBytes.Remove(job);
+                    return;
+                }
                 job.State = JobState.Done;
-                job.Status = outputs.Count == 1 ? "Concluído" : $"{outputs.Count} imagens";
+                job.Status = outputs.Count == 1 ? "Concluído" : $"{outputs.Count} {(kind == SourceKind.Pdf ? "imagens" : "arquivos")}";
                 job.SizeText = $"{ConversionService.FormatSize(job.InputBytes)} → {ConversionService.FormatSize(outBytes)}";
             }
             catch (OperationCanceledException)

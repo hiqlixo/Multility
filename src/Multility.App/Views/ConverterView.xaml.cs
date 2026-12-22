@@ -33,9 +33,11 @@ public partial class ConverterView : UserControl
             Title = "Escolher arquivos para converter",
             Multiselect = true,
             // Mesmas extensões que AutoConvert.Detect reconhece.
-            Filter = "Imagens, áudio, vídeo e PDF|*.jpg;*.jpeg;*.jfif;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.avif;*.bmp;*.gif;*.ico;*.svg;*.jxl;*.psd;" +
+            Filter = "Arquivos convertíveis|*.jpg;*.jpeg;*.jfif;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.avif;*.bmp;*.gif;*.ico;*.svg;*.jxl;*.psd;" +
+                     "*.jp2;*.tga;*.qoi;*.dng;*.cr2;*.cr3;*.nef;*.nrw;*.arw;*.raf;*.orf;*.rw2;*.pef;*.srw;*.m4r;*.caf;*.alac;*.aifc;*.srt;*.vtt;*.ass;*.ssa;" +
                      "*.mp3;*.m4a;*.aac;*.wav;*.flac;*.ogg;*.oga;*.opus;*.aiff;*.aif;*.wma;*.amr;" +
-                     "*.mp4;*.mov;*.mkv;*.webm;*.avi;*.wmv;*.m4v;*.mpg;*.mpeg;*.3gp;*.flv;*.ts;*.pdf|Todos os arquivos|*.*",
+                     "*.mp4;*.mov;*.mkv;*.webm;*.avi;*.wmv;*.m4v;*.mpg;*.mpeg;*.3gp;*.flv;*.ts;*.pdf;" +
+                     "*.txt;*.csv;*.tsv;*.json;*.md;*.markdown;*.html;*.htm|Todos os arquivos|*.*",
         };
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) ViewModel?.AddPaths(dialog.FileNames);
     }

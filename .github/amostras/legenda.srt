@@ -1,0 +1,11 @@
+1
+00:00:00,500 --> 00:00:02,500
+Bom dia! Esta é a legenda de exemplo do Multility.
+
+2
+00:00:03,000 --> 00:00:05,250
+Acentuação preservada: ação, coração, você, além.
+
+3
+00:00:06,000 --> 00:00:08,000
+<i>Fim da amostra.</i>

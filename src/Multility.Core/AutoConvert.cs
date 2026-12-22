@@ -1,3 +1,4 @@
+using Multility.Core.Conversion;
 using Multility.Core.Pdf;
 
 namespace Multility.Core;
@@ -10,6 +11,10 @@ public enum SourceKind
     Audio,
     Video,
     Pdf,
+    Subtitle,
+    Text,
+    Data,
+    Markup,
 }
 
 /// <summary>Grupo de formatos dentro do bloco de um tipo (ex.: no vídeo, "Vídeo" e "Só o áudio").</summary>
@@ -24,7 +29,11 @@ public sealed record TargetGroup(string Label, string? Hint, IReadOnlyList<Outpu
 public static class AutoConvert
 {
     /// <summary>Ordem dos blocos na tela.</summary>
-    public static readonly IReadOnlyList<SourceKind> Order = [SourceKind.Image, SourceKind.Video, SourceKind.Audio, SourceKind.Pdf];
+    public static readonly IReadOnlyList<SourceKind> Order = [SourceKind.Image, SourceKind.Video, SourceKind.Audio, SourceKind.Pdf,
+        SourceKind.Subtitle, SourceKind.Markup, SourceKind.Data, SourceKind.Text];
+
+    /// <summary>Motor de HTML → PDF (Markdown/HTML → PDF). O App registra o WebView2 ao iniciar; null = PDF indisponível.</summary>
+    public static IHtmlToPdf? HtmlToPdf { get; set; }
 
     /// <summary>Resolução das imagens geradas a partir de PDF (a mesma do padrão de "PDF → imagens").</summary>
     public const int PdfDpi = 150;
@@ -40,6 +49,8 @@ public static class AutoConvert
             case MediaKind.Audio: return SourceKind.Audio;
             case MediaKind.Video: return SourceKind.Video;
         }
+        if (SubtitleTargets.IsInput(path)) return SourceKind.Subtitle;
+        if (TextTargets.Detect(path) is { } textKind) return textKind; // .txt, .csv/.tsv/.json, .md/.html
         return Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase) ? SourceKind.Pdf : SourceKind.Unsupported;
     }
 
@@ -48,15 +59,31 @@ public static class AutoConvert
     public static IReadOnlyList<TargetGroup> GroupsFor(SourceKind kind) => kind switch
     {
         SourceKind.Image => [new("Formato", null, Formats.ForCategory(MediaKind.Image))],
-        SourceKind.Audio => [new("Formato", null, Formats.ForCategory(MediaKind.Audio))],
+        SourceKind.Audio =>
+        [
+            new("Formato", null, Formats.ForCategory(MediaKind.Audio)),
+            new("Vídeo", "Para postar: a capa do áudio (ou um fundo com o nome) como imagem", [Media.AudioCoverVideo.Format]),
+        ],
         SourceKind.Video =>
         [
             new("Vídeo", null, Formats.ForCategory(MediaKind.Video)),
             new("Só o áudio", "Extrai o som do vídeo", Formats.ForCategory(MediaKind.Audio)),
+            new("Legendas", "Extrai as legendas de texto embutidas (MKV/MP4), uma .srt por trilha", [SubtitleTargets.FromVideo]),
         ],
-        SourceKind.Pdf => [new("Imagens", "Uma imagem por página", [Formats.ById("png"), Formats.ById("jpg")])],
+        SourceKind.Pdf => PdfGroups(PdfConverter.IsAvailable),
+        SourceKind.Subtitle => [new("Formato", null, SubtitleTargets.All)],
+        SourceKind.Text or SourceKind.Data or SourceKind.Markup => TextTargets.GroupsFor(kind),
         _ => [],
     };
+
+    /// <summary>PDF: imagens por página e, com o Ghostscript, o grupo "Documento" (texto, PDF/A, tons de cinza).</summary>
+    internal static IReadOnlyList<TargetGroup> PdfGroups(bool hasGhostscript)
+    {
+        TargetGroup images = new("Imagens", "Uma imagem por página", [Formats.ById("png"), Formats.ById("jpg")]);
+        return hasGhostscript
+            ? [images, new("Documento", "Texto (TXT), PDF/A para arquivamento ou PDF em tons de cinza", PdfTargets.All)]
+            : [images];
+    }
 
     public static IReadOnlyList<OutputFormat> TargetsFor(SourceKind kind) => GroupsFor(kind).SelectMany(g => g.Formats).ToList();
 
@@ -72,6 +99,10 @@ public static class AutoConvert
             SourceKind.Audio => one ? "Áudio" : "Áudios",
             SourceKind.Video => one ? "Vídeo" : "Vídeos",
             SourceKind.Pdf => one ? "PDF" : "PDFs",
+            SourceKind.Subtitle => one ? "Legenda" : "Legendas",
+            SourceKind.Text => one ? "Texto" : "Textos",
+            SourceKind.Data => "CSV/JSON",
+            SourceKind.Markup => "Markdown/HTML",
             _ => one ? "Outro" : "Outros",
         };
         return $"{name} · {count} {(one ? "arquivo" : "arquivos")}";
@@ -79,7 +110,7 @@ public static class AutoConvert
 
     /// <summary>
     /// Formato pré-selecionado de um tipo. A última escolha do usuário (<paramref name="rememberedId"/>) vale primeiro;
-    /// senão: imagem → JPG se houver HEIC/HEIF, senão PNG; áudio → MP3; vídeo → MP4 (H.264); PDF → PNG.
+    /// senão: imagem → JPG se houver HEIC/HEIF ou foto RAW, senão PNG; áudio → MP3; vídeo → MP4 (H.264); PDF → PNG.
     /// Imagem e áudio não sugerem o formato que todos os arquivos já têm (PNG → PNG, MP3 → MP3).
     /// </summary>
     public static OutputFormat DefaultFor(SourceKind kind, IEnumerable<string> inputs, string? rememberedId = null)
@@ -90,11 +121,13 @@ public static class AutoConvert
         {
             return remembered;
         }
+        if (kind is SourceKind.Text or SourceKind.Data or SourceKind.Markup) return TextTargets.DefaultFor(kind, inputs.ToList());
 
         var exts = inputs.Select(p => Path.GetExtension(p).ToLowerInvariant()).ToList();
+        if (kind == SourceKind.Subtitle) return SubtitleTargets.DefaultFor(exts);
         string[] preference = kind switch
         {
-            SourceKind.Image => exts.Any(e => e is ".heic" or ".heif") ? ["jpg", "png"] : ["png", "jpg"],
+            SourceKind.Image => exts.Any(e => e is ".heic" or ".heif" || Formats.IsCameraRaw(e)) ? ["jpg", "png"] : ["png", "jpg"],
             SourceKind.Audio => ["mp3", "m4a"],
             SourceKind.Video => ["mp4"],
             _ => ["png", "jpg"],
@@ -136,9 +169,25 @@ public static class AutoConvert
         }
         if (!File.Exists(input)) throw new ConversionException("Arquivo não encontrado.");
 
+        if (kind is SourceKind.Text or SourceKind.Data or SourceKind.Markup)
+        {
+            var text = kind switch
+            {
+                SourceKind.Text => await TextEncodingConverter.ConvertAsync(input, format, options, progress, ct).ConfigureAwait(false),
+                SourceKind.Data => await DataConverter.ConvertAsync(input, format, options, progress, ct).ConfigureAwait(false),
+                _ => await MarkupConverter.ConvertAsync(input, format, options, progress, ct).ConfigureAwait(false),
+            };
+            if (text.Note is { } note) options.Note?.Invoke(note);
+            return text.Outputs;
+        }
+
         if (kind == SourceKind.Pdf)
         {
             if (options.OutputDirectory is { } dir) Directory.CreateDirectory(dir);
+            if (PdfTargets.Contains(format))
+            {
+                return [await PdfConverter.ConvertAsync(input, format, options.OutputDirectory, progress, ct).ConfigureAwait(false)];
+            }
             var settings = new PdfToolSettings
             {
                 RasterFormat = format.Id == "jpg" ? RasterFormat.Jpeg : RasterFormat.Png,
@@ -146,6 +195,12 @@ public static class AutoConvert
                 OutputDirectory = options.OutputDirectory,
             };
             return await PdfToolRunner.RunPerFileAsync("pdf-to-images", input, settings, progress, ct).ConfigureAwait(false);
+        }
+
+        // Legendas: entre SRT/VTT/ASS, ou extraídas de um vídeo.
+        if (kind == SourceKind.Subtitle || format.Id == SubtitleTargets.FromVideo.Id)
+        {
+            return await SubtitleConverter.ConvertAsync(input, format, options, progress, ct).ConfigureAwait(false);
         }
 
         var result = await ConversionService.ConvertAsync(input, format, options, progress, ct).ConfigureAwait(false);
@@ -158,6 +213,10 @@ public static class AutoConvert
         SourceKind.Audio => "áudios",
         SourceKind.Video => "vídeos",
         SourceKind.Pdf => "PDFs",
+        SourceKind.Subtitle => "legendas",
+        SourceKind.Text => "textos",
+        SourceKind.Data => "arquivos CSV/JSON",
+        SourceKind.Markup => "Markdown/HTML",
         _ => "este tipo de arquivo",
     };
 
@@ -173,7 +232,7 @@ public static class AutoConvert
         {
             var colon = part.IndexOf(':');
             var id = colon < 0 ? part : part[(colon + 1)..].Trim();
-            var format = Formats.All.FirstOrDefault(f => f.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+            var format = FindFormat(id);
             if (format is null) continue;
 
             if (colon < 0)
@@ -188,12 +247,20 @@ public static class AutoConvert
         return result;
     }
 
+    /// <summary>Formato pelo id, entre os de <see cref="Formats.All"/> e as saídas próprias de cada tipo (ex.: PDF → TXT).</summary>
+    public static OutputFormat? FindFormat(string id) =>
+        Formats.All.Concat(Order.SelectMany(TargetsFor)).FirstOrDefault(f => f.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+
     private static SourceKind? ParseKind(string text) => Tools.ToolCatalog.Normalize(text) switch
     {
         "image" or "imagem" or "img" => SourceKind.Image,
         "audio" => SourceKind.Audio,
         "video" => SourceKind.Video,
         "pdf" => SourceKind.Pdf,
+        "subtitle" or "legenda" or "sub" => SourceKind.Subtitle,
+        "text" or "texto" or "txt" => SourceKind.Text,
+        "data" or "dados" or "csv" or "json" => SourceKind.Data,
+        "markup" or "markdown" or "md" or "html" => SourceKind.Markup,
         _ => null,
     };
 }

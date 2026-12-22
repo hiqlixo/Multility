@@ -50,7 +50,7 @@ public sealed class PdfOpsTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("multility-pdf-").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFiles.DeleteDir(_dir);
 
     /// <summary>PDF de teste: a página i tem largura 100 + i, para identificar a ordem depois.</summary>
     private string MakePdf(string name, int pages, int widthBase = 100)
@@ -294,7 +294,7 @@ public sealed class PdfToolRunnerTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("multility-runner-").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFiles.DeleteDir(_dir);
 
     private string MakePdf(string name, int pages)
     {
@@ -347,7 +347,7 @@ public sealed class PdfExternalToolsTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("multility-ext-").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFiles.DeleteDir(_dir);
 
     private string Out(string name) => Path.Combine(_dir, name);
 
