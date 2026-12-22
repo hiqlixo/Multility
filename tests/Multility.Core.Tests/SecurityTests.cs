@@ -107,6 +107,53 @@ public class SecurityTests
     }
 
     [Fact]
+    public void Strip_Office_CustomPropsKeepPackageConsistent()
+    {
+        var dir = Directory.CreateTempSubdirectory("mlt-meta-custom").FullName;
+        var input = Path.Combine(dir, "planilha.xlsx");
+        using (var zip = ZipFile.Open(input, ZipArchiveMode.Create))
+        {
+            void Put(string name, string xml) { using var w = new StreamWriter(zip.CreateEntry(name).Open()); w.Write(xml); }
+            Put("[Content_Types].xml", """<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/docProps/custom.xml" ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>""");
+            Put("_rels/.rels", """<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" Target="docProps/custom.xml"/></Relationships>""");
+            Put("docProps/custom.xml", """<?xml version="1.0"?><Properties><property name="Revisor">Dr. Henrique</property></Properties>""");
+            Put("xl/workbook.xml", "<workbook/>");
+        }
+        File.SetAttributes(input, FileAttributes.ReadOnly);
+
+        // Sem docProps/core.xml nem app.xml: não pode falhar.
+        var output = Path.Combine(dir, "planilha_sem_metadados.xlsx");
+        MetadataStripper.Strip(input, output);
+        using (var result = ZipFile.OpenRead(output))
+        {
+            string Read(string name) { using var r = new StreamReader(result.GetEntry(name)!.Open()); return r.ReadToEnd(); }
+            Assert.Null(result.GetEntry("docProps/custom.xml"));
+            Assert.DoesNotContain("custom", Read("_rels/.rels"));
+            Assert.Contains("xl/workbook.xml", Read("_rels/.rels"));
+            Assert.DoesNotContain("custom.xml", Read("[Content_Types].xml"));
+            Assert.Contains("/xl/workbook.xml", Read("[Content_Types].xml"));
+        }
+        Assert.False(File.GetAttributes(output).HasFlag(FileAttributes.ReadOnly));
+        Assert.False(File.Exists(output + ".tmp"));
+        File.SetAttributes(input, FileAttributes.Normal);
+    }
+
+    [Fact]
+    public void Strip_Office_PasswordProtectedOrFake_ClearMessage()
+    {
+        var dir = Directory.CreateTempSubdirectory("mlt-meta-ole").FullName;
+        var ole = Path.Combine(dir, "protegido.docx");
+        File.WriteAllBytes(ole, [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, 0, 0, 0, 0]);
+        var ex = Assert.Throws<ConversionException>(() => MetadataStripper.Strip(ole, Path.Combine(dir, "a.docx")));
+        Assert.Contains("senha", ex.Message);
+
+        var fake = Path.Combine(dir, "falso.pptx");
+        File.WriteAllText(fake, "isto não é um zip");
+        Assert.Throws<ConversionException>(() => MetadataStripper.Strip(fake, Path.Combine(dir, "b.pptx")));
+        Assert.Empty(Directory.GetFiles(dir, "*.tmp"));
+    }
+
+    [Fact]
     public void Strip_Pdf_RemovesInfo()
     {
         var dir = Directory.CreateTempSubdirectory("mlt-meta-pdf").FullName;
