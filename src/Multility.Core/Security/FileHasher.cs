@@ -33,7 +33,8 @@ public static class FileHasher
         using var sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         using var sha512 = IncrementalHash.CreateHash(HashAlgorithmName.SHA512);
 
-        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20, useAsync: true);
+        // FileShare.ReadWrite: lê também arquivos que outro programa mantém abertos para escrita (log, planilha aberta).
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 20, useAsync: true);
         var length = stream.Length;
         var buffer = ArrayPool<byte>.Shared.Rent(1 << 20);
         try

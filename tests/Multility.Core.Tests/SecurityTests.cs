@@ -1,7 +1,9 @@
 using System;
 using System.IO;
 using System.IO.Compression;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Multility.Core.Security;
 using Multility.Core.Text;
@@ -50,6 +52,31 @@ public class SecurityTests
         Assert.Equal("SHA-256", h.Match("SHA256: BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"));
         Assert.Equal("MD5", h.Match("900150983cd24fb0d6963f7d28e17f72  abc.txt"));
         Assert.Null(h.Match("deadbeef"));
+    }
+
+    [Fact]
+    public async Task Hash_CancelsMidFileAndReadsFileOpenForWriting()
+    {
+        var path = Path.Combine(Directory.CreateTempSubdirectory("mlt-hash-big").FullName, "grande.bin");
+        await File.WriteAllBytesAsync(path, new byte[8 << 20]);
+
+        // Outro programa com o arquivo aberto para escrita (log, planilha): ainda dá para ler.
+        await using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite))
+        {
+            var reports = new List<double>();
+            var h = await FileHasher.ComputeAsync(path, new SyncProgress(reports.Add));
+            Assert.Equal(64, h.Sha256.Length);
+            Assert.Equal(1, reports[^1], 6);
+        }
+
+        using var cts = new CancellationTokenSource();
+        var progress = new SyncProgress(v => { if (v > 0.2) cts.Cancel(); });
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => FileHasher.ComputeAsync(path, progress, cts.Token));
+    }
+
+    private sealed class SyncProgress(Action<double> report) : IProgress<double>
+    {
+        public void Report(double value) => report(value);
     }
 
     [Fact]
