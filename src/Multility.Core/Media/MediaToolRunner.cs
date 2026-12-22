@@ -194,7 +194,7 @@ public static class MediaToolRunner
             return new Plan("_aparado", outExt, outDuration, temp =>
             {
                 var a = Head(start, length, input);
-                a.AddRange(["-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+                a.AddRange(["-map", "0:v:0", "-map", "0:a?", "-vf", WithHdr(info, MediaConverter.EvenSize), "-c:v", "libx264", "-preset", "medium", "-crf", "18",
                     "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k"]);
                 if (outExt != ".mkv") a.AddRange(["-movflags", "+faststart"]);
                 return Tail(a, temp);
@@ -220,6 +220,15 @@ public static class MediaToolRunner
         var totalKbps = megabytes * 1024 * 1024 * 8 / 1000 * 0.94 / Math.Max(0.1, duration.TotalSeconds);
         return (int)Math.Floor(totalKbps - audioKbps);
     }
+
+    /// <summary>
+    /// HDR (HLG/PQ, padrão nos iPhones) para SDR BT.709 em 8 bits. Sem isto, converter para yuv420p só corta
+    /// os bits e o vídeo sai desbotado e acinzentado. Usa o zscale (libzimg), presente no build do FFmpeg embutido.
+    /// </summary>
+    public const string HdrToSdr =
+        "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p";
+
+    private static string WithHdr(MediaInfo info, string filter) => info.IsHdr ? HdrToSdr + "," + filter : filter;
 
     /// <summary>Filtro de escala que limita o lado menor (vídeo em pé também) sem nunca ampliar, sempre com medidas pares.</summary>
     public static string ScaleFilter(int maxShortSide) => maxShortSide <= 0
@@ -253,7 +262,7 @@ public static class MediaToolRunner
         return new Plan("_comprimido", ".mp4", info.Duration, temp =>
         {
             var a = new List<string> { "-hide_banner", "-nostdin", "-y", "-i", input, "-map", "0:v:0", "-map", "0:a:0?",
-                "-vf", ScaleFilter(s.MaxShortSide) };
+                "-vf", WithHdr(info, ScaleFilter(s.MaxShortSide)) };
             if (s.Codec == VideoCodec.H265)
             {
                 a.AddRange(["-c:v", "libx265", "-preset", "medium", "-tag:v", "hvc1", "-x265-params", "log-level=error"]);
@@ -300,9 +309,10 @@ public static class MediaToolRunner
         var fps = Math.Clamp(s.GifFps, 1, 50).ToString(CultureInfo.InvariantCulture);
         var scale = s.GifWidth > 0 ? $",scale='min({s.GifWidth},iw)':-2:flags=lanczos" : "";
         var webp = s.GifFormat == AnimationFormat.WebP;
+        var tone = info.IsHdr ? HdrToSdr + "," : "";
         var graph = webp
-            ? $"[0:v]fps={fps}{scale}[out]"
-            : $"[0:v]fps={fps}{scale},split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5[out]";
+            ? $"[0:v]{tone}fps={fps}{scale}[out]"
+            : $"[0:v]{tone}fps={fps}{scale},split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5[out]";
 
         return new Plan("", webp ? ".webp" : ".gif", length, temp =>
         {

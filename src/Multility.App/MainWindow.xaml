@@ -81,6 +81,7 @@
             <Setter Property="Margin" Value="0,0,0,2" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -103,7 +104,7 @@
         <DataTemplate x:Key="NavItemTemplate" DataType="{x:Type vm:NavItemViewModel}">
             <Button Style="{StaticResource NavButton}"
                     Command="{Binding DataContext.SelectNavCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                    CommandParameter="{Binding}">
+                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding Label}">
                 <DockPanel>
                     <Viewbox DockPanel.Dock="Left" Width="18" Height="18" VerticalAlignment="Center">
                         <Path Style="{StaticResource IconPath}" Data="{Binding Icon}" Stroke="{Binding Tint}" />
@@ -114,13 +115,35 @@
             </Button>
         </DataTemplate>
 
-        <!-- Cartão de ferramenta -->
+        <!-- Cartão de ferramenta: é um botão (Tab + Enter/Espaço abrem; leitor de tela lê o nome). -->
+        <Style x:Key="CardButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="Margin" Value="0,0,12,12" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Card" Background="{StaticResource Glass2}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
+                                CornerRadius="10" Padding="14" MinHeight="78">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Card" Property="Background" Value="{StaticResource Glass3}" />
+                                <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource StrokeStrong}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <DataTemplate x:Key="ToolCardTemplate" DataType="{x:Type vm:ToolCardViewModel}">
-            <Border x:Name="Card" Background="{StaticResource Glass2}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
-                    CornerRadius="10" Padding="14" Margin="0,0,12,12" Cursor="Hand" MinHeight="78">
-                <Border.InputBindings>
-                    <MouseBinding MouseAction="LeftClick" Command="{Binding OpenCommand}" />
-                </Border.InputBindings>
+            <Button x:Name="Card" Style="{StaticResource CardButton}" Command="{Binding OpenCommand}"
+                    AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Description}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -132,36 +155,34 @@
                             <Path Style="{StaticResource IconPath}" Data="{Binding Icon}" Stroke="{Binding Tint}" />
                         </Viewbox>
                     </Border>
-                    <StackPanel Grid.Column="1" Margin="12,0,8,0">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <Border x:Name="SoonBadge" Visibility="Collapsed" Margin="8,0,0,0" Padding="6,1" CornerRadius="4"
-                                    Background="{StaticResource Glass3}" VerticalAlignment="Center">
-                                <TextBlock Text="Em breve" FontSize="10" Foreground="{StaticResource TextMuted}" />
-                            </Border>
-                        </StackPanel>
+                    <!-- Nome quebra em duas linhas: com três colunas a 960 px ele era cortado no meio ("Converter imag"). -->
+                    <StackPanel Grid.Column="1" Margin="12,0,4,0">
+                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <Border x:Name="SoonBadge" Visibility="Collapsed" Margin="0,3,0,0" Padding="6,1" CornerRadius="4"
+                                Background="{StaticResource Glass3}" HorizontalAlignment="Left">
+                            <TextBlock Text="Em breve" FontSize="10" Foreground="{StaticResource TextMuted}" />
+                        </Border>
                         <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                     </StackPanel>
-                    <Button Grid.Column="2" Style="{StaticResource IconButton}" VerticalAlignment="Top"
-                            Command="{Binding ToggleFavoriteCommand}" ToolTip="Favoritar">
+                    <Button x:Name="StarButton" Grid.Column="2" Style="{StaticResource IconButton}" VerticalAlignment="Top" Margin="0,-6,-6,0"
+                            Command="{Binding ToggleFavoriteCommand}" ToolTip="Adicionar aos favoritos"
+                            AutomationProperties.Name="Adicionar aos favoritos">
                         <Path x:Name="Star" Data="{StaticResource GeoStar}" Width="16" Height="16" Stretch="Uniform"
                               Stroke="{StaticResource TextMuted}" StrokeThickness="1.4" Fill="Transparent" />
                     </Button>
                 </Grid>
-            </Border>
+            </Button>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsFavorite}" Value="True">
                     <Setter TargetName="Star" Property="Fill" Value="{StaticResource Accent}" />
                     <Setter TargetName="Star" Property="Stroke" Value="{StaticResource Accent}" />
+                    <Setter TargetName="StarButton" Property="ToolTip" Value="Tirar dos favoritos" />
+                    <Setter TargetName="StarButton" Property="AutomationProperties.Name" Value="Tirar dos favoritos" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsAvailable}" Value="False">
                     <Setter TargetName="SoonBadge" Property="Visibility" Value="Visible" />
                     <Setter TargetName="Card" Property="Opacity" Value="0.72" />
                 </DataTrigger>
-                <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
-                    <Setter TargetName="Card" Property="Background" Value="{StaticResource Glass3}" />
-                    <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource StrokeStrong}" />
-                </Trigger>
             </DataTemplate.Triggers>
         </DataTemplate>
 
@@ -234,7 +255,7 @@
                         WindowChrome.IsHitTestVisibleInChrome="True">
                     <Path Data="{StaticResource GeoMinimize}" Stroke="{StaticResource Text}" StrokeThickness="1" Width="10" Height="10" />
                 </Button>
-                <Button Style="{StaticResource CaptionButton}" Click="OnMaximize" ToolTip="Maximizar"
+                <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Click="OnMaximize" ToolTip="Maximizar"
                         WindowChrome.IsHitTestVisibleInChrome="True">
                     <Path x:Name="MaxIcon" Data="{StaticResource GeoMaximize}" Stroke="{StaticResource Text}" StrokeThickness="1" Width="10" Height="10" />
                 </Button>
@@ -308,7 +329,7 @@
                 <DockPanel Visibility="{Binding IsToolOpen, Converter={StaticResource BoolToVis}}">
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="16,12,0,0">
                         <Button Style="{StaticResource IconButton}" Width="34" Height="34" Command="{Binding CloseToolCommand}"
-                                ToolTip="Voltar">
+                                ToolTip="Voltar (Esc)" AutomationProperties.Name="Voltar">
                             <Path Data="{StaticResource GeoBack}" Width="14" Height="14" Stretch="Uniform" StrokeThickness="1.8"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                         </Button>

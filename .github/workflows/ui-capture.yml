@@ -95,6 +95,8 @@ jobs:
             @{ name = 'img-metadados'; args = @('--open=strip-exif', '--run', "$am\foto1.png") },
             @{ name = 'img-marca-dagua'; args = @('--open=watermark-image', '--run', '--text=Multility', "$am\foto1.png") },
             @{ name = 'img-juntar'; args = @('--open=combine-images', '--run', "$am\foto1.png", "$am\foto2.png") },
+            # Conversor: --mode= escolhe o formato pelo id e --run converte.
+            @{ name = 'conv-imagem-webp'; args = @('--open=convert-image', '--mode=webp', '--run', "$am\foto1.png") },
             # Ferramentas de texto (abrem o arquivo da amostra)
             @{ name = 'txt-contar'; args = @('--open=word-count', "$am\texto.txt") },
             @{ name = 'txt-limpar'; args = @('--open=clean-text', "$am\texto.txt") },
@@ -119,6 +121,7 @@ jobs:
             @{ name = 'mid-comprimir'; args = @('--open=compress-video', '--run', "$am\video.mp4") },
             @{ name = 'mid-gif'; args = @('--open=video-to-gif', '--run', "$am\video.mp4") },
             @{ name = 'mid-volume'; args = @('--open=audio-volume', '--run', "$am\voz.wav") },
+            @{ name = 'conv-extrair-audio'; args = @('--open=extract-audio', '--run', "$am\video.mp4") },
             # OCR (Tesseract): um PDF só com imagens e uma "digitalização" com texto em português.
             @{ name = 'ocr-pdf'; args = @('--open=ocr-pdf', '--run', "$am\foto1_e_outras.pdf", "$am\escaneado.png") }
           )
@@ -150,6 +153,7 @@ jobs:
                       'foto1_marca_dagua.png', 'foto1_juntas.png',
                       'foto2_sem_metadados.png', 'foto1_e_outras_sem_metadados.pdf',
                       'video_aparado.mp4', 'video_comprimido.mp4', 'video.gif', 'voz_normalizado.wav',
+                      'foto1.webp', 'video.mp3',
                       'foto1_e_outras_ocr.pdf', 'escaneado_ocr.pdf'
           $missing = $expected | Where-Object { -not (Test-Path "amostras\$_") }
           if ($missing) { $missing | ForEach-Object { "::error::Não gerado: $_" }; exit 1 }

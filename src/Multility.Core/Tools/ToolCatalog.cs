@@ -166,6 +166,15 @@ public static class ToolCatalog
 
     private static int Score(ToolInfo tool, string q)
     {
+        var whole = ScoreTerm(tool, q);
+        if (whole > 0 || !q.Contains(' ')) return whole;
+        // Várias palavras em qualquer ordem ("pdf juntar", "video comprimir"): todas precisam bater em algo.
+        var terms = q.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return terms.Min(t => ScoreTerm(tool, t));
+    }
+
+    private static int ScoreTerm(ToolInfo tool, string q)
+    {
         var name = Normalize(tool.Name);
         if (name.StartsWith(q, StringComparison.Ordinal)) return 100;
         if (name.Split(' ', '/', '→').Any(w => w.StartsWith(q, StringComparison.Ordinal))) return 80;

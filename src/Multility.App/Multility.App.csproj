@@ -12,7 +12,10 @@
     <AssemblyName>Multility</AssemblyName>
     <RootNamespace>Multility.App</RootNamespace>
     <Product>Multility</Product>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
+    <Copyright>Uso pessoal</Copyright>
+    <!-- Só as traduções pt-BR do .NET/WPF/WinForms (o app é todo em português): pacote ~15 MB menor. -->
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Multility.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

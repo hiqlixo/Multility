@@ -287,6 +287,14 @@ public sealed class QrCodeViewModel : Observable, IClipboardImageTarget, IDiagno
     private async Task ReadFileAsync(string path)
     {
         var version = BeginRead(Path.GetFileName(path));
+        if (FileKinds.Detect(path) != FileKind.Image)
+        {
+            ReadImage = null;
+            EndRead(null, FileKinds.Detect(path) == FileKind.Pdf
+                ? "Para ler um QR de PDF, converta a página em imagem (ferramenta “PDF → imagens”) ou cole um print dela (Ctrl+V)."
+                : "Este arquivo não é uma imagem. Use um print, uma foto ou cole a imagem (Ctrl+V).");
+            return;
+        }
         try
         {
             ReadImage = LoadThumbnail(path);
@@ -308,6 +316,11 @@ public sealed class QrCodeViewModel : Observable, IClipboardImageTarget, IDiagno
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ImageMagick.MagickException)
         {
             if (version == _readVersion) EndRead(null, "Não foi possível ler a imagem: " + ex.Message);
+        }
+        catch (Exception)
+        {
+            // Qualquer outra falha (memória, formato exótico): não deixa a tela presa em "lendo".
+            if (version == _readVersion) EndRead(null, "Não foi possível ler esta imagem.");
         }
     }
 

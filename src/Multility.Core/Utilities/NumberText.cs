@@ -10,7 +10,9 @@ public static class NumberText
 
     /// <summary>
     /// Aceita "1,5", "1.5", "1.234,5", "1,234.5", "-3", "2e3" e espaços. Com vírgula e ponto juntos, o último é o decimal.
-    /// Só pontos: um ponto é decimal ("1.5"); vários são milhar ("1.234.567").
+    /// Só pontos: vários são milhar ("1.234.567"); um só é milhar quando vem seguido de exatamente 3 dígitos depois de
+    /// 1 a 3 dígitos sem zero à esquerda ("1.250" = mil duzentos e cinquenta, como o próprio conversor escreve);
+    /// fora isso, é decimal ("1.5", "0.250", "3.14159").
     /// </summary>
     public static bool TryParse(string? text, out double value)
     {
@@ -37,11 +39,20 @@ public static class NumberText
             if (s.IndexOf(',') != lastComma) return false;
             s = s.Replace(',', '.');
         }
-        else if (lastDot >= 0 && s.IndexOf('.') != lastDot)
+        else if (lastDot >= 0 && (s.IndexOf('.') != lastDot || IsThousandsGroup(s, lastDot)))
         {
             s = s.Replace(".", "");
         }
         return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value);
+    }
+
+    /// <summary>"1.250", "-12.500", "100.000": um ponto separando milhar (não "0.250" nem "1.2500" nem "1.250e3").</summary>
+    private static bool IsThousandsGroup(string s, int dot)
+    {
+        var intPart = s[..dot].TrimStart('-', '+');
+        var frac = s[(dot + 1)..];
+        return intPart.Length is >= 1 and <= 3 && intPart[0] != '0' && intPart.All(char.IsAsciiDigit)
+            && frac.Length == 3 && frac.All(char.IsAsciiDigit);
     }
 
     /// <summary>

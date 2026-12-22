@@ -27,7 +27,12 @@ public static class MarkdownRenderer
 
     private static readonly FontFamily Mono = new("Cascadia Mono, Consolas, Courier New");
 
-    public static FlowDocument Render(string markdown, Brush text, Brush muted, Brush accent, Brush codeBack, Brush rule)
+    public static FlowDocument Render(string markdown, Brush text, Brush muted, Brush accent, Brush codeBack, Brush rule) =>
+        Render(Markdown.Parse(markdown ?? "", Pipeline), null, text, muted, accent, codeBack, rule);
+
+    /// <summary>Monta a prévia de um documento já analisado (a análise pode rodar fora da thread da tela).</summary>
+    /// <param name="footnote">Aviso no fim da prévia (ex.: documento grande mostrado só em parte).</param>
+    public static FlowDocument Render(MarkdownDocument md, string? footnote, Brush text, Brush muted, Brush accent, Brush codeBack, Brush rule)
     {
         var doc = new FlowDocument
         {
@@ -37,13 +42,14 @@ public static class MarkdownRenderer
             PagePadding = new Thickness(20, 14, 20, 20),
             TextAlignment = TextAlignment.Left,
         };
-        var ctx = new Ctx(text, muted, accent, codeBack, rule);
-        var md = Markdown.Parse(markdown ?? "", Pipeline);
+        var ctx = new Ctx(muted, accent, codeBack, rule);
         foreach (var block in md) if (ctx.Block(block) is { } b) doc.Blocks.Add(b);
+        if (footnote is not null)
+            doc.Blocks.Add(new Paragraph(new Run(footnote)) { Foreground = muted, FontStyle = FontStyles.Italic, Margin = new Thickness(0, 16, 0, 0) });
         return doc;
     }
 
-    private sealed class Ctx(Brush text, Brush muted, Brush accent, Brush codeBack, Brush rule)
+    private sealed class Ctx(Brush muted, Brush accent, Brush codeBack, Brush rule)
     {
         public WpfBlock? Block(MdBlock block)
         {
@@ -214,8 +220,15 @@ public static class MarkdownRenderer
                         h.NavigateUri = uri;
                         h.RequestNavigate += (_, e) =>
                         {
-                            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
                             e.Handled = true;
+                            try
+                            {
+                                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+                            }
+                            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+                            {
+                                // Sem navegador ou programa de e-mail associado: não derruba o app.
+                            }
                         };
                     }
                     return h;

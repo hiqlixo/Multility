@@ -24,6 +24,11 @@ public partial class MainWindow : Window
         DataContext = viewModel;
         ViewModel = viewModel;
 
+        // Notebook com tela baixa (ex.: 1366×768): 1180×760 passaria da área útil e a barra de título sumiria.
+        var work = SystemParameters.WorkArea;
+        Width = Math.Max(MinWidth, Math.Min(Width, work.Width - 32));
+        Height = Math.Max(MinHeight, Math.Min(Height, work.Height - 32));
+
         SourceInitialized += (_, _) =>
         {
             if (NoTint) Root.Background = Brushes.Transparent;
@@ -37,6 +42,7 @@ public partial class MainWindow : Window
         {
             Backdrop.HideNativeCaptionButtons(this); // o WPF pode recolocar WS_SYSMENU ao trocar de estado
             MaxIcon.Data = (Geometry)FindResource(WindowState == WindowState.Maximized ? "GeoRestore" : "GeoMaximize");
+            MaxButton.ToolTip = WindowState == WindowState.Maximized ? "Restaurar" : "Maximizar";
             Dispatcher.BeginInvoke(UpdateMaximizedMargin, DispatcherPriority.Loaded);
         };
 
@@ -182,6 +188,16 @@ public partial class MainWindow : Window
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
+        // Paleta aberta: Esc fecha e Enter abre de qualquer lugar dela (também depois de clicar na lista).
+        if (ViewModel.IsPaletteOpen && e.Key is Key.Escape or Key.Enter && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            if (e.Key == Key.Escape) ViewModel.IsPaletteOpen = false;
+            else ViewModel.ActivatePaletteSelection();
+            e.Handled = true;
+            base.OnPreviewKeyDown(e);
+            return;
+        }
+
         // Ctrl+V fora de campos de texto: cola arquivos copiados no Explorer ou uma imagem (print, foto).
         if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control && Keyboard.FocusedElement is not TextBoxBase
             && !ViewModel.IsPaletteOpen && PasteFromClipboard())
@@ -226,6 +242,12 @@ public partial class MainWindow : Window
                 return imageTarget.PasteImage(pasted);
             }
 
+            if (Clipboard.ContainsImage() && !AcceptsPastedImage())
+            {
+                ViewModel.Notice = "Esta ferramenta não usa imagens coladas.";
+                return true;
+            }
+
             if (Clipboard.ContainsImage() && Clipboard.GetImage() is { } image)
             {
                 // Imagem colada não tem pasta de origem: vai para Downloads\Multility, onde os resultados também ficam.
@@ -250,6 +272,15 @@ public partial class MainWindow : Window
         }
         return false;
     }
+
+    /// <summary>Só salva a imagem colada se a tela atual sabe o que fazer com ela.</summary>
+    private bool AcceptsPastedImage() => ViewModel.CurrentTool switch
+    {
+        null => true, // Início: mostra as sugestões
+        FileToolViewModel tool => tool.Accepts("colado.png"),
+        ConverterViewModel or HashViewModel => true,
+        _ => false,
+    };
 
     // ---- Barra de título ----
 

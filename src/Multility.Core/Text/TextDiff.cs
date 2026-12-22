@@ -20,7 +20,11 @@ public sealed record DiffResult(IReadOnlyList<DiffLine> Lines, int Added, int Re
     public bool Identical => Added == 0 && Removed == 0;
 }
 
-/// <summary>Diferença por linhas (LCS); linhas trocadas uma a uma ganham o detalhe por palavra.</summary>
+/// <summary>
+/// Diferença por linhas; linhas trocadas uma a uma ganham o detalhe por palavra. Trechos pequenos usam LCS exato; textos grandes
+/// são divididos pelas linhas que aparecem uma única vez nos dois lados (como o "patience diff" do git), para não travar
+/// nem gastar memória com textos de vários megabytes.
+/// </summary>
 public static class TextDiff
 {
     private static readonly Regex Tokens = new(@"\s+|[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]", RegexOptions.Compiled);
@@ -36,7 +40,9 @@ public static class TextDiff
             return ignoreCase ? s.ToLowerInvariant() : s;
         }
 
-        var ops = Lcs(a.Select(Key).ToArray(), b.Select(Key).ToArray());
+        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
+        int Id(string line) => ids.TryGetValue(line, out var id) ? id : ids[line] = ids.Count;
+        var ops = Diff(a.Select(l => Id(Key(l))).ToArray(), b.Select(l => Id(Key(l))).ToArray());
         var lines = new List<DiffLine>();
         int added = 0, removed = 0, ia = 0, ib = 0;
         var pendingRemoved = new List<int>();
@@ -90,7 +96,9 @@ public static class TextDiff
     {
         var a = Tokens.Matches(oldLine).Select(m => m.Value).ToArray();
         var b = Tokens.Matches(newLine).Select(m => m.Value).ToArray();
-        var ops = Lcs(a, b);
+        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
+        int Id(string token) => ids.TryGetValue(token, out var id) ? id : ids[token] = ids.Count;
+        var ops = Diff(a.Select(Id).ToArray(), b.Select(Id).ToArray());
         var pieces = new List<DiffPiece>();
         int ia = 0, ib = 0;
         foreach (var op in ops)
@@ -108,41 +116,116 @@ public static class TextDiff
         }
     }
 
-    /// <summary>Sequência de operações (igual, remover, adicionar) que leva de a para b.</summary>
-    private static List<DiffKind> Lcs(string[] a, string[] b)
-    {
-        // Corta início e fim iguais para reduzir a tabela.
-        int start = 0;
-        while (start < a.Length && start < b.Length && a[start] == b[start]) start++;
-        int endA = a.Length, endB = b.Length;
-        while (endA > start && endB > start && a[endA - 1] == b[endB - 1]) { endA--; endB--; }
+    /// <summary>Acima disso (linhas × linhas), o trecho é dividido por âncoras em vez de ir direto para a tabela do LCS.</summary>
+    internal const long MaxLcsCells = 4_000_000;
 
-        int n = endA - start, m = endB - start;
+    /// <summary>Sequência de operações (igual, remover, adicionar) que leva de a para b.</summary>
+    internal static List<DiffKind> Diff(int[] a, int[] b)
+    {
         var ops = new List<DiffKind>(a.Length + b.Length);
-        ops.AddRange(Enumerable.Repeat(DiffKind.Equal, start));
-        if ((long)n * m > 25_000_000)
+        Diff(a, 0, a.Length, b, 0, b.Length, ops, 0);
+        return ops;
+    }
+
+    private static void Diff(int[] a, int aLo, int aHi, int[] b, int bLo, int bHi, List<DiffKind> ops, int depth)
+    {
+        // Corta início e fim iguais.
+        var prefix = 0;
+        while (aLo + prefix < aHi && bLo + prefix < bHi && a[aLo + prefix] == b[bLo + prefix]) prefix++;
+        aLo += prefix;
+        bLo += prefix;
+        var suffix = 0;
+        while (aHi - suffix > aLo && bHi - suffix > bLo && a[aHi - suffix - 1] == b[bHi - suffix - 1]) suffix++;
+        aHi -= suffix;
+        bHi -= suffix;
+
+        AddMany(ops, DiffKind.Equal, prefix);
+        int n = aHi - aLo, m = bHi - bLo;
+        if (n == 0 || m == 0)
         {
-            // Textos enormes e muito diferentes: sem LCS, mostra tudo como trocado.
-            ops.AddRange(Enumerable.Repeat(DiffKind.Removed, n));
-            ops.AddRange(Enumerable.Repeat(DiffKind.Added, m));
+            AddMany(ops, DiffKind.Removed, n);
+            AddMany(ops, DiffKind.Added, m);
+        }
+        else if ((long)n * m <= MaxLcsCells)
+        {
+            Lcs(a, aLo, aHi, b, bLo, bHi, ops);
+        }
+        else if (depth < 64 && UniqueAnchors(a, aLo, aHi, b, bLo, bHi) is { Count: > 0 } anchors)
+        {
+            int pa = aLo, pb = bLo;
+            foreach (var (ia, ib) in anchors)
+            {
+                Diff(a, pa, ia, b, pb, ib, ops, depth + 1);
+                ops.Add(DiffKind.Equal);
+                pa = ia + 1;
+                pb = ib + 1;
+            }
+            Diff(a, pa, aHi, b, pb, bHi, ops, depth + 1);
         }
         else
         {
-            var dp = new int[n + 1, m + 1];
-            for (var i = n - 1; i >= 0; i--)
-                for (var j = m - 1; j >= 0; j--)
-                    dp[i, j] = a[start + i] == b[start + j] ? dp[i + 1, j + 1] + 1 : Math.Max(dp[i + 1, j], dp[i, j + 1]);
-            int x = 0, y = 0;
-            while (x < n && y < m)
-            {
-                if (a[start + x] == b[start + y]) { ops.Add(DiffKind.Equal); x++; y++; }
-                else if (dp[x + 1, y] >= dp[x, y + 1]) { ops.Add(DiffKind.Removed); x++; }
-                else { ops.Add(DiffKind.Added); y++; }
-            }
-            while (x++ < n) ops.Add(DiffKind.Removed);
-            while (y++ < m) ops.Add(DiffKind.Added);
+            // Trecho enorme sem nenhuma linha em comum que sirva de âncora: mostra como trocado.
+            AddMany(ops, DiffKind.Removed, n);
+            AddMany(ops, DiffKind.Added, m);
         }
-        ops.AddRange(Enumerable.Repeat(DiffKind.Equal, a.Length - endA));
-        return ops;
+        AddMany(ops, DiffKind.Equal, suffix);
+    }
+
+    private static void AddMany(List<DiffKind> ops, DiffKind kind, int count)
+    {
+        for (var i = 0; i < count; i++) ops.Add(kind);
+    }
+
+    /// <summary>LCS exato por programação dinâmica (só para trechos pequenos).</summary>
+    private static void Lcs(int[] a, int aLo, int aHi, int[] b, int bLo, int bHi, List<DiffKind> ops)
+    {
+        int n = aHi - aLo, m = bHi - bLo, w = m + 1;
+        var dp = new int[(n + 1) * w];
+        for (var i = n - 1; i >= 0; i--)
+            for (var j = m - 1; j >= 0; j--)
+                dp[i * w + j] = a[aLo + i] == b[bLo + j] ? dp[(i + 1) * w + j + 1] + 1 : Math.Max(dp[(i + 1) * w + j], dp[i * w + j + 1]);
+        int x = 0, y = 0;
+        while (x < n && y < m)
+        {
+            if (a[aLo + x] == b[bLo + y]) { ops.Add(DiffKind.Equal); x++; y++; }
+            else if (dp[(x + 1) * w + y] >= dp[x * w + y + 1]) { ops.Add(DiffKind.Removed); x++; }
+            else { ops.Add(DiffKind.Added); y++; }
+        }
+        AddMany(ops, DiffKind.Removed, n - x);
+        AddMany(ops, DiffKind.Added, m - y);
+    }
+
+    /// <summary>
+    /// Linhas que aparecem exatamente uma vez em cada lado, na maior sequência em que a ordem se mantém (patience diff).
+    /// </summary>
+    private static List<(int A, int B)> UniqueAnchors(int[] a, int aLo, int aHi, int[] b, int bLo, int bHi)
+    {
+        var seen = new Dictionary<int, (int CountA, int PosA, int CountB, int PosB)>();
+        for (var i = aLo; i < aHi; i++)
+            seen[a[i]] = seen.TryGetValue(a[i], out var e) ? e with { CountA = e.CountA + 1 } : (1, i, 0, -1);
+        for (var j = bLo; j < bHi; j++)
+            if (seen.TryGetValue(b[j], out var e)) seen[b[j]] = e with { CountB = e.CountB + 1, PosB = j };
+
+        var pairs = seen.Values.Where(e => e.CountA == 1 && e.CountB == 1).Select(e => (A: e.PosA, B: e.PosB)).OrderBy(p => p.A).ToList();
+        if (pairs.Count == 0) return [];
+
+        // Maior subsequência crescente em B (paciência, O(k log k)).
+        var tails = new List<int>();          // índice em pairs do fim de cada pilha
+        var previous = new int[pairs.Count];
+        for (var k = 0; k < pairs.Count; k++)
+        {
+            int lo = 0, hi = tails.Count;
+            while (lo < hi)
+            {
+                var mid = (lo + hi) / 2;
+                if (pairs[tails[mid]].B < pairs[k].B) lo = mid + 1; else hi = mid;
+            }
+            previous[k] = lo > 0 ? tails[lo - 1] : -1;
+            if (lo == tails.Count) tails.Add(k); else tails[lo] = k;
+        }
+        var result = new List<(int A, int B)>(tails.Count);
+        for (var k = tails[^1]; k >= 0; k = previous[k]) result.Add(pairs[k]);
+        result.Reverse();
+        return result;
     }
 }

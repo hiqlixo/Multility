@@ -37,9 +37,15 @@ public sealed class PdfToolViewModel : FileToolViewModel
     private string _passwordConfirm = "";
     private bool _allowPrint = true;
     private bool _allowCopy = true;
+    private string _missingTool = "";
 
     public PdfToolViewModel() : base(ToolCatalog.ById("merge-pdf")!)
     {
+        // O botão só reavalia se pode rodar com entrada do usuário; ao terminar sozinho, avisa (senão fica apagado).
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IsBusy)) System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        };
         _splitMode = SplitModes[0];
         _rotation = Rotations[0];
         _pageSize = PageSizes[0];
@@ -56,7 +62,22 @@ public sealed class PdfToolViewModel : FileToolViewModel
     {
         _password = _passwordConfirm = "";
         PasswordsCleared?.Invoke(this, EventArgs.Empty);
+        MissingTool = Tool.Id switch
+        {
+            "compress-pdf" when PdfCompressor.LocateGhostscript() is null => PdfCompressor.MissingMessage,
+            "protect-pdf" or "unlock-pdf" when PdfSecurity.LocateQpdf() is null => PdfSecurity.MissingMessage,
+            _ => "",
+        };
     }
+
+    /// <summary>Programa externo que falta para esta ferramenta (Ghostscript, QPDF); vazio se está tudo lá.</summary>
+    public string MissingTool
+    {
+        get => _missingTool;
+        private set { if (Set(ref _missingTool, value)) Raise(nameof(HasMissingTool)); }
+    }
+
+    public bool HasMissingTool => MissingTool.Length > 0;
 
     public override bool IsCombined => PdfToolRunner.IsCombined(Tool.Id);
     public bool ShowRanges => Tool.Id is "delete-pages" or "rotate-pdf" or "pdf-to-images"
@@ -185,10 +206,10 @@ public sealed class PdfToolViewModel : FileToolViewModel
     public bool AllowPrint { get => _allowPrint; set => Set(ref _allowPrint, value); }
     public bool AllowCopy { get => _allowCopy; set => Set(ref _allowCopy, value); }
 
-    protected override bool CanRunOptions => Tool.Id switch
+    protected override bool CanRunOptions => !HasMissingTool && Tool.Id switch
     {
         "protect-pdf" => Password.Length > 0 && Password == PasswordConfirm,
-        "unlock-pdf" => Password.Length > 0,
+        // Senha em branco serve para PDF que abre sem senha e só bloqueia imprimir/copiar.
         _ => true,
     };
 
@@ -220,7 +241,7 @@ public sealed class PdfToolViewModel : FileToolViewModel
         "protect-pdf" => "Proteger",
         "unlock-pdf" => "Desbloquear",
         _ => "Executar",
-            };
+    };
 
     private PdfToolSettings Settings() => new()
     {

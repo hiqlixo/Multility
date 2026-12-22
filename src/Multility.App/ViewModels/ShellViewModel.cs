@@ -97,6 +97,8 @@ public sealed class ShellViewModel : Observable
         Ocr = new OcrToolViewModel();
         _prefsPath = prefsPath ?? UserPrefs.DefaultPath;
         Prefs = UserPrefs.Load(_prefsPath);
+        // Ferramentas que não existem mais (ou ids antigos) não contam nos favoritos nem nos recentes.
+        Prefs.RemoveUnknown(id => ToolCatalog.ById(id) is not null);
 
         var neutral = BrushFrom("#F2F3F5");
         Nav.Add(new NavItemViewModel("home", "Início", Icons.Get("home"), neutral, () => ""));
@@ -118,6 +120,10 @@ public sealed class ShellViewModel : Observable
     }
 
     public UserPrefs Prefs { get; }
+
+    /// <summary>Alguma ferramenta está processando arquivos (para confirmar antes de sair).</summary>
+    public bool IsAnyBusy =>
+        Converter.IsBusy || Pdf.IsBusy || Images.IsBusy || Media.IsBusy || Metadata.IsBusy || Ocr.IsBusy || PdfPages.IsBusy;
 
     public void SavePrefs() => Prefs.Save(_prefsPath);
     public ConverterViewModel Converter { get; }
@@ -285,17 +291,31 @@ public sealed class ShellViewModel : Observable
     /// <summary>Arquivos soltos na janela fora de uma ferramenta: mostra sugestões no Início.</summary>
     public void HandleDrop(IEnumerable<string> paths)
     {
-        var files = ExpandFolders(paths).ToArray();
-        if (files.Length == 0) return;
+        var raw = paths.ToList();
+        // Ferramenta de fila aberta: ela mesma abre as pastas e fica só com os tipos que aceita.
+        if (CurrentTool is FileToolViewModel { IsBusy: false } queueTool)
+        {
+            queueTool.AddPaths(raw);
+            return;
+        }
+
+        var (list, truncated) = InputFiles.Expand(raw);
+        var files = list.ToArray();
+        if (files.Length == 0)
+        {
+            Notice = "Nenhum arquivo encontrado (a pasta está vazia ou o arquivo não existe mais).";
+            return;
+        }
+        if (truncated) Notice = $"Muitos arquivos: só os primeiros {InputFiles.DefaultMax:N0} foram considerados.";
 
         if (CurrentTool is ConverterViewModel converter)
         {
             converter.AddPaths(files);
             return;
         }
-        if (CurrentTool is FileToolViewModel fileTool)
+        if (CurrentTool is FileToolViewModel)
         {
-            fileTool.AddPaths(files);
+            Notice = "Espere terminar para adicionar mais arquivos.";
             return;
         }
         if (CurrentTool is PdfPagesViewModel pages)
@@ -376,6 +396,14 @@ public sealed class ShellViewModel : Observable
             : null;
         if (target is not null)
         {
+            // A mesma tela atende várias ferramentas: enquanto processa, não troca (o título mudaria e as opções não).
+            if (target.IsBusy && target.Tool.Id != tool.Id)
+            {
+                Notice = $"{target.Tool.Name} ainda está processando. Abra {tool.Name} quando terminar.";
+                CurrentToolName = target.Tool.Name;
+                CurrentTool = target;
+                return;
+            }
             target.Configure(tool);
             var files = _droppedPaths.Where(target.Accepts).ToList();
             if (files.Count > 0) target.AddPaths(files);
@@ -464,21 +492,6 @@ public sealed class ShellViewModel : Observable
     {
         CurrentTool = null;
         Select(_selectedNav);
-    }
-
-    private static IEnumerable<string> ExpandFolders(IEnumerable<string> paths)
-    {
-        foreach (var p in paths)
-        {
-            if (Directory.Exists(p))
-            {
-                foreach (var f in Directory.EnumerateFiles(p, "*", SearchOption.AllDirectories)) yield return f;
-            }
-            else if (File.Exists(p))
-            {
-                yield return p;
-            }
-        }
     }
 
     public static Brush BrushFrom(string hex, byte? alpha = null)

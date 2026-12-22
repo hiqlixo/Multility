@@ -1,4 +1,5 @@
 using ImageMagick;
+using Multility.Core.Images;
 
 namespace Multility.Core;
 
@@ -9,61 +10,73 @@ public static class ImageConverter
         CancellationToken ct = default) =>
         Task.Run(() => Convert(input, output, format, options, ct), ct);
 
+    /// <summary>
+    /// Converte <paramref name="input"/> e grava em <paramref name="output"/> (que pode já existir como reserva vazia:
+    /// é substituído no fim, de uma vez). GIF/WebP animado continua animado quando a saída é GIF ou WebP.
+    /// </summary>
     public static void Convert(string input, string output, OutputFormat format, ConversionOptions options,
         CancellationToken ct = default)
     {
         var target = MagickFormatFor(format);
         var quality = (uint)options.ClampedQuality;
-        var keepFrames = target is MagickFormat.Gif or MagickFormat.WebP
-                         && Formats.KindOf(input) == MediaKind.Image
-                         && Path.GetExtension(input).Equals(".gif", StringComparison.OrdinalIgnoreCase);
+        var temp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, "." + Guid.NewGuid().ToString("N") + ".tmp");
 
         try
         {
-            if (keepFrames)
+            if (target is MagickFormat.Gif or MagickFormat.WebP && ImageLimits.IsAnimated(input))
             {
-                using var frames = new MagickImageCollection(input);
-                frames.Coalesce();
+                using var frames = ImageOps.LoadFrames(input);
                 foreach (var frame in frames)
                 {
                     ct.ThrowIfCancellationRequested();
-                    if (options.StripMetadata) frame.Strip();
+                    if (options.StripMetadata) ImageLimits.StripKeepingColor(frame);
+                    frame.ResetPage();
                     frame.Quality = quality;
                 }
                 if (target == MagickFormat.Gif) frames.Optimize();
-                frames.Write(output, target);
-                return;
+                frames.Write(temp, target);
             }
-
-            using var image = new MagickImage(input);
-            ct.ThrowIfCancellationRequested();
-            image.AutoOrient();
-            if (options.StripMetadata) image.Strip();
-
-            if (target is MagickFormat.Jpeg or MagickFormat.Bmp && image.HasAlpha)
+            else
             {
-                image.BackgroundColor = MagickColors.White;
-                image.Alpha(AlphaAction.Remove);
+                using var image = ImageOps.Load(input); // orientação EXIF aplicada, CMYK em RGB, limite de tamanho
+                ct.ThrowIfCancellationRequested();
+                if (options.StripMetadata) ImageLimits.StripKeepingColor(image);
+
+                if (target is MagickFormat.Jpeg or MagickFormat.Bmp && image.HasAlpha)
+                {
+                    image.BackgroundColor = MagickColors.White;
+                    image.Alpha(AlphaAction.Remove);
+                }
+
+                if (target == MagickFormat.Jpeg && Math.Max(image.Width, image.Height) > ImageLimits.MaxJpegSide)
+                {
+                    image.Resize(new MagickGeometry(ImageLimits.MaxJpegSide, ImageLimits.MaxJpegSide));
+                }
+
+                if (target == MagickFormat.Ico && (image.Width > 256 || image.Height > 256))
+                {
+                    image.Resize(new MagickGeometry(256, 256) { IgnoreAspectRatio = false });
+                }
+
+                image.Quality = quality;
+                ct.ThrowIfCancellationRequested();
+                image.Write(temp, target);
             }
 
-            if (target == MagickFormat.Ico && (image.Width > 256 || image.Height > 256))
-            {
-                image.Resize(new MagickGeometry(256, 256) { IgnoreAspectRatio = false });
-            }
-
-            image.Quality = quality;
             ct.ThrowIfCancellationRequested();
-            image.Write(output, target);
+            File.Move(temp, output, overwrite: true);
         }
         catch (MagickException ex)
         {
-            TryDelete(output);
-            throw new ConversionException($"Falha ao converter a imagem: {ex.Message}", ex);
+            throw new ConversionException(ImageOps.WriteError(output, ex.Message), ex);
         }
-        catch (OperationCanceledException)
+        catch (UnauthorizedAccessException ex)
         {
-            TryDelete(output);
-            throw;
+            throw new ConversionException(ImageOps.WriteError(output, "permission denied"), ex);
+        }
+        finally
+        {
+            TryDelete(temp);
         }
     }
 

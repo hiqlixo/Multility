@@ -21,6 +21,11 @@ public sealed class OcrToolViewModel : FileToolViewModel
         _language = Languages[0];
         _dpi = DpiChoices[1];
         _tesseractMissing = OcrEngine.LocateTesseract() is null;
+        // O botão só reavalia se pode rodar com entrada do usuário; ao terminar sozinho, avisa (senão fica apagado).
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IsBusy)) System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        };
     }
 
     protected override void OnConfigured() => TesseractMissing = OcrEngine.LocateTesseract() is null;

@@ -38,6 +38,19 @@ public sealed class ImageToolViewModel : FileToolViewModel
         _rotation = Rotations[0];
         _watermarkPlace = WatermarkPlaces[0];
         _combineVertical = Layouts[0];
+        RequeryWhenIdle(this);
+    }
+
+    /// <summary>
+    /// O RelayCommand só reavalia o CanExecute em eventos de teclado/mouse: ao terminar (ou ao receber arquivos
+    /// pela linha de comando), o botão principal e o "Limpar" continuavam apagados até o próximo clique.
+    /// </summary>
+    internal static void RequeryWhenIdle(FileToolViewModel vm)
+    {
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(IsBusy) or nameof(RunLabel)) System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        };
     }
 
     public override bool IsCombined => ImageToolRunner.IsCombined(Tool.Id);
@@ -56,7 +69,7 @@ public sealed class ImageToolViewModel : FileToolViewModel
     };
 
     public override string BrowseFilter =>
-        "Imagens|*.jpg;*.jpeg;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.bmp;*.gif;*.avif|Todos os arquivos|*.*";
+        "Imagens|*.jpg;*.jpeg;*.jfif;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.bmp;*.gif;*.avif;*.svg;*.jxl;*.psd|Todos os arquivos|*.*";
 
     public override string QueueHint => Tool.Id == "combine-images"
         ? "Na ordem da lista: da esquerda para a direita ou de cima para baixo."

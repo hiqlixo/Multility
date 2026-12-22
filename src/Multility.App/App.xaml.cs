@@ -34,6 +34,13 @@ public partial class App : Application
         FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
             new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(ptBr.IetfLanguageTag)));
         base.OnStartup(e);
+        DispatcherUnhandledException += OnUnhandledUiException;
+        TaskScheduler.UnobservedTaskException += (_, ev) =>
+        {
+            LogError(ev.Exception);
+            ev.SetObserved();
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, ev) => { if (ev.ExceptionObject is Exception ex) LogError(ex); };
 
         var startInTray = e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
         string? Arg(string key) => e.Args.FirstOrDefault(a => a.StartsWith(key + "=", StringComparison.OrdinalIgnoreCase))?[(key.Length + 1)..];
@@ -56,7 +63,17 @@ public partial class App : Application
         {
             NoTint = e.Args.Contains("--no-tint"),
         };
-        _tray = new TrayIcon(open: () => _window.ShowAndActivate(), exit: ExitApp);
+        _tray = new TrayIcon(open: () => _window.ShowAndActivate(), exit: () =>
+        {
+            if (shell.IsAnyBusy)
+            {
+                _window.ShowAndActivate();
+                var answer = MessageBox.Show(_window, "Ainda há arquivos sendo processados. Sair mesmo assim? O trabalho em andamento será interrompido.",
+                    "Multility", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+                if (answer != MessageBoxResult.Yes) return;
+            }
+            ExitApp();
+        });
 
         converter.Completed += (_, r) =>
         {
@@ -68,13 +85,18 @@ public partial class App : Application
         };
         EventHandler<(int Done, int Failed)> notify = (_, r) =>
         {
-            if (_window.IsActive) return;
+            // Cancelado (nada feito, nada falhou): sem aviso.
+            if (_window.IsActive || (r.Done == 0 && r.Failed == 0)) return;
             _tray.Notify("Multility", r.Failed == 0 ? "Pronto." : $"{r.Done} concluído(s), {r.Failed} com erro.");
         };
         shell.Pdf.Completed += notify;
         shell.Images.Completed += notify;
         shell.Media.Completed += notify;
         shell.Metadata.Completed += notify;
+        shell.Ocr.Completed += notify;
+
+        // Desligar/sair do Windows: a janela não pode cancelar o fechamento (ela só se esconde no "X").
+        SessionEnding += (_, _) => _window.AllowClose = true;
 
         _pipeCts = new CancellationTokenSource();
         _ = ListenForOtherInstancesAsync(_pipeCts.Token);
@@ -120,6 +142,8 @@ public partial class App : Application
 
     private void ExitApp()
     {
+        // Editor Markdown com arquivo alterado: pergunta se salva antes de sair (Cancelar mantém o app aberto).
+        if (_window?.ViewModel.Markdown.ConfirmDiscardChanges() == false) return;
         if (_window is not null)
         {
             _window.AllowClose = true;
@@ -176,10 +200,48 @@ public partial class App : Application
             {
                 return;
             }
-            catch (IOException)
+            catch (Exception ex)
             {
+                // Qualquer falha (pipe quebrado, arquivo inválido) não pode encerrar a escuta: a próxima instância
+                // só mostraria a janela se este laço continuar vivo.
+                if (ex is not IOException) LogError(ex);
                 await Task.Delay(250, CancellationToken.None);
             }
+        }
+    }
+
+    private void OnUnhandledUiException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+    {
+        LogError(e.Exception);
+        e.Handled = true; // mantém o app aberto; o trabalho em andamento já tratou os próprios erros
+        try
+        {
+            MessageBox.Show(_window is { IsVisible: true } ? _window : null!,
+                "Algo deu errado, mas o Multility continua aberto.\n\n" + e.Exception.Message +
+                $"\n\nDetalhes em {ErrorLogPath}", "Multility", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        catch (Exception)
+        {
+            // Sem janela para mostrar a mensagem (ex.: durante o encerramento).
+        }
+    }
+
+    private static string ErrorLogPath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Multility", "erros.log");
+
+    /// <summary>Registro local de erros inesperados (nada é enviado); limitado a ~1 MB.</summary>
+    private static void LogError(Exception ex)
+    {
+        try
+        {
+            var path = ErrorLogPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            if (File.Exists(path) && new FileInfo(path).Length > 1_000_000) File.Delete(path);
+            File.AppendAllText(path, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {ex}\n\n");
+        }
+        catch (Exception)
+        {
+            // Registrar o erro não pode causar outro.
         }
     }
 }

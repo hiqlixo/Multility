@@ -46,9 +46,22 @@ public static class MetadataStripper
                 page.Elements.Remove("/PieceInfo");
             }
             var temp = output + ".tmp";
-            doc.Save(temp);
-            File.Move(temp, output, overwrite: true);
+            try
+            {
+                doc.Save(temp);
+                File.Move(temp, output, overwrite: true);
+            }
+            finally
+            {
+                TryDelete(temp);
+            }
         }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { if (File.Exists(path)) File.Delete(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     private static readonly XNamespace Cp = "http://schemas.openxmlformats.org/package/2006/metadata/core-properties";
@@ -56,12 +69,20 @@ public static class MetadataStripper
     private static readonly XNamespace DcTerms = "http://purl.org/dc/terms/";
     private static readonly XNamespace Ep = "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties";
 
+    private static readonly XNamespace Rel = "http://schemas.openxmlformats.org/package/2006/relationships";
+    private static readonly XNamespace Ct = "http://schemas.openxmlformats.org/package/2006/content-types";
+
     private static void StripOffice(string input, string output)
     {
+        // Office com senha não é ZIP: é um contêiner OLE criptografado (começa com D0 CF 11 E0).
+        if (StartsWithOle(input))
+            throw new ConversionException("Este documento está protegido por senha (ou é do formato antigo). Tire a senha no Office e tente de novo.");
+
         var temp = output + ".tmp";
-        File.Copy(input, temp, overwrite: true);
         try
         {
+            File.Copy(input, temp, overwrite: true);
+            File.SetAttributes(temp, FileAttributes.Normal); // cópia de um original somente leitura também viria somente leitura
             using (var zip = ZipFile.Open(temp, ZipArchiveMode.Update))
             {
                 Rewrite(zip, "docProps/core.xml", doc =>
@@ -69,7 +90,7 @@ public static class MetadataStripper
                     var root = doc.Root!;
                     foreach (var name in new[] { Dc + "creator", Cp + "lastModifiedBy", Dc + "title", Dc + "subject", Dc + "description",
                                  Cp + "keywords", Cp + "category", Cp + "contentStatus", Cp + "lastPrinted", Cp + "revision",
-                                 Cp + "version", DcTerms + "created", DcTerms + "modified" })
+                                 Cp + "version", DcTerms + "created", DcTerms + "modified", Dc + "identifier" })
                         root.Element(name)?.Remove();
                 });
                 Rewrite(zip, "docProps/app.xml", doc =>
@@ -78,16 +99,38 @@ public static class MetadataStripper
                     foreach (var name in new[] { "Company", "Manager", "Template", "HyperlinkBase", "TotalTime", "Application", "AppVersion" })
                         root.Element(Ep + name)?.Remove();
                 });
-                // Propriedades personalizadas (às vezes com nomes de pessoas ou caminhos de rede).
-                zip.GetEntry("docProps/custom.xml")?.Delete();
+                // Propriedades personalizadas (às vezes com nomes de pessoas ou caminhos de rede). Tira também a referência a
+                // elas, senão o Word/Excel acusa "conteúdo ilegível" ao abrir.
+                if (zip.GetEntry("docProps/custom.xml") is { } custom)
+                {
+                    custom.Delete();
+                    Rewrite(zip, "_rels/.rels", doc =>
+                        doc.Root!.Elements(Rel + "Relationship")
+                            .Where(r => ((string?)r.Attribute("Target"))?.TrimStart('/').Equals("docProps/custom.xml", StringComparison.OrdinalIgnoreCase) == true)
+                            .Remove());
+                    Rewrite(zip, "[Content_Types].xml", doc =>
+                        doc.Root!.Elements(Ct + "Override")
+                            .Where(o => string.Equals((string?)o.Attribute("PartName"), "/docProps/custom.xml", StringComparison.OrdinalIgnoreCase))
+                            .Remove());
+                }
             }
             File.Move(temp, output, overwrite: true);
         }
-        catch (InvalidDataException)
+        catch (Exception ex) when (ex is InvalidDataException or System.Xml.XmlException)
         {
-            File.Delete(temp);
-            throw new ConversionException("O arquivo do Office está corrompido ou protegido por senha.");
+            throw new ConversionException("O arquivo do Office está corrompido (ou não é um documento do Office de verdade).");
         }
+        finally
+        {
+            TryDelete(temp);
+        }
+    }
+
+    private static bool StartsWithOle(string path)
+    {
+        Span<byte> head = stackalloc byte[4];
+        using var f = File.OpenRead(path);
+        return f.Read(head) == 4 && head[0] == 0xD0 && head[1] == 0xCF && head[2] == 0x11 && head[3] == 0xE0;
     }
 
     private static void Rewrite(ZipArchive zip, string entryName, Action<XDocument> edit)

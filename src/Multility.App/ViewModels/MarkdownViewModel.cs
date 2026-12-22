@@ -1,13 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Windows;
 using System.Windows.Threading;
 using Multility.Core;
 using Multility.Core.Text;
 
 namespace Multility.App.ViewModels;
 
-/// <summary>Editor Markdown com prévia. Sem arquivo aberto, o texto fica salvo como rascunho local.</summary>
+/// <summary>
+/// Editor Markdown com prévia. Sem arquivo aberto, o texto fica salvo como rascunho local (gravado sozinho).
+/// Com arquivo aberto, trocar de arquivo, "Novo" ou sair do app perguntam antes de descartar alterações não salvas.
+/// </summary>
 public sealed class MarkdownViewModel : Observable, ITextFileTarget
 {
     private static readonly string DraftPath = Path.Combine(
@@ -23,8 +27,22 @@ public sealed class MarkdownViewModel : Observable, ITextFileTarget
     {
         _draftTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         _draftTimer.Tick += (_, _) => { _draftTimer.Stop(); SaveDraft(); };
-        try { if (File.Exists(DraftPath)) _text = TextFiles.Read(DraftPath); } catch (Exception ex) when (ex is IOException or ConversionException) { }
+        _text = ReadDraft();
         NewCommand = new RelayCommand(_ => New());
+        _infoTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        _infoTimer.Tick += (_, _) => { _infoTimer.Stop(); UpdateInfo(); };
+        UpdateInfo();
+        // Fechar o app logo depois de digitar não pode perder o rascunho (o timer ainda não disparou).
+        if (Application.Current is { } app) app.Dispatcher.ShutdownStarted += (_, _) => { if (_draftTimer.IsEnabled) SaveDraft(); };
+    }
+
+    private readonly DispatcherTimer _infoTimer;
+    private string _info = "";
+
+    private static string ReadDraft()
+    {
+        try { return File.Exists(DraftPath) ? TextFiles.Read(DraftPath) : ""; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ConversionException) { return ""; }
     }
 
     public string Text
@@ -35,7 +53,9 @@ public sealed class MarkdownViewModel : Observable, ITextFileTarget
             if (!Set(ref _text, value ?? "")) return;
             IsDirty = FilePath is not null;
             if (FilePath is null) { _draftTimer.Stop(); _draftTimer.Start(); }
-            Raise(nameof(Info));
+            // Contar palavras de um texto grande a cada tecla travaria a digitação.
+            _infoTimer.Stop();
+            if (_text.Length < LiveWork.ImmediateLimit) UpdateInfo(); else _infoTimer.Start();
         }
     }
 
@@ -53,13 +73,12 @@ public sealed class MarkdownViewModel : Observable, ITextFileTarget
 
     public string DocumentTitle => (FilePath is null ? "Rascunho" : Path.GetFileName(FilePath)) + (IsDirty ? " •" : "");
 
-    public string Info
+    public string Info { get => _info; private set => Set(ref _info, value); }
+
+    private void UpdateInfo()
     {
-        get
-        {
-            var s = TextStats.Of(Text);
-            return $"{s.Words:N0} palavras · {TextStats.FormatDuration(s.ReadingTime)} de leitura";
-        }
+        var s = TextStats.Of(Text);
+        Info = $"{s.Words:N0} {(s.Words == 1 ? "palavra" : "palavras")} · {TextStats.FormatDuration(s.ReadingTime)} de leitura";
     }
 
     public string? Notice { get => _notice; set { if (Set(ref _notice, value)) Raise(nameof(HasNotice)); } }
@@ -72,14 +91,42 @@ public sealed class MarkdownViewModel : Observable, ITextFileTarget
         if (files.Count > 0) Open(files[0]);
     }
 
+    /// <summary>
+    /// Antes de trocar de documento ou sair: se o arquivo aberto tem alterações não salvas, pergunta se salva.
+    /// false = o usuário cancelou (ou salvar falhou) e nada deve ser descartado. O rascunho não pergunta: é gravado sozinho.
+    /// </summary>
+    public bool ConfirmDiscardChanges()
+    {
+        if (FilePath is null)
+        {
+            _draftTimer.Stop();
+            SaveDraft();
+            return true;
+        }
+        if (!IsDirty) return true;
+        var answer = MessageBox.Show(Owner(), $"Salvar as alterações em {Path.GetFileName(FilePath)}?", "Editor Markdown",
+            MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes);
+        return answer switch
+        {
+            MessageBoxResult.Yes => Save(),
+            MessageBoxResult.No => true,
+            _ => false,
+        };
+    }
+
+    private static Window? Owner() => Application.Current?.MainWindow is { IsVisible: true } w ? w : null;
+
     public void Open(string path)
     {
+        if (FilePath is not null && string.Equals(Path.GetFullPath(path), Path.GetFullPath(FilePath), StringComparison.OrdinalIgnoreCase) && !IsDirty)
+            return;
+        if (!ConfirmDiscardChanges()) return;
         try
         {
-            if (FilePath is null) SaveDraft();
-            _text = TextFiles.Read(path);
+            var text = TextFiles.Read(path);
+            _text = text;
             Raise(nameof(Text));
-            Raise(nameof(Info));
+            UpdateInfo();
             FilePath = path;
             IsDirty = false;
             Notice = null;
@@ -127,13 +174,33 @@ public sealed class MarkdownViewModel : Observable, ITextFileTarget
 
     public string SuggestedName => FilePath is null ? "nota.md" : Path.GetFileName(FilePath);
 
+    /// <summary>
+    /// Com um arquivo aberto, volta ao rascunho (o que ficou guardado antes de abrir o arquivo reaparece, nada some).
+    /// No rascunho com texto, pergunta antes de apagá-lo para começar em branco.
+    /// </summary>
     private void New()
     {
-        if (FilePath is null && Text.Length > 0) SaveDraft();
-        FilePath = null;
+        if (FilePath is not null)
+        {
+            if (!ConfirmDiscardChanges()) return;
+            FilePath = null;
+            IsDirty = false;
+            _text = ReadDraft();
+            Raise(nameof(Text));
+            UpdateInfo();
+            Notice = _text.Length > 0 ? "Este é o rascunho que estava guardado. Clique em Novo de novo para começar em branco." : null;
+            return;
+        }
+        if (Text.Trim().Length > 0)
+        {
+            var answer = MessageBox.Show(Owner(), "Apagar o rascunho e começar em branco?\n\nPara guardar o texto, use Salvar como… antes.",
+                "Editor Markdown", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel);
+            if (answer != MessageBoxResult.OK) return;
+        }
+        _draftTimer.Stop();
         _text = "";
         Raise(nameof(Text));
-        Raise(nameof(Info));
+        UpdateInfo();
         IsDirty = false;
         Notice = null;
         TryDeleteDraft();

@@ -65,6 +65,9 @@ public static class QrCodec
 
     // ---------------- Leitura ----------------
 
+    /// <summary>Maior lado lido em resolução cheia. Prints de telas 4K cabem inteiros (um QR pequeno num print grande precisa dos pixels).</summary>
+    private const uint MaxSide = 4096;
+
     /// <summary>Texto do primeiro QR Code encontrado na imagem, ou null se não houver.</summary>
     public static string? DecodeFile(string path)
     {
@@ -80,37 +83,73 @@ public static class QrCodec
         using (image)
         {
             image.AutoOrient();
-            if (image.HasAlpha)
-            {
-                // QR preto em fundo transparente: compõe sobre branco.
-                image.BackgroundColor = MagickColors.White;
-                image.Alpha(AlphaAction.Remove);
-            }
-            const uint maxSide = 2400;
-            if (image.Width > maxSide || image.Height > maxSide) image.Resize(new MagickGeometry(maxSide, maxSide));
-
-            var result = DecodeMagick(image);
-            if (result is not null) return result;
-
-            // Fotos grandes ou com ruído às vezes só leem menores.
-            if (Math.Max(image.Width, image.Height) > 900)
-            {
-                image.Resize(new MagickGeometry(900, 900));
-                return DecodeMagick(image);
-            }
-            return null;
+            return DecodeImage(image, nativeAlreadyTried: false);
         }
+    }
+
+    /// <summary>
+    /// Tenta na resolução original (até 4096 px) e depois em escalas menores: fotos grandes ou com ruído às vezes só leem
+    /// reduzidas; imagens pequenas (QR recortado bem justo) também são ampliadas.
+    /// </summary>
+    private static string? DecodeImage(MagickImage image, bool nativeAlreadyTried)
+    {
+        if (image.HasAlpha)
+        {
+            // QR preto em fundo transparente: compõe sobre branco.
+            image.BackgroundColor = MagickColors.White;
+            image.Alpha(AlphaAction.Remove);
+        }
+        var side = Math.Max(image.Width, image.Height);
+        if (side > MaxSide)
+        {
+            image.Resize(new MagickGeometry(MaxSide, MaxSide));
+            side = Math.Max(image.Width, image.Height);
+            nativeAlreadyTried = false;
+        }
+        if (!nativeAlreadyTried && DecodeMagick(image) is { } found) return found;
+
+        foreach (var target in new uint[] { 2000, 1200, 800 })
+        {
+            if (side <= target * 1.25) continue;
+            using var smaller = (MagickImage)image.Clone();
+            smaller.Resize(new MagickGeometry(target, target));
+            if (DecodeMagick(smaller) is { } r) return r;
+        }
+        if (side < 600)
+        {
+            using var bigger = (MagickImage)image.Clone();
+            bigger.Scale(new Percentage(300), new Percentage(300));
+            if (DecodeMagick(bigger) is { } r) return r;
+        }
+        return null;
     }
 
     private static string? DecodeMagick(MagickImage image)
     {
         using var pixels = image.GetPixelsUnsafe();
         var rgb = pixels.ToByteArray(PixelMapping.RGB) ?? throw new ConversionException("Não foi possível ler os pixels da imagem.");
-        return DecodePixels(rgb, (int)image.Width, (int)image.Height, QrPixelFormat.Rgb24);
+        return DecodeRaw(rgb, (int)image.Width, (int)image.Height, QrPixelFormat.Rgb24);
     }
 
-    /// <summary>Lê de pixels já carregados (imagem colada da área de transferência).</summary>
+    /// <summary>
+    /// Lê de pixels já carregados (imagem colada da área de transferência). Se não achar direto, tenta as outras escalas,
+    /// como na leitura de arquivo.
+    /// </summary>
     public static string? DecodePixels(byte[] pixels, int width, int height, QrPixelFormat format)
+    {
+        if (DecodeRaw(pixels, width, height, format) is { } found) return found;
+        var settings = new MagickReadSettings
+        {
+            Width = (uint)width,
+            Height = (uint)height,
+            Format = format == QrPixelFormat.Bgra32 ? MagickFormat.Bgra : MagickFormat.Rgb,
+        };
+        using var image = new MagickImage(pixels, settings);
+        image.Depth = 8;
+        return DecodeImage(image, nativeAlreadyTried: true);
+    }
+
+    private static string? DecodeRaw(byte[] pixels, int width, int height, QrPixelFormat format)
     {
         var source = new RGBLuminanceSource(pixels, width, height,
             format == QrPixelFormat.Bgra32 ? RGBLuminanceSource.BitmapFormat.BGRA32 : RGBLuminanceSource.BitmapFormat.RGB24);
