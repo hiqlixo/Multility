@@ -18,8 +18,19 @@
                 CornerRadius="10" Margin="0,8,10,10">
             <DockPanel Margin="20">
                 <StackPanel DockPanel.Dock="Bottom">
-                    <TextBlock Text="{Binding OptionsError}" Foreground="{StaticResource Danger}" FontSize="11" TextWrapping="Wrap"
-                               Margin="0,0,0,10" Visibility="{Binding HasOptionsError, Converter={StaticResource BoolToVis}}" />
+                    <TextBlock Text="{Binding OptionsError}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Visibility="{Binding HasOptionsError, Converter={StaticResource BoolToVis}}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                <Setter Property="Foreground" Value="{StaticResource Danger}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding OptionsErrorIsHint}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
                                Text="Salva ao lado do original, com sufixo no nome. Nada é sobrescrito." />
                     <Button Style="{StaticResource AccentButton}" Content="{Binding RunLabel}" Command="{Binding RunCommand}" />

@@ -319,7 +319,7 @@ public sealed class MediaToolViewModel : FileToolViewModel
                     }
                     else if (s == TimeSpan.Zero)
                     {
-                        return "Informe onde o trecho começa ou termina.";
+                        return TrimNothingChosen;
                     }
                     return "";
                 }
@@ -343,10 +343,16 @@ public sealed class MediaToolViewModel : FileToolViewModel
 
     public bool HasOptionsError => OptionsError.Length > 0;
 
+    private const string TrimNothingChosen = "Informe onde o trecho começa ou termina.";
+
+    /// <summary>A "falha" é só falta de escolha (tela recém-aberta): mostrada em cinza, não em vermelho.</summary>
+    public bool OptionsErrorIsHint => OptionsError == TrimNothingChosen;
+
     private void OptionsChanged()
     {
         Raise(nameof(OptionsError));
         Raise(nameof(HasOptionsError));
+        Raise(nameof(OptionsErrorIsHint));
         CommandManager.InvalidateRequerySuggested();
     }
 
