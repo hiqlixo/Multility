@@ -73,6 +73,7 @@ public partial class App : Application
         };
         shell.Pdf.Completed += notify;
         shell.Images.Completed += notify;
+        shell.Media.Completed += notify;
         shell.Metadata.Completed += notify;
 
         _pipeCts = new CancellationTokenSource();
@@ -88,6 +89,11 @@ public partial class App : Application
             {
                 if (fileTool is PdfToolViewModel pdf && Arg("--password") is { } password) pdf.Password = pdf.PasswordConfirm = password;
                 if (fileTool is ImageToolViewModel img && Arg("--text") is { } text) img.WatermarkText = text;
+                if (fileTool is MediaToolViewModel media)
+                {
+                    if (Arg("--start") is { } start) media.TrimStartText = media.GifStartText = start;
+                    if (Arg("--end") is { } end) media.TrimEndText = end;
+                }
                 if (e.Args.Contains("--run")) fileTool.RunCommand.Execute(null);
             }
             // Utilidades (painéis): --text= preenche a entrada, --mode= escolhe aba/categoria, --run grava (calculadora).

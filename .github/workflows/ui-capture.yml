@@ -64,6 +64,11 @@ jobs:
           Copy-Item assets\Multility-256.png "$am\foto1.png"
           Copy-Item assets\Multility-256.png "$am\foto2.png"
           Copy-Item .github\amostras\* "$am\"
+          # Amostras de mídia geradas na hora com o ffmpeg baixado (vídeo de 4 s quase sem compressão e um tom baixo).
+          $ff = if ($env:MULTILITY_FFMPEG) { $env:MULTILITY_FFMPEG } else { "$PWD\tools\ffmpeg\ffmpeg.exe" }
+          & $ff -hide_banner -loglevel error -y -f lavfi -i 'testsrc2=size=640x360:rate=25:duration=4' -f lavfi -i 'sine=frequency=440:duration=4' `
+            -c:v libx264 -preset ultrafast -crf 10 -pix_fmt yuv420p -c:a aac -b:a 128k -shortest "$am\video.mp4"
+          & $ff -hide_banner -loglevel error -y -f lavfi -i 'sine=frequency=330:duration=4' -af 'volume=-25dB' "$am\voz.wav"
           $runs = @(
             @{ name = 'janela'; args = @() },
             @{ name = 'janela-maximizada'; args = @('--maximize') },
@@ -108,7 +113,12 @@ jobs:
             @{ name = 'util-datas-uteis'; args = @('--open=date-calc', '--mode=uteis', '--text=01/12/2026') },
             @{ name = 'util-qr-gerar'; args = @('--open=qr-code', '--text=https://github.com/hiqlixo/Multility') },
             @{ name = 'util-qr-ler'; args = @('--open=qr-code', "$am\qr-wifi.png") },
-            @{ name = 'util-calculadora'; args = @('--open=calculator', '--run', '"--text=2^10 + √16 × 3|200 + 10%|sin(30) + ans"') }
+            @{ name = 'util-calculadora'; args = @('--open=calculator', '--run', '"--text=2^10 + √16 × 3|200 + 10%|sin(30) + ans"') },
+            # Mídia (FFmpeg): cada execução precisa terminar nos ~3 s antes da captura.
+            @{ name = 'mid-aparar'; args = @('--open=trim-media', '--run', '--start=1', '--end=3', "$am\video.mp4") },
+            @{ name = 'mid-comprimir'; args = @('--open=compress-video', '--run', "$am\video.mp4") },
+            @{ name = 'mid-gif'; args = @('--open=video-to-gif', '--run', "$am\video.mp4") },
+            @{ name = 'mid-volume'; args = @('--open=audio-volume', '--run', "$am\voz.wav") }
           )
           foreach ($r in $runs) {
             $a = @("--diag=$out", "--name=$($r.name)") + $r.args
@@ -125,7 +135,7 @@ jobs:
           Select-String -Path capturas\*.txt -Pattern '^redCaptionPixels' | ForEach-Object { $_.Line }
           if ($bad) { $bad | ForEach-Object { "::error::Faixa da barra de título visível: $($_.Filename) $($_.Line)" }; exit 1 }
 
-      - name: Conferir arquivos gerados pelas ferramentas de PDF e imagem
+      - name: Conferir arquivos gerados pelas ferramentas de PDF, imagem e mídia
         shell: pwsh
         run: |
           Get-ChildItem amostras | Format-Table Name, Length
@@ -136,7 +146,8 @@ jobs:
                       'foto1_e_outras_protegido.pdf', 'foto1_e_outras_protegido_desbloqueado.pdf',
                       'foto1_redimensionada.png', 'foto1_recortada.png', 'foto1_girada.png', 'foto1_sem_metadados.png',
                       'foto1_marca_dagua.png', 'foto1_juntas.png',
-                      'foto2_sem_metadados.png', 'foto1_e_outras_sem_metadados.pdf'
+                      'foto2_sem_metadados.png', 'foto1_e_outras_sem_metadados.pdf',
+                      'video_aparado.mp4', 'video_comprimido.mp4', 'video.gif', 'voz_normalizado.wav'
           $missing = $expected | Where-Object { -not (Test-Path "amostras\$_") }
           if ($missing) { $missing | ForEach-Object { "::error::Não gerado: $_" }; exit 1 }
 

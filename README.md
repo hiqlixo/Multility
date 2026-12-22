@@ -9,7 +9,7 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "senha"… e Enter abre a ferramenta. Busca sem acentos.
 - **Área de soltar universal**: solte qualquer arquivo na janela; o Multility detecta o tipo e sugere as ferramentas certas.
 - **Ctrl+V**: cola arquivos copiados no Explorer ou uma imagem (print, foto). Imagem colada é salva em `Downloads\Multility`.
-- Ferramentas prontas: Converter imagem, Converter áudio/vídeo, Extrair áudio, 13 ferramentas de PDF, 7 de imagem, 6 de texto, 4 de segurança e 4 utilidades. As demais aparecem como "Em breve".
+- Ferramentas prontas: as 42 da v1 (conversores, 14 de PDF, 7 de imagem, 4 de mídia, 6 de texto, 4 de segurança e 4 utilidades).
 - Favoritos e recentes ficam em `%APPDATA%\Multility\prefs.json`.
 
 ### Conversor
@@ -27,6 +27,13 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Comprimir imagem** (qualidade, manter formato ou converter para JPG/WebP, reduzir o lado maior; PNG otimizado e com paleta abaixo de 90%). Se não reduzir, nada é criado.
 - **Redimensionar** (lado maior, largura ou porcentagem; nunca amplia por medida), **Recortar** em proporção fixa (1:1, 4:3, 3:4, 16:9, 9:16, 3:2, A4), **Girar e espelhar**.
 - **Remover metadados** (GPS, câmera, data; aplica a rotação do celular antes e mantém o perfil de cor), **Marca d'água** de texto (canto, centro ou repetida) e **Juntar imagens** lado a lado ou empilhadas.
+
+### Mídia
+- **Aparar** áudio ou vídeo: início e fim (ou início e duração) em `1:23`, `01:02:03` ou segundos (`83,5`). Modo rápido copia sem recodificar (corta no quadro-chave); modo preciso recodifica no ponto exato. Mostra a duração do arquivo da fila.
+- **Comprimir vídeo**: predefinições WhatsApp/e-mail (720p), Equilibrado (1080p) e Alta qualidade; H.264 (compatível) ou H.265 (menor); qualidade (CRF) ou "caber em X MB"; nunca aumenta a resolução; MP4 com `faststart`. Se não ficar ao menos 3% menor, nada é criado.
+- **Vídeo → GIF** com paleta otimizada (ou WebP animado): início, duração (até 30 s), 10/15/20 fps, largura e repetição.
+- **Volume e normalizar**: normaliza pela EBU R128 (−16 LUFS para fala, −14 para música) ou ajusta de −20 a +20 dB com limitador; em vídeos só o áudio é recodificado.
+- Tudo com o FFmpeg local, com progresso real e cancelamento.
 
 ### Texto
 - **Contador de palavras** (caracteres, frases, parágrafos, tempo de leitura e de fala), **Limpar texto** (junta linhas quebradas de PDF, desfaz hifenização, espaços e linhas em branco), **Maiúsculas e minúsculas** (inclui Título com "da/de/dos" minúsculos) e **Ordenar linhas** (ordem natural, sem duplicadas ou vazias).
@@ -81,5 +88,4 @@ Para rodar localmente, coloque `ffmpeg.exe`, o QPDF e o Ghostscript nas subpasta
 
 ## Próximos passos
 
-- Restante da v1 (42 ferramentas): OCR com Tesseract, Mídia (aparar, comprimir vídeo, GIF, volume).
 - Depois: roda radial ao arrastar com tecla, menu do Explorer, instalador, pastas monitoradas.
