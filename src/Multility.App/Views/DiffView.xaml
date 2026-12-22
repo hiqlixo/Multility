@@ -30,7 +30,7 @@
                 <Grid>
                     <TextBox x:Name="OldBox" Style="{StaticResource TextArea}"
                              Text="{Binding Old, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
-                    <TextBlock Text="Cole a versão original ou solte um arquivo…" Style="{StaticResource Muted}" Margin="13,9,0,0"
+                    <TextBlock Text="Cole a versão original ou solte um arquivo…" Style="{StaticResource Muted}" Margin="18,16,0,0"
                                IsHitTestVisible="False" Visibility="{Binding Text, ElementName=OldBox, Converter={StaticResource EmptyToVis}}" />
                 </Grid>
             </DockPanel>
@@ -44,7 +44,7 @@
                 <Grid>
                     <TextBox x:Name="NewBox" Style="{StaticResource TextArea}"
                              Text="{Binding New, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
-                    <TextBlock Text="Cole a nova versão…" Style="{StaticResource Muted}" Margin="13,9,0,0"
+                    <TextBlock Text="Cole a nova versão…" Style="{StaticResource Muted}" Margin="18,16,0,0"
                                IsHitTestVisible="False" Visibility="{Binding Text, ElementName=NewBox, Converter={StaticResource EmptyToVis}}" />
                 </Grid>
             </DockPanel>
@@ -52,13 +52,16 @@
 
         <DockPanel Grid.Row="1" Margin="0,14,0,10">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <CheckBox Content="Só o que mudou" IsChecked="{Binding OnlyChanges}" Margin="0,0,16,0" VerticalAlignment="Center" />
-                <CheckBox Content="Ignorar espaços" IsChecked="{Binding IgnoreWhitespace}" Margin="0,0,16,0" VerticalAlignment="Center" />
-                <CheckBox Content="Ignorar maiúsculas" IsChecked="{Binding IgnoreCase}" Margin="0,0,16,0" VerticalAlignment="Center" />
                 <Button Style="{StaticResource SmallGhostButton}" Content="Inverter" Command="{Binding SwapCommand}" />
                 <Button Style="{StaticResource SmallGhostButton}" Content="Limpar" Margin="6,0,0,0" Command="{Binding ClearCommand}" />
             </StackPanel>
-            <TextBlock Text="{Binding Summary}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Summary}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                       Margin="0,0,0,6" />
+            <WrapPanel>
+                <CheckBox Content="Só o que mudou" IsChecked="{Binding OnlyChanges}" Margin="0,0,16,0" />
+                <CheckBox Content="Ignorar espaços" IsChecked="{Binding IgnoreWhitespace}" Margin="0,0,16,0" />
+                <CheckBox Content="Ignorar maiúsculas" IsChecked="{Binding IgnoreCase}" Margin="0,0,16,0" />
+            </WrapPanel>
         </DockPanel>
 
         <Border Grid.Row="2" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="10">

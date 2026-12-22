@@ -67,7 +67,7 @@
                 <Grid>
                     <TextBox x:Name="InputBox" Style="{StaticResource TextArea}"
                              Text="{Binding Input, UpdateSourceTrigger=PropertyChanged, Delay=120}" />
-                    <TextBlock Text="{Binding InputPlaceholder}" Style="{StaticResource Muted}" Margin="13,9,0,0" IsHitTestVisible="False"
+                    <TextBlock Text="{Binding InputPlaceholder}" Style="{StaticResource Muted}" Margin="18,16,0,0" IsHitTestVisible="False"
                                Visibility="{Binding Text, ElementName=InputBox, Converter={StaticResource EmptyToVis}}" />
                 </Grid>
             </DockPanel>
@@ -76,7 +76,7 @@
             <DockPanel Grid.Column="2" Visibility="{Binding ShowOutput, Converter={StaticResource BoolToVis}}">
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Style="{StaticResource SmallGhostButton}" Content="Usar como texto" Command="{Binding ApplyCommand}"
+                        <Button Style="{StaticResource SmallGhostButton}" Content="Usar" Command="{Binding ApplyCommand}"
                                 ToolTip="Substitui o texto à esquerda pelo resultado" />
                         <Button Style="{StaticResource SmallGhostButton}" Content="Salvar…" Margin="6,0,0,0" Click="OnSave" />
                         <Button Style="{StaticResource AccentButton}" Content="Copiar" Height="28" Padding="14,0" FontSize="12"

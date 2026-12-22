@@ -295,7 +295,7 @@
     <!-- Caixa de texto grande (ferramentas de texto): várias linhas, quebra automática, rolagem vertical. -->
     <Style x:Key="TextArea" TargetType="TextBox" BasedOn="{StaticResource Field}">
         <Setter Property="Height" Value="Auto" />
-        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="Padding" Value="6,6" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="AcceptsReturn" Value="True" />
         <Setter Property="AcceptsTab" Value="True" />

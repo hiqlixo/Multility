@@ -99,7 +99,7 @@ public static class MarkdownRenderer
                         }
                         list.ListItems.Add(li);
                     }
-                    if (l.Any(i => i is ListItemBlock { Count: > 0 } lib && lib[0] is ParagraphBlock { Inline.FirstChild: TaskList }))
+                    if (l.All(i => i is ListItemBlock { Count: > 0 } lib && lib[0] is ParagraphBlock { Inline.FirstChild: TaskList }))
                         list.MarkerStyle = TextMarkerStyle.None;
                     return list;
                 }

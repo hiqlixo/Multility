@@ -27,8 +27,9 @@ public static class TextDiff
 
     public static DiffResult Compare(string? oldText, string? newText, bool ignoreCase = false, bool ignoreWhitespace = false)
     {
-        var a = TextOps.Normalize(oldText).Split('\n');
-        var b = TextOps.Normalize(newText).Split('\n');
+        // A quebra de linha final não conta como uma linha vazia a mais.
+        var a = TrimFinalNewline(TextOps.Normalize(oldText)).Split('\n');
+        var b = TrimFinalNewline(TextOps.Normalize(newText)).Split('\n');
         string Key(string s)
         {
             if (ignoreWhitespace) s = Regex.Replace(s.Trim(), @"\s+", " ");
@@ -81,6 +82,8 @@ public static class TextDiff
         Flush();
         return new DiffResult(lines, added, removed);
     }
+
+    private static string TrimFinalNewline(string s) => s.EndsWith('\n') ? s[..^1] : s;
 
     /// <summary>Trechos de uma linha: os iguais e os do lado pedido (removidos na antiga, adicionados na nova).</summary>
     private static IReadOnlyList<DiffPiece> WordDiff(string oldLine, string newLine, DiffKind side)
