@@ -176,6 +176,11 @@ public sealed class HashViewModel : Observable
                         ? "Sem permissão para ler este arquivo."
                         : "Não foi possível ler (o arquivo está em uso ou foi removido?): " + ex.Message;
                 }
+                catch (Exception ex)
+                {
+                    // Qualquer outra falha fica no cartão do arquivo; a fila segue com os próximos.
+                    item.Error = "Não foi possível calcular: " + ex.Message;
+                }
                 finally
                 {
                     item.IsBusy = false;
