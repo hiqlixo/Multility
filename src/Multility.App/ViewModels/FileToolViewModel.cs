@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using Multility.Core;
 using Multility.Core.Tools;
 
@@ -114,7 +115,11 @@ public abstract class FileToolViewModel : Observable
         get => _isBusy;
         private set
         {
-            if (Set(ref _isBusy, value)) Raise(nameof(RunLabel));
+            if (!Set(ref _isBusy, value)) return;
+            Raise(nameof(RunLabel));
+            // Sem isto o WPF só reavalia os botões no próximo clique/tecla: o botão principal e o "Limpar"
+            // ficavam apagados depois de concluir.
+            CommandManager.InvalidateRequerySuggested();
         }
     }
 
@@ -151,24 +156,13 @@ public abstract class FileToolViewModel : Observable
     public void AddPaths(IEnumerable<string> paths)
     {
         if (IsBusy) return;
-        var files = new List<string>();
-        foreach (var p in paths)
-        {
-            if (Directory.Exists(p))
-            {
-                files.AddRange(Directory.EnumerateFiles(p, "*", SearchOption.AllDirectories)
-                    .Where(Accepts)
-                    .OrderBy(f => f, NaturalComparer.Instance));
-            }
-            else if (File.Exists(p))
-            {
-                files.Add(p);
-            }
-        }
+        var (files, truncated) = InputFiles.Expand(paths, Accepts, NaturalComparer.Instance);
 
         var existing = new HashSet<string>(Jobs.Select(j => j.Path), StringComparer.OrdinalIgnoreCase);
         foreach (var f in files.Where(existing.Add)) Jobs.Add(new JobViewModel(f, Accepts(f), $"Não é {Noun.One}"));
         ClearResult();
+        if (truncated) ShowInfo($"Muitos arquivos: só os primeiros {InputFiles.DefaultMax:N0} entraram na fila.");
+        else if (files.Count == 0) ShowInfo($"Nenhum arquivo compatível encontrado ({Noun.Many}).");
     }
 
     private void Move(JobViewModel? job, int delta)
@@ -193,7 +187,16 @@ public abstract class FileToolViewModel : Observable
         int done = 0, failed = 0;
         try
         {
-            if (IsCombined)
+            // Um arquivo apagado ou movido depois de entrar na fila: avisa qual, em vez de um erro genérico.
+            if (IsCombined && jobs.FirstOrDefault(j => !File.Exists(j.Path)) is { } missing)
+            {
+                missing.State = JobState.Failed;
+                missing.Status = "Não encontrado";
+                missing.Error = MissingText;
+                ShowError($"{missing.Name}: {MissingText}");
+                failed = 1;
+            }
+            else if (IsCombined)
             {
                 foreach (var job in jobs) { job.State = JobState.Running; job.Status = "Processando…"; }
                 var progress = new Progress<double>(v => { foreach (var job in jobs) job.Progress = v * 100; });
@@ -207,6 +210,7 @@ public abstract class FileToolViewModel : Observable
                 catch (OperationCanceledException)
                 {
                     foreach (var job in jobs) { job.State = JobState.Canceled; job.Status = "Cancelado"; }
+                    ShowInfo("Cancelado.");
                 }
                 catch (Exception ex)
                 {
@@ -225,6 +229,14 @@ public abstract class FileToolViewModel : Observable
                     {
                         job.State = JobState.Canceled;
                         job.Status = "Cancelado";
+                        continue;
+                    }
+                    if (!File.Exists(job.Path))
+                    {
+                        job.State = JobState.Failed;
+                        job.Status = "Não encontrado";
+                        job.Error = MissingText;
+                        failed++;
                         continue;
                     }
                     job.State = JobState.Running;
@@ -266,15 +278,20 @@ public abstract class FileToolViewModel : Observable
                 }
 
                 if (all.Count > 0) ShowResult(all);
-                else if (failed > 0) ShowError(jobs.First(j => j.State == JobState.Failed).Error!);
+                else if (failed > 0)
+                {
+                    var first = jobs.First(j => j.State == JobState.Failed);
+                    ShowError(jobs.Count == 1 ? first.Error! : $"{failed} com erro. {first.Name}: {first.Error}");
+                }
                 else if (skipped > 0) ShowInfo($"{SkippedStatus}: {SkippedDetail}");
+                else if (ct.IsCancellationRequested) ShowInfo("Cancelado.");
             }
         }
         finally
         {
-            IsBusy = false;
             _cts.Dispose();
             _cts = null;
+            IsBusy = false;
             RaiseQueue();
         }
 
@@ -312,12 +329,26 @@ public abstract class FileToolViewModel : Observable
         ResultText = "";
     }
 
-    private static string Friendly(Exception ex) => ex is ConversionException ? ex.Message : "Erro inesperado: " + ex.Message;
+    private const string MissingText = "O arquivo não existe mais (foi movido, renomeado ou apagado). Remova-o da fila.";
 
-    private static void Reveal(string? path)
+    private static string Friendly(Exception ex) => FriendlyErrors.Describe(ex);
+
+    private void Reveal(string? path)
     {
-        if (path is null || !File.Exists(path)) return;
-        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+        if (path is null) return;
+        if (!File.Exists(path))
+        {
+            ShowError("O arquivo de saída não existe mais (foi movido, renomeado ou apagado).");
+            return;
+        }
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            ShowError("Não foi possível abrir o Explorador de Arquivos.");
+        }
     }
 
     private void RaiseQueue()
@@ -325,6 +356,7 @@ public abstract class FileToolViewModel : Observable
         Raise(nameof(QueueTitle));
         Raise(nameof(HasJobs));
         Raise(nameof(RunLabel));
+        CommandManager.InvalidateRequerySuggested();
     }
 
     /// <summary>Ordena "foto 2" antes de "foto 10", como o Explorer.</summary>

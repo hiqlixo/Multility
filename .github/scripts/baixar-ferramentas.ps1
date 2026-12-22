@@ -11,6 +11,11 @@ $ProgressPreference = 'SilentlyContinue'
 $root = Join-Path $PWD 'tools'
 $tmp = Join-Path $env:RUNNER_TEMP 'baixar-ferramentas'
 New-Item -ItemType Directory -Force $root, $tmp | Out-Null
+# Rede do runner às vezes falha no meio: tenta de novo antes de derrubar o build.
+$PSDefaultParameterValues['Invoke-WebRequest:MaximumRetryCount'] = 3
+$PSDefaultParameterValues['Invoke-WebRequest:RetryIntervalSec'] = 10
+$PSDefaultParameterValues['Invoke-RestMethod:MaximumRetryCount'] = 3
+$PSDefaultParameterValues['Invoke-RestMethod:RetryIntervalSec'] = 10
 $headers = @{ 'User-Agent' = 'multility-ci' }
 if ($env:GITHUB_TOKEN) { $headers.Authorization = "Bearer $env:GITHUB_TOKEN" }
 
@@ -39,9 +44,22 @@ function Get-RecentAsset([string]$repo, [string]$pattern) {
   return $null
 }
 
-# FFmpeg
+# FFmpeg: a versão estável mais nova (ffmpeg-nX.Y-latest-win64-gpl-X.Y.zip) em vez do "master" diário, que pode
+# trazer regressões. Se o nome dos arquivos mudar, cai para o master.
 $zip = Join-Path $tmp 'ffmpeg.zip'
-Invoke-WebRequest 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip' -OutFile $zip
+$ffUrl = 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip'
+try {
+  $ffRelease = Invoke-RestMethod -Headers $headers 'https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest'
+  $stable = $ffRelease.assets |
+    Where-Object { $_.name -match '^ffmpeg-n\d+(\.\d+)+-latest-win64-gpl-[\d.]+\.zip$' } |
+    Sort-Object { [version]($_.name -replace '^ffmpeg-n([\d.]+)-latest.*$', '$1') } -Descending |
+    Select-Object -First 1
+  if ($stable) { $ffUrl = $stable.browser_download_url } else { Write-Warning 'Nenhuma versão estável do FFmpeg encontrada; usando o master.' }
+} catch {
+  Write-Warning "Não foi possível listar as versões do FFmpeg ($_); usando o master."
+}
+"FFmpeg: $ffUrl" | Write-Host
+Invoke-WebRequest $ffUrl -OutFile $zip
 Expand-Archive $zip -DestinationPath (Join-Path $tmp 'ffmpeg') -Force
 New-Item -ItemType Directory -Force "$root\ffmpeg" | Out-Null
 Copy-Item (Get-ChildItem (Join-Path $tmp 'ffmpeg') -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName "$root\ffmpeg\"

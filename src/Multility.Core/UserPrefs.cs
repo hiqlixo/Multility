@@ -7,7 +7,7 @@ public sealed class UserPrefs
 {
     public const int MaxRecents = 8;
 
-    public List<string> Favorites { get; set; } = ["convert-image", "convert-media", "clinical-units"];
+    public List<string> Favorites { get; set; } = ["convert-image", "convert-media", "merge-pdf"];
 
     public List<string> Recents { get; set; } = [];
 
@@ -40,18 +40,30 @@ public sealed class UserPrefs
                 var prefs = JsonSerializer.Deserialize<UserPrefs>(File.ReadAllText(path));
                 if (prefs is not null)
                 {
-                    prefs.Favorites ??= [];
-                    prefs.Recents ??= [];
+                    // Arquivo editado à mão ou de versão antiga: sem nulos nem repetidos.
+                    prefs.Favorites = Clean(prefs.Favorites);
+                    prefs.Recents = Clean(prefs.Recents);
+                    if (prefs.Recents.Count > MaxRecents) prefs.Recents.RemoveRange(MaxRecents, prefs.Recents.Count - MaxRecents);
                     return prefs;
                 }
             }
         }
-        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException or NotSupportedException)
         {
             // Arquivo corrompido ou inacessível: volta ao padrão.
         }
         return new UserPrefs();
     }
+
+    /// <summary>Tira favoritos e recentes de ferramentas que não existem (mais) no catálogo.</summary>
+    public void RemoveUnknown(Func<string, bool> isKnown)
+    {
+        Favorites.RemoveAll(id => !isKnown(id));
+        Recents.RemoveAll(id => !isKnown(id));
+    }
+
+    private static List<string> Clean(List<string>? ids) =>
+        (ids ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal).ToList();
 
     public void Save(string path)
     {

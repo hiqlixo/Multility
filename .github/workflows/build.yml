@@ -37,10 +37,12 @@ jobs:
         run: dotnet test tests/Multility.Core.Tests -c Release
 
       - name: Publicar Multility.exe
+        # Single-file sem compressão e com as DLLs nativas (WPF, ImageMagick, PDFium) soltas ao lado do exe:
+        # abre mais rápido (nada a descompactar nem a extrair para %TEMP% a cada versão) e o pacote já é uma pasta.
+        # Só os recursos em pt-BR (o app é todo em português): menos ~15 MB de traduções do .NET.
         run: >
           dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true
-          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:EnableCompressionInSingleFile=true -o publish
+          -p:PublishSingleFile=true -p:DebugType=none -o publish
 
       - name: Montar pacote
         shell: pwsh
@@ -48,12 +50,67 @@ jobs:
           # Programas externos em subpastas ao lado do Multility.exe.
           Copy-Item tools/* publish/ -Recurse -Force
           Remove-Item publish/*.pdb -ErrorAction SilentlyContinue
+          $required = 'Multility.exe', 'ffmpeg\ffmpeg.exe', 'qpdf\qpdf.exe', 'ghostscript\gswin64c.exe', 'ghostscript\gsdll64.dll',
+                      'tesseract\tesseract.exe', 'tesseract\tessdata\por.traineddata', 'tesseract\tessdata\eng.traineddata',
+                      'tesseract\tessdata\pdf.ttf'
+          $missing = $required | Where-Object { -not (Test-Path "publish\$_") }
+          if ($missing) { $missing | ForEach-Object { "::error::Falta no pacote: $_" }; exit 1 }
+          $files = Get-ChildItem publish -Recurse -File
+          "Pacote: {0} arquivos, {1:N0} MB" -f $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB)
+          Get-ChildItem publish -Directory | ForEach-Object {
+            "  {0,-12} {1,6:N0} MB" -f $_.Name, ((Get-ChildItem $_.FullName -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
+          }
+          Get-ChildItem publish -File | Sort-Object Length -Descending | Format-Table Name, @{ n = 'MB'; e = { '{0:N1}' -f ($_.Length / 1MB) } }
           Compress-Archive -Path publish/* -DestinationPath Multility-win-x64.zip
+          "Zip: {0:N0} MB" -f ((Get-Item Multility-win-x64.zip).Length / 1MB)
+
+      - name: Testar o pacote
+        shell: pwsh
+        run: |
+          # Roda o Multility.exe publicado (single-file) sem as variáveis MULTILITY_*: ele precisa achar FFmpeg, QPDF,
+          # Ghostscript e Tesseract nas subpastas do pacote e carregar ImageMagick e PDFium. Pasta com espaço e acento
+          # de propósito (como "Documentos\Exames médicos").
+          Get-ChildItem Env:MULTILITY_* | ForEach-Object { Remove-Item "Env:$($_.Name)" }
+          $exe = (Resolve-Path publish\Multility.exe).Path
+          $out = Join-Path $env:RUNNER_TEMP 'teste-pacote'
+          $am = Join-Path $out 'Exames médicos'
+          New-Item -ItemType Directory -Force $am | Out-Null
+          Copy-Item assets\Multility-256.png "$am\foto1.png"
+          Copy-Item assets\Multility-256.png "$am\foto2.png"
+          Copy-Item .github\amostras\escaneado.png "$am\"
+          & publish\ffmpeg\ffmpeg.exe -hide_banner -loglevel error -y -f lavfi -i 'testsrc2=size=320x240:rate=25:duration=3' `
+            -f lavfi -i 'sine=frequency=440:duration=3' -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -shortest "$am\video.mp4"
+          # Start-Process junta os argumentos com espaço: caminhos vão entre aspas.
+          function Q([string]$path) { '"' + $path + '"' }
+          $runs = @(
+            @{ name = 'imagemagick'; args = @('--open=compress-image', '--run', (Q "$am\foto1.png")); out = 'foto1_comprimida.png' },
+            @{ name = 'pdfsharp'; args = @('--open=images-to-pdf', '--run', (Q "$am\foto1.png"), (Q "$am\foto2.png")); out = 'foto1_e_outras.pdf' },
+            @{ name = 'pdfium'; args = @('--open=pdf-to-images', '--run', (Q "$am\foto1_e_outras.pdf")); out = 'foto1_e_outras_p1.png' },
+            @{ name = 'qpdf'; args = @('--open=protect-pdf', '--run', '--password=teste', (Q "$am\foto1_e_outras.pdf")); out = 'foto1_e_outras_protegido.pdf' },
+            # Ghostscript: "Já otimizado" também vale (o gs rodou); o que não pode é erro.
+            @{ name = 'ghostscript'; args = @('--open=compress-pdf', '--run', (Q "$am\foto1_e_outras.pdf")); out = $null },
+            @{ name = 'ffmpeg'; args = @('--open=trim-media', '--run', '--start=0', '--end=2', (Q "$am\video.mp4")); out = 'video_aparado.mp4' },
+            @{ name = 'tesseract'; args = @('--open=ocr-pdf', '--run', (Q "$am\escaneado.png")); out = 'escaneado_ocr.pdf' }
+          )
+          $failed = $false
+          foreach ($r in $runs) {
+            $a = @("--diag=$(Q $out)", "--name=$($r.name)") + $r.args
+            $p = Start-Process -FilePath $exe -ArgumentList $a -PassThru
+            if (-not $p.WaitForExit(120000)) { Stop-Process $p -Force; "::error::$($r.name): o app não terminou"; $failed = $true; continue }
+            $report = Get-Content "$out\$($r.name).txt" -ErrorAction SilentlyContinue
+            $report | Select-String '^(result|resultError|job):' | ForEach-Object { "$($r.name) $($_.Line)" }
+            if (-not ($report -match '^result: \S')) { "::error::$($r.name): sem resultado"; $failed = $true }
+            if ($report -match '^resultError: True') { "::error::$($r.name): terminou com erro"; $failed = $true }
+            if ($r.out -and -not (Test-Path "$am\$($r.out)")) { "::error::$($r.name): não gerou $($r.out)"; $failed = $true }
+          }
+          Get-ChildItem $am | Format-Table Name, Length
+          if ($failed) { exit 1 }
 
       - uses: actions/upload-artifact@v7
         with:
           name: Multility-win-x64
           path: publish/
+          if-no-files-found: error
 
       - name: Release (tags v*)
         if: startsWith(github.ref, 'refs/tags/v')
