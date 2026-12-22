@@ -73,6 +73,7 @@ public static class OcrEngine
             await File.WriteAllLinesAsync(Path.Combine(work, "paginas.txt"), prepared.Images, ct).ConfigureAwait(false);
             await RunTesseractAsync(tesseract, languages, prepared.Dpi, work, prepared.Images.Count,
                 new Progress01(progress, 0.3, 0.95), ct).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
 
             var ocrPdf = Path.Combine(work, "saida.pdf");
             var ocrTxt = Path.Combine(work, "saida.txt");

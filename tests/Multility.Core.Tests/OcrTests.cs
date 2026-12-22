@@ -258,6 +258,21 @@ public sealed class OcrTests : IDisposable
     }
 
     [TesseractFact]
+    public async Task Cancel_during_recognition_kills_tesseract()
+    {
+        var pages = Enumerable.Range(1, 4).Select(i => OcrSamples.TextImageFile(Out($"k{i}.png"), $"Página {i} do prontuário")).ToList();
+        PdfOps.ImagesToPdf(pages, Out("k.pdf"), ImagePageSize.A4);
+        using var cts = new CancellationTokenSource();
+        // Cancela quando o Tesseract já passou da primeira página (progresso acima de 30%).
+        var progress = new SyncProgress(v => { if (v > 0.31) cts.Cancel(); });
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            OcrEngine.RunAsync(Out("k.pdf"), new OcrSettings { SaveText = true }, progress, cts.Token));
+        Assert.True(cts.IsCancellationRequested);
+        Assert.False(File.Exists(Out("k_ocr.pdf")));
+        Assert.False(File.Exists(Out("k_ocr.txt")));
+    }
+
+    [TesseractFact]
     public async Task Missing_language_has_clear_message()
     {
         var img = OcrSamples.TextImageFile(Out("l.png"), "Idioma");
