@@ -104,6 +104,17 @@ internal static class FrameDiagnostics
             }
         sb.AppendLine($"redCaptionPixels: {red}");
 
+        // Resultado da ferramenta (--run): o CI confere que as ferramentas externas foram achadas e rodaram.
+        if (window.ViewModel.CurrentTool is ViewModels.FileToolViewModel tool)
+        {
+            sb.AppendLine($"result: {tool.ResultText.ReplaceLineEndings(" ")}");
+            sb.AppendLine($"resultError: {tool.ResultIsError}");
+            foreach (var job in tool.Jobs)
+            {
+                sb.AppendLine($"job: {job.Name} | {job.State} | {job.Status} | {job.Error?.ReplaceLineEndings(" ")}");
+            }
+        }
+
         File.WriteAllText(Path.Combine(dir, name + ".txt"), sb.ToString());
     }
 }
