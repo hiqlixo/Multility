@@ -393,8 +393,16 @@ public sealed class ConversoesImagemPdfTests : IDisposable
         Assert.StartsWith("%PDF-", raw);
         Assert.Matches("pdfaid:part=['\"]2['\"]", raw);
         Assert.Matches("pdfaid:conformance=['\"]B['\"]", raw);
-        Assert.Contains("GTS_PDFA1", raw);
         Assert.Equal(2, PdfOps.PageCount(output));
+
+        // O Ghostscript mais novo (o do Windows) guarda o OutputIntent num fluxo de objetos comprimido:
+        // procura pela estrutura do PDF, não pelo texto cru.
+        using var doc = PdfSharp.Pdf.IO.PdfReader.Open(output, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+        var intents = doc.Internals.Catalog.Elements.GetArray("/OutputIntents");
+        Assert.NotNull(intents);
+        var intent = intents!.Elements.GetDictionary(0);
+        Assert.NotNull(intent);
+        Assert.Equal("/GTS_PDFA1", intent!.Elements.GetName("/S"));
     }
 
     [GhostscriptFact]
