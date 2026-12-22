@@ -194,7 +194,7 @@ public static class MediaToolRunner
             return new Plan("_aparado", outExt, outDuration, temp =>
             {
                 var a = Head(start, length, input);
-                a.AddRange(["-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+                a.AddRange(["-map", "0:v:0", "-map", "0:a?", "-vf", MediaConverter.EvenSize, "-c:v", "libx264", "-preset", "medium", "-crf", "18",
                     "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k"]);
                 if (outExt != ".mkv") a.AddRange(["-movflags", "+faststart"]);
                 return Tail(a, temp);

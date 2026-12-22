@@ -77,11 +77,35 @@ public static class FfmpegRunner
 
         if (process.ExitCode != 0 && throwOnError)
         {
-            throw new ConversionException($"FFmpeg terminou com erro {process.ExitCode}.{Environment.NewLine}{log.Tail(12)}");
+            throw new ConversionException(Explain(process.ExitCode, log.Tail(12)));
         }
 
         progress?.Report(1);
         return log.ToString();
+    }
+
+    /// <summary>
+    /// Mensagem em português para o erro do FFmpeg, com a última linha técnica entre parênteses
+    /// (o resto do registro em inglês só atrapalharia na barra de resultado).
+    /// </summary>
+    public static string Explain(int exitCode, string tail)
+    {
+        bool Has(string text) => tail.Contains(text, StringComparison.OrdinalIgnoreCase);
+        var friendly =
+            Has("No space left") || Has("disk full") ? "Disco cheio: não há espaço para gravar o resultado." :
+            Has("Permission denied") || Has("Access is denied") ? "Sem permissão para ler o arquivo ou gravar na pasta de destino." :
+            Has("No such file or directory") ? "Arquivo ou pasta não encontrado." :
+            Has("does not contain any stream") || Has("matches no streams") ? "O arquivo não tem a trilha necessária (áudio ou vídeo)." :
+            Has("Unknown encoder") || Has("Encoder not found") || Has("Unknown decoder") ? "Este FFmpeg não tem o codificador necessário." :
+            Has("moov atom not found") || Has("Invalid data found") || Has("End of file") || Has("corrupt")
+                ? "O arquivo parece corrompido ou incompleto, ou o formato não é suportado." :
+            $"O FFmpeg não conseguiu processar o arquivo (código {exitCode}).";
+
+        var detail = tail.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .LastOrDefault(l => !l.StartsWith("Conversion failed", StringComparison.OrdinalIgnoreCase)
+                                && !l.StartsWith("Exiting", StringComparison.OrdinalIgnoreCase)) ?? "";
+        if (detail.Length > 160) detail = detail[..157] + "...";
+        return detail.Length == 0 ? friendly : $"{friendly} (FFmpeg: {detail})";
     }
 
     /// <summary>Guarda o começo (informações da entrada) e as últimas linhas (o erro) da saída do FFmpeg.</summary>
