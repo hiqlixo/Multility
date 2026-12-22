@@ -141,7 +141,7 @@ public sealed class MediaSubtitleTests : IDisposable
     public void Cover_video_arguments()
     {
         var options = new ConversionOptions();
-        var cover = AudioCoverVideo.BuildArguments("m.mp3", "m.mp4", options, hasCover: true, null, null, TimeSpan.FromSeconds(12.5)).ToList();
+        var cover = AudioCoverVideo.BuildArguments("m.mp3", "m.mp4", options, hasCover: true, null, TimeSpan.FromSeconds(12.5)).ToList();
         var graph = Next(cover, "-filter_complex");
         Assert.Contains("[0:v:0]scale=1280:720:force_original_aspect_ratio=decrease", graph);
         Assert.Contains("overlay=(W-w)/2:(H-h)/2", graph);
@@ -150,17 +150,24 @@ public sealed class MediaSubtitleTests : IDisposable
         Assert.Equal("12.5", Next(cover, "-t"));
         Assert.Contains("color=c=0x16181d:s=1280x720:r=2", cover);
 
-        var titled = AudioCoverVideo.BuildArguments("m.mp3", "m.mp4", options, false, "Aula: parte 2", @"C:\Windows\Fonts\segoeui.ttf", null).ToList();
-        var text = Next(titled, "-filter_complex");
-        Assert.Contains(@"fontfile='C\:/Windows/Fonts/segoeui.ttf'", text);
-        Assert.Contains(@"text='Aula\: parte 2'", text);
+        var titled = AudioCoverVideo.BuildArguments("m.mp3", "m.mp4", options, false, "capa.png", null).ToList();
+        Assert.Equal("[1:v][2:v]overlay=0:0:eof_action=repeat,format=yuv420p[v]", Next(titled, "-filter_complex"));
+        Assert.Equal("capa.png", titled[titled.LastIndexOf("-i") + 1]);
         Assert.DoesNotContain("-t", titled);
 
-        var plain = AudioCoverVideo.BuildArguments("m.mp3", "m.mp4", options, false, null, null, null).ToList();
+        var plain = AudioCoverVideo.BuildArguments("m.mp3", "m.mp4", options, false, null, null).ToList();
         Assert.Equal("[1:v]format=yuv420p[v]", Next(plain, "-filter_complex"));
 
-        Assert.Equal("'D’Ávila, [1]; 50%'", AudioCoverVideo.FilterText("D'Ávila, [1]; 50%"));
-        Assert.Null(AudioCoverVideo.FilterPath("/tmp/it's/f.ttf"));
+        // O cartão do título aceita acentos e caracteres que o ImageMagick trataria como comando (@arquivo, %).
+        var card = AudioCoverVideo.TryRenderTitleCard("@D'Ávila: aula 50% [1]");
+        Assert.NotNull(card);
+        using (var img = new ImageMagick.MagickImage(card!))
+        {
+            Assert.Equal(1280u, img.Width);
+            Assert.Equal(720u, img.Height);
+        }
+        File.Delete(card!);
+
         Assert.Equal("gravacao aula 01", AudioCoverVideo.TitleFrom(Path.Combine("x", "gravacao_aula_01.m4a")));
         Assert.Equal(60, AudioCoverVideo.TitleFrom(new string('a', 100) + ".mp3").Length);
     }
