@@ -49,9 +49,9 @@ public class ToolCatalogTests
     }
 
     [Fact]
-    public void V1_scope_has_42_tools_and_nothing_clinical()
+    public void V1_scope_has_43_tools_and_nothing_clinical()
     {
-        Assert.Equal(42, ToolCatalog.All.Count);
+        Assert.Equal(43, ToolCatalog.All.Count);
         Assert.DoesNotContain(ToolCatalog.All, t => t.Id.Contains("clinical"));
         Assert.Empty(ToolCatalog.Search("glicose"));
     }
@@ -69,7 +69,7 @@ public class ToolCatalogTests
     [Fact]
     public void All_v1_tools_are_available()
     {
-        Assert.Equal(42, ToolCatalog.All.Count);
+        Assert.Equal(43, ToolCatalog.All.Count);
         Assert.All(ToolCatalog.All, t => Assert.True(t.IsAvailable, t.Id));
     }
 
@@ -77,7 +77,8 @@ public class ToolCatalogTests
     public void Suggestions_match_dropped_kinds()
     {
         var forVideo = ToolCatalog.SuggestFor([FileKind.Video]);
-        Assert.Equal("convert-media", forVideo[0].Id);
+        // O Conversor vem primeiro quando há arquivo convertível; depois as ferramentas do tipo.
+        Assert.Equal(["converter", "convert-media"], forVideo.Take(2).Select(t => t.Id));
         Assert.Contains(forVideo, t => t.Id == "extract-audio");
         Assert.DoesNotContain(forVideo, t => t.Id == "convert-image");
 

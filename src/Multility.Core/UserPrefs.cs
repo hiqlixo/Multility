@@ -11,6 +11,9 @@ public sealed class UserPrefs
 
     public List<string> Recents { get; set; } = [];
 
+    /// <summary>Último formato escolhido no Conversor para cada tipo de arquivo (ex.: "Image" → "webp").</summary>
+    public Dictionary<string, string> ConverterFormats { get; set; } = [];
+
     public static string DefaultPath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Multility", "prefs.json");
 
@@ -43,6 +46,9 @@ public sealed class UserPrefs
                     // Arquivo editado à mão ou de versão antiga: sem nulos nem repetidos.
                     prefs.Favorites = Clean(prefs.Favorites);
                     prefs.Recents = Clean(prefs.Recents);
+                    prefs.ConverterFormats = (prefs.ConverterFormats ?? [])
+                        .Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value))
+                        .ToDictionary(kv => kv.Key, kv => kv.Value);
                     if (prefs.Recents.Count > MaxRecents) prefs.Recents.RemoveRange(MaxRecents, prefs.Recents.Count - MaxRecents);
                     return prefs;
                 }
