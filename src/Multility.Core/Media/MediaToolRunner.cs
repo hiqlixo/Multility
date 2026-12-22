@@ -92,7 +92,7 @@ public static class MediaToolRunner
     public const double SpeechLufs = -16;
     public const double MusicLufs = -14;
 
-    private static readonly HashSet<string> FastStartContainers = new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".m4v", ".mov", ".m4a" };
+    private static readonly HashSet<string> FastStartContainers = new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".m4v", ".mov", ".m4a", ".m4r", ".alac" };
 
     /// <summary>Lista vazia = nada a fazer (a compressão não deixaria o vídeo ao menos 3% menor).</summary>
     public static async Task<IReadOnlyList<string>> RunAsync(string toolId, string input, MediaToolSettings s,
@@ -183,6 +183,8 @@ public static class MediaToolRunner
             {
                 var a = Head(start, length, input);
                 a.AddRange(["-map", "0:v?", "-map", "0:a?", "-c", "copy", "-avoid_negative_ts", "make_zero"]);
+                // .m4r (toque de iPhone) e .alac são MP4 por dentro, mas o FFmpeg não escolhe o contêiner por essas extensões.
+                if (ext is ".m4r" or ".alac") a.AddRange(["-f", "ipod"]);
                 if (FastStartContainers.Contains(ext)) a.AddRange(["-movflags", "+faststart"]);
                 return Tail(a, temp);
             });

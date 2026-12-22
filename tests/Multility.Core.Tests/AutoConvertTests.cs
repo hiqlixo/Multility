@@ -33,7 +33,7 @@ public sealed class AutoConvertTests : IDisposable
         Assert.DoesNotContain("mp3", image);
 
         var audio = Ids(SourceKind.Audio);
-        Assert.Equal(["mp3", "m4a", "wav", "flac", "ogg", "opus"], audio);
+        Assert.Equal(["mp3", "m4a", "wav", "flac", "ogg", "opus", "aiff", "alac", "m4r", "wma", "mp4-cover"], audio);
 
         Assert.Equal(["png", "jpg"], AutoConvert.GroupsFor(SourceKind.Pdf)[0].Formats.Select(f => f.Id)); // + "Documento", com o Ghostscript
         Assert.Empty(AutoConvert.TargetsFor(SourceKind.Unsupported));
@@ -43,7 +43,7 @@ public sealed class AutoConvertTests : IDisposable
     public void Video_separates_video_formats_from_audio_extraction()
     {
         var groups = AutoConvert.GroupsFor(SourceKind.Video);
-        Assert.Equal(["Vídeo", "Só o áudio"], groups.Select(g => g.Label));
+        Assert.Equal(["Vídeo", "Só o áudio", "Legendas"], groups.Select(g => g.Label));
         Assert.Contains(groups[0].Formats, f => f.Id == "mp4");
         Assert.DoesNotContain(groups[0].Formats, f => f.Kind == MediaKind.Audio);
         Assert.All(groups[1].Formats, f => Assert.Equal(MediaKind.Audio, f.Kind));

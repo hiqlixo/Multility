@@ -40,6 +40,7 @@ public static class Formats
     private static readonly HashSet<string> AudioInputs = new(StringComparer.OrdinalIgnoreCase)
     {
         ".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".oga", ".opus", ".aiff", ".aif", ".wma", ".amr",
+        ".m4r", ".alac", ".caf", ".aifc", // toque de iPhone, Apple Lossless "solto" e Core Audio (gravações do Mac/iPhone)
     };
 
     private static readonly HashSet<string> VideoInputs = new(StringComparer.OrdinalIgnoreCase)
@@ -75,6 +76,11 @@ public static class Formats
         new("flac", "FLAC", ".flac", MediaKind.Audio, AudioOrVideo),
         new("ogg", "OGG", ".ogg", MediaKind.Audio, AudioOrVideo),
         new("opus", "Opus", ".opus", MediaKind.Audio, AudioOrVideo),
+        new("aiff", "AIFF", ".aiff", MediaKind.Audio, AudioOrVideo),
+        // Mesma extensão do M4A (AAC): se os dois saírem do mesmo arquivo, o segundo vira "nome (1).m4a" (ReserveOutput).
+        new("alac", "ALAC (sem perda)", ".m4a", MediaKind.Audio, AudioOrVideo),
+        new("m4r", "Toque de iPhone (M4R)", ".m4r", MediaKind.Audio, AudioOrVideo),
+        new("wma", "WMA", ".wma", MediaKind.Audio, AudioOrVideo),
 
         // Vídeo
         new("mp4", "MP4 (H.264)", ".mp4", MediaKind.Video, VideoOnly),
@@ -83,6 +89,8 @@ public static class Formats
         new("mov", "MOV", ".mov", MediaKind.Video, VideoOnly),
         new("mkv", "MKV", ".mkv", MediaKind.Video, VideoOnly),
         new("gif-anim", "GIF animado", ".gif", MediaKind.Video, VideoOnly),
+        new("avi", "AVI", ".avi", MediaKind.Video, VideoOnly),
+        new("mp4-av1", "MP4 (AV1)", ".mp4", MediaKind.Video, VideoOnly),
     ];
 
     public static MediaKind KindOf(string path)

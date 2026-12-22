@@ -10,6 +10,7 @@ public enum SourceKind
     Audio,
     Video,
     Pdf,
+    Subtitle,
 }
 
 /// <summary>Grupo de formatos dentro do bloco de um tipo (ex.: no vídeo, "Vídeo" e "Só o áudio").</summary>
@@ -24,7 +25,7 @@ public sealed record TargetGroup(string Label, string? Hint, IReadOnlyList<Outpu
 public static class AutoConvert
 {
     /// <summary>Ordem dos blocos na tela.</summary>
-    public static readonly IReadOnlyList<SourceKind> Order = [SourceKind.Image, SourceKind.Video, SourceKind.Audio, SourceKind.Pdf];
+    public static readonly IReadOnlyList<SourceKind> Order = [SourceKind.Image, SourceKind.Video, SourceKind.Audio, SourceKind.Pdf, SourceKind.Subtitle];
 
     /// <summary>Resolução das imagens geradas a partir de PDF (a mesma do padrão de "PDF → imagens").</summary>
     public const int PdfDpi = 150;
@@ -40,6 +41,7 @@ public static class AutoConvert
             case MediaKind.Audio: return SourceKind.Audio;
             case MediaKind.Video: return SourceKind.Video;
         }
+        if (SubtitleTargets.IsInput(path)) return SourceKind.Subtitle;
         return Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase) ? SourceKind.Pdf : SourceKind.Unsupported;
     }
 
@@ -48,13 +50,19 @@ public static class AutoConvert
     public static IReadOnlyList<TargetGroup> GroupsFor(SourceKind kind) => kind switch
     {
         SourceKind.Image => [new("Formato", null, Formats.ForCategory(MediaKind.Image))],
-        SourceKind.Audio => [new("Formato", null, Formats.ForCategory(MediaKind.Audio))],
+        SourceKind.Audio =>
+        [
+            new("Formato", null, Formats.ForCategory(MediaKind.Audio)),
+            new("Vídeo", "Para postar: a capa do áudio (ou um fundo com o nome) como imagem", [Media.AudioCoverVideo.Format]),
+        ],
         SourceKind.Video =>
         [
             new("Vídeo", null, Formats.ForCategory(MediaKind.Video)),
             new("Só o áudio", "Extrai o som do vídeo", Formats.ForCategory(MediaKind.Audio)),
+            new("Legendas", "Extrai as legendas de texto embutidas (MKV/MP4), uma .srt por trilha", [SubtitleTargets.FromVideo]),
         ],
         SourceKind.Pdf => PdfGroups(PdfConverter.IsAvailable),
+        SourceKind.Subtitle => [new("Formato", null, SubtitleTargets.All)],
         _ => [],
     };
 
@@ -81,6 +89,7 @@ public static class AutoConvert
             SourceKind.Audio => one ? "Áudio" : "Áudios",
             SourceKind.Video => one ? "Vídeo" : "Vídeos",
             SourceKind.Pdf => one ? "PDF" : "PDFs",
+            SourceKind.Subtitle => one ? "Legenda" : "Legendas",
             _ => one ? "Outro" : "Outros",
         };
         return $"{name} · {count} {(one ? "arquivo" : "arquivos")}";
@@ -101,6 +110,7 @@ public static class AutoConvert
         }
 
         var exts = inputs.Select(p => Path.GetExtension(p).ToLowerInvariant()).ToList();
+        if (kind == SourceKind.Subtitle) return SubtitleTargets.DefaultFor(exts);
         string[] preference = kind switch
         {
             SourceKind.Image => exts.Any(e => e is ".heic" or ".heif" || Formats.IsCameraRaw(e)) ? ["jpg", "png"] : ["png", "jpg"],
@@ -161,6 +171,12 @@ public static class AutoConvert
             return await PdfToolRunner.RunPerFileAsync("pdf-to-images", input, settings, progress, ct).ConfigureAwait(false);
         }
 
+        // Legendas: entre SRT/VTT/ASS, ou extraídas de um vídeo.
+        if (kind == SourceKind.Subtitle || format.Id == SubtitleTargets.FromVideo.Id)
+        {
+            return await SubtitleConverter.ConvertAsync(input, format, options, progress, ct).ConfigureAwait(false);
+        }
+
         var result = await ConversionService.ConvertAsync(input, format, options, progress, ct).ConfigureAwait(false);
         return [result.OutputPath];
     }
@@ -171,6 +187,7 @@ public static class AutoConvert
         SourceKind.Audio => "áudios",
         SourceKind.Video => "vídeos",
         SourceKind.Pdf => "PDFs",
+        SourceKind.Subtitle => "legendas",
         _ => "este tipo de arquivo",
     };
 
@@ -211,6 +228,7 @@ public static class AutoConvert
         "audio" => SourceKind.Audio,
         "video" => SourceKind.Video,
         "pdf" => SourceKind.Pdf,
+        "subtitle" or "legenda" or "sub" => SourceKind.Subtitle,
         _ => null,
     };
 }
