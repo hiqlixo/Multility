@@ -46,8 +46,12 @@ public static class DateCalc
         return new DateOnly(year, month, day);
     }
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, IReadOnlyList<Holiday>> HolidayCache = new();
+
     /// <summary>Feriados nacionais e pontos facultativos (Carnaval e Corpus Christi) do ano, em ordem.</summary>
-    public static IReadOnlyList<Holiday> Holidays(int year)
+    public static IReadOnlyList<Holiday> Holidays(int year) => HolidayCache.GetOrAdd(year, BuildHolidays);
+
+    private static IReadOnlyList<Holiday> BuildHolidays(int year)
     {
         var easter = Easter(year);
         var list = new List<Holiday>
@@ -68,7 +72,7 @@ public static class DateCalc
         // Lei 14.759/2023: feriado nacional a partir de 2024.
         if (year >= 2024) list.Add(new(new DateOnly(year, 11, 20), "Dia Nacional de Zumbi e da Consciência Negra", false));
         list.Sort((x, y) => x.Date.CompareTo(y.Date));
-        return list;
+        return list.AsReadOnly();
     }
 
     /// <summary>Feriado (ou ponto facultativo) na data, se houver.</summary>
@@ -142,7 +146,10 @@ public static class DateCalc
     }
 
     /// <summary>
-    /// Anos, meses e dias entre as datas. Meses são de calendário: de 31/01 a 28/02 é 28 dias; de 15/01 a 15/02 é 1 mês.
+    /// Anos, meses e dias entre as datas. Meses são de calendário: de 15/01 a 15/02 é 1 mês. Quando o mês de destino não tem o
+    /// dia de início (31/01 → fevereiro; nascido em 29/02 → ano comum), o mês/ano se completa no dia seguinte, 1º do mês
+    /// (Lei 810/1949, art. 3º): de 31/01 a 28/02 são 28 dias e de 31/01 a 01/03 é 1 mês; quem nasceu em 29/02/2024
+    /// faz 1 ano em 01/03/2025.
     /// </summary>
     public static DateSpan Difference(DateOnly start, DateOnly end)
     {
@@ -150,16 +157,31 @@ public static class DateCalc
         if (negative) (start, end) = (end, start);
 
         var months = (end.Year - start.Year) * 12 + end.Month - start.Month;
-        if (end.Day < start.Day) months--;
-        var anchor = start.AddMonths(months);
-        if (anchor > end)
-        {
-            // Dia de início maior que o último dia do mês (ex.: 31/01 → 28/02): AddMonths já ajustou; recua um mês.
-            months--;
-            anchor = start.AddMonths(months);
-        }
-        var days = end.DayNumber - anchor.DayNumber;
+        while (months > 0 && AddMonthsCompleted(start, months) > end) months--;
+        var days = end.DayNumber - AddMonthsCompleted(start, months).DayNumber;
         return new DateSpan(months / 12, months % 12, days, end.DayNumber - start.DayNumber, negative);
+    }
+
+    /// <summary>Data em que se completam <paramref name="months"/> meses desde <paramref name="start"/> (ver <see cref="Difference"/>).</summary>
+    public static DateOnly AddMonthsCompleted(DateOnly start, int months)
+    {
+        var d = start.AddMonths(months);
+        return d.Day < start.Day ? d.AddDays(1) : d;
+    }
+
+    /// <summary>Próximo aniversário depois de <paramref name="at"/> (29/02 em ano comum cai em 01/03) e a idade que fará.</summary>
+    public static (DateOnly Date, int Age) NextBirthday(DateOnly birth, DateOnly at)
+    {
+        var age = Difference(birth, at).Years;
+        var next = AddMonthsCompleted(birth, (age + 1) * 12);
+        return (next, age + 1);
+    }
+
+    /// <summary>true se <paramref name="at"/> é o dia em que se completa mais um ano de vida.</summary>
+    public static bool IsBirthday(DateOnly birth, DateOnly at)
+    {
+        var span = Difference(birth, at);
+        return span.TotalDays > 0 && span.Months == 0 && span.Days == 0;
     }
 
     /// <summary>"3 anos, 2 meses e 5 dias" (omite partes zeradas; "0 dias" quando tudo é zero).</summary>
@@ -194,6 +216,10 @@ public static class DateCalc
         $"{WeekdayNames[(int)date.DayOfWeek]}, {date.Day} de {MonthNames[date.Month - 1]} de {date.Year}";
 
     public static string WeekdayName(DateOnly date) => WeekdayNames[(int)date.DayOfWeek];
+
+    /// <summary>"numa terça-feira", "num sábado".</summary>
+    public static string OnWeekday(DateOnly date) =>
+        (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "num " : "numa ") + WeekdayName(date);
 
     /// <summary>"25/12/2026".</summary>
     public static string ShortDate(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);

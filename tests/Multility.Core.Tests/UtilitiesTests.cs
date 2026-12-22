@@ -81,6 +81,15 @@ public class UnitConverterTests
     }
 
     [Fact]
+    public void Temperature_BelowAbsoluteZero_IsAnError()
+    {
+        var t = UnitConverter.Category("temperature");
+        Assert.Throws<ConversionException>(() => UnitConverter.ConvertAll(t, -300, t.Unit("c")));
+        Assert.Throws<ConversionException>(() => UnitConverter.ConvertAll(t, -1, t.Unit("k")));
+        Assert.Equal("0", UnitConverter.ConvertAll(t, -273.15, t.Unit("c")).Single(r => r.Unit.Id == "k").Text);
+    }
+
+    [Fact]
     public void Data_DistinguishesBase1000And1024()
     {
         Assert.Equal(1000, UnitConverter.Convert("data", 1, "mb", "kb"), 9);
@@ -170,6 +179,44 @@ public class DateCalcTests
         var negative = DateCalc.Difference(new DateOnly(2026, 2, 15), new DateOnly(2026, 1, 15));
         Assert.True(negative.IsNegative);
         Assert.Equal(31, negative.TotalDays);
+    }
+
+    [Fact]
+    public void Difference_ShortMonthsAndLeapDay_CompleteOnTheFirst()
+    {
+        // 31/01 → fevereiro: o mês se completa em 01/03, sem pular de "28 dias" para "1 mês e 1 dia".
+        Assert.Equal("28 dias", DateCalc.Describe(DateCalc.Difference(new(2026, 1, 31), new(2026, 2, 28))));
+        Assert.Equal("1 mês", DateCalc.Describe(DateCalc.Difference(new(2026, 1, 31), new(2026, 3, 1))));
+        Assert.Equal("1 mês e 29 dias", DateCalc.Describe(DateCalc.Difference(new(2026, 1, 31), new(2026, 3, 30))));
+        Assert.Equal("2 meses", DateCalc.Describe(DateCalc.Difference(new(2026, 1, 31), new(2026, 3, 31))));
+
+        // Nascido em 29/02/2024: em 28/02/2025 ainda não fez 1 ano; faz em 01/03/2025; em 2028 (bissexto), em 29/02.
+        var leap = new DateOnly(2024, 2, 29);
+        Assert.Equal("11 meses e 30 dias", DateCalc.Describe(DateCalc.Difference(leap, new(2025, 2, 28))));
+        Assert.Equal("1 ano", DateCalc.Describe(DateCalc.Difference(leap, new(2025, 3, 1))));
+        Assert.Equal("4 anos", DateCalc.Describe(DateCalc.Difference(leap, new(2028, 2, 29))));
+        Assert.False(DateCalc.IsBirthday(leap, new(2025, 2, 28)));
+        Assert.True(DateCalc.IsBirthday(leap, new(2025, 3, 1)));
+        Assert.Equal((new DateOnly(2025, 3, 1), 1), DateCalc.NextBirthday(leap, new(2025, 2, 28)));
+        Assert.Equal((new DateOnly(2028, 2, 29), 4), DateCalc.NextBirthday(leap, new(2027, 3, 1)));
+        Assert.Equal((new DateOnly(2027, 5, 15), 37), DateCalc.NextBirthday(new(1990, 5, 15), new(2026, 12, 22)));
+        Assert.Equal((new DateOnly(2027, 5, 15), 37), DateCalc.NextBirthday(new(1990, 5, 15), new(2026, 5, 15)));
+    }
+
+    [Fact]
+    public void Weekday_WithArticle()
+    {
+        Assert.Equal("numa terça-feira", DateCalc.OnWeekday(new(1990, 5, 15)));
+        Assert.Equal("num sábado", DateCalc.OnWeekday(new(2026, 12, 26)));
+    }
+
+    [Fact]
+    public void BusinessDays_LongSpanIsFast()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var r = DateCalc.BusinessDaysBetween(new(1900, 1, 1), new(2100, 12, 31));
+        Assert.True(r.BusinessDays > 50_000);
+        Assert.True(sw.ElapsedMilliseconds < 2000, $"{sw.ElapsedMilliseconds} ms");
     }
 
     [Fact]

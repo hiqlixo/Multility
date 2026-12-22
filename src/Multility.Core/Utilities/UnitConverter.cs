@@ -146,6 +146,8 @@ public static class UnitConverter
     public static IReadOnlyList<UnitResult> ConvertAll(UnitCategory category, double value, Unit from)
     {
         var baseValue = from.ToBase(value);
+        if (category.Id == "temperature" && baseValue < -273.15 - 1e-9)
+            throw new ConversionException("Abaixo do zero absoluto (−273,15 °C = 0 K): essa temperatura não existe.");
         return category.Units
             .Select(u =>
             {

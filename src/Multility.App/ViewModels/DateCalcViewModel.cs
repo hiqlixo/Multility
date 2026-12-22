@@ -174,9 +174,9 @@ public sealed class DateCalcViewModel : Observable, IDiagnosticInput
                 _ => CalcBusiness(),
             };
         }
-        catch (ConversionException ex)
+        catch (Exception ex) when (ex is ConversionException or ArgumentOutOfRangeException)
         {
-            Headline = ex.Message;
+            Headline = ex is ConversionException ? ex.Message : "A conta passa do ano 9999, fora do calendário.";
             HeadlineIsError = true;
             HasResult = true;
         }
@@ -207,15 +207,14 @@ public sealed class DateCalcViewModel : Observable, IDiagnosticInput
         Details.Add(new("Em meses", MonthsAndDays(span)));
         Details.Add(new("Em semanas", DateCalc.DescribeWeeks(span.TotalDays)));
         Details.Add(new("Em dias", DateCalc.Plural(span.TotalDays, "dia", "dias")));
-        Details.Add(new("Nasceu num(a)", DateCalc.WeekdayName(birth)));
+        Details.Add(new("Nasceu", DateCalc.OnWeekday(birth)));
 
-        var next = birth.AddYears(span.Years);
-        if (next <= at) next = birth.AddYears(span.Years + 1);
-        if (next.Month == at.Month && next.Day == at.Day && span.TotalDays > 0) next = at;
+        // 29/02 em ano comum: o ano se completa em 01/03 (mesma regra da idade acima).
+        var (next, nextAge) = DateCalc.NextBirthday(birth, at);
         var until = next.DayNumber - at.DayNumber;
-        Details.Add(new("Próximo aniversário", until == 0
-            ? "hoje!"
-            : $"{DateCalc.LongDate(next)} (em {DateCalc.Plural(until, "dia", "dias")}, {span.Years + 1} anos)"));
+        Details.Add(new("Próximo aniversário", DateCalc.IsBirthday(birth, at)
+            ? $"hoje! {DateCalc.Plural(span.Years, "ano", "anos")} · o próximo é em {DateCalc.ShortDate(next)}"
+            : $"{DateCalc.LongDate(next)} (em {DateCalc.Plural(until, "dia", "dias")}, {DateCalc.Plural(nextAge, "ano", "anos")})"));
         return true;
     }
 
