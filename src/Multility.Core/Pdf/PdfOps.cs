@@ -708,7 +708,7 @@ public static class PdfOps
                 return list;
             }
 
-            using var img = new MagickImage(path);
+            using var img = Formats.IsCameraRaw(path) ? Images.CameraRaw.Read(path) : new MagickImage(path);
             var upright = img.Orientation is Orientation.Undefined or Orientation.TopLeft;
             if ((ext is ".jpg" or ".jpeg") && upright && img.ColorSpace != ColorSpace.CMYK)
             {
@@ -730,6 +730,9 @@ public static class PdfOps
         if (img.HasAlpha || ext is ".png" or ".gif" or ".bmp")
         {
             img.Format = MagickFormat.Png;
+            // O PDFsharp não lê PNG de 1, 2 ou 4 bits (o ImageMagick grava assim imagens em preto e branco, como
+            // digitalizações, ou de uma cor só): 8 bits por canal sempre.
+            img.Settings.SetDefine(MagickFormat.Png, "bit-depth", "8");
         }
         else
         {

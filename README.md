@@ -17,12 +17,14 @@ São **43 ferramentas**, todas prontas: Imagens (8), PDF (14, inclui OCR), Mídi
 
 ### Conversor
 - **Aba Conversor** (logo abaixo de Início na barra lateral, ou "conversor" no Ctrl+K): solte um ou vários arquivos de qualquer tipo, misturados. O tipo de cada um é reconhecido sozinho e o painel mostra um bloco por tipo presente na fila, só com os formatos possíveis para ele — por exemplo "Imagens · 3 arquivos → PNG, JPG, WebP…", "Vídeo · 1 arquivo → MP4, WebM… / Só o áudio → MP3, M4A…", "PDF · 2 arquivos → PNG, JPG". Cada arquivo é convertido para o formato escolhido no bloco do seu tipo; arquivos de outros tipos ficam na fila como "Formato não suportado".
-- Formato inicial de cada tipo: a última escolha (lembrada em `prefs.json`); na primeira vez, imagem → JPG se houver HEIC, senão PNG; áudio → MP3; vídeo → MP4; PDF → PNG.
+- Formato inicial de cada tipo: a última escolha (lembrada em `prefs.json`); na primeira vez, imagem → JPG se houver HEIC ou foto RAW, senão PNG; áudio → MP3; vídeo → MP4; PDF → PNG.
 - **PDF → PNG/JPG** gera uma imagem por página (`laudo_p1.png`, `laudo_p2.png`…, 150 dpi); **imagem → PDF** é uma das saídas de imagem.
+- **PDF → Documento** (com o Ghostscript do pacote; sem ele o grupo não aparece): **texto** (`laudo.txt`, UTF-8 com BOM e CRLF para o Bloco de Notas, páginas separadas por linhas em branco; PDF escaneado sem texto sugere o OCR), **PDF/A-2b** para arquivamento (`laudo_pdfa.pdf`, fontes embutidas e perfil sRGB) e **tons de cinza** (`laudo_cinza.pdf`). PDF com senha de abertura: use "Desbloquear PDF" antes.
+- **Fotos RAW de câmera** (DNG, CR2, CR3, NEF, NRW, ARW, RAF, ORF, RW2, PEF, SRW) entram no bloco de imagens: revelação pelo LibRaw com o balanço de branco da câmera, em sRGB e 8 bits, na orientação certa; até duas por vez.
 - "Converter imagem", "Converter áudio/vídeo" e "Extrair áudio" abrem a mesma tela (Extrair áudio já com vídeo → MP3). Ao soltar arquivos convertíveis no Início, o Conversor é a primeira sugestão.
 - Janela com efeito vidro (Acrylic do Windows 11; fundo sólido no Windows 10).
 - Arraste arquivos ou pastas para a janela, ou use "procure no computador".
-- **Imagens:** JPG, PNG, WebP, HEIC, AVIF, TIFF, BMP, GIF, ICO, SVG → PNG, JPG, WebP, AVIF, TIFF, BMP, GIF, ICO, PDF.
+- **Imagens:** JPG, PNG, WebP, HEIC, AVIF, TIFF, BMP, GIF, ICO, SVG, JPEG XL, JPEG 2000, TGA, QOI e RAW → PNG, JPG, WebP, AVIF, TIFF, BMP, GIF, ICO, PDF, JPEG XL, JPEG 2000, TGA, QOI (JPEG XL e JPEG 2000 usam a qualidade; 100 = sem perda).
 - **Áudio:** MP3, M4A, WAV, FLAC, OGG, Opus, AIFF, WMA → MP3, M4A, WAV, FLAC, OGG, Opus (também extrai o áudio de vídeos).
 - **Vídeo:** MP4, MOV, MKV, WebM, AVI, WMV → MP4 (H.264/HEVC), WebM, MOV, MKV, GIF animado.
 - Controle de qualidade, remoção de metadados (GPS/câmera), saída ao lado do original ou em outra pasta.

@@ -48,7 +48,7 @@ public static class ImageLimits
             }
             else
             {
-                var info = new MagickImageInfo(path);
+                var info = Formats.IsCameraRaw(path) ? CameraRaw.Ping(path) : new MagickImageInfo(path);
                 frames = 1;
                 pixels = (long)info.Width * info.Height;
             }
@@ -74,6 +74,7 @@ public static class ImageLimits
         var msg = ex.Message;
         if (msg.Contains("width or height exceeds limit", StringComparison.OrdinalIgnoreCase))
             return $"A imagem {name} é grande demais para abrir.";
+        if (Formats.IsCameraRaw(path)) return CameraRaw.Unreadable(path);
         if (msg.Contains("no decode delegate", StringComparison.OrdinalIgnoreCase) ||
             msg.Contains("NoDecodeDelegateForThisImageFormat", StringComparison.OrdinalIgnoreCase))
             return $"O formato de {name} não é suportado.";

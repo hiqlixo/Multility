@@ -28,6 +28,13 @@ public static class Formats
     {
         ".jpg", ".jpeg", ".jfif", ".png", ".webp", ".heic", ".heif", ".tif", ".tiff",
         ".avif", ".bmp", ".gif", ".ico", ".svg", ".jxl", ".psd",
+        ".jp2", ".tga", ".qoi",
+    };
+
+    /// <summary>Fotos RAW de câmera (lidas pelo LibRaw embutido no Magick.NET; veja <c>Images.CameraRaw</c>).</summary>
+    private static readonly HashSet<string> CameraRawInputs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".dng", ".cr2", ".cr3", ".nef", ".nrw", ".arw", ".raf", ".orf", ".rw2", ".pef", ".srw",
     };
 
     private static readonly HashSet<string> AudioInputs = new(StringComparer.OrdinalIgnoreCase)
@@ -56,6 +63,10 @@ public static class Formats
         new("gif", "GIF", ".gif", MediaKind.Image, ImageOnly),
         new("ico", "ICO", ".ico", MediaKind.Image, ImageOnly),
         new("pdf", "PDF", ".pdf", MediaKind.Image, ImageOnly),
+        new("jxl", "JPEG XL", ".jxl", MediaKind.Image, ImageOnly),
+        new("jp2", "JPEG 2000", ".jp2", MediaKind.Image, ImageOnly),
+        new("tga", "TGA", ".tga", MediaKind.Image, ImageOnly),
+        new("qoi", "QOI", ".qoi", MediaKind.Image, ImageOnly),
 
         // Áudio (também extrai o áudio de vídeos)
         new("mp3", "MP3", ".mp3", MediaKind.Audio, AudioOrVideo),
@@ -79,10 +90,14 @@ public static class Formats
         var ext = Path.GetExtension(path);
         if (string.IsNullOrEmpty(ext)) return MediaKind.Unknown;
         if (ImageInputs.Contains(ext)) return MediaKind.Image;
+        if (CameraRawInputs.Contains(ext)) return MediaKind.Image;
         if (AudioInputs.Contains(ext)) return MediaKind.Audio;
         if (VideoInputs.Contains(ext)) return MediaKind.Video;
         return MediaKind.Unknown;
     }
+
+    /// <summary>Foto RAW de câmera (DNG, CR2, CR3, NEF, ARW, RAF, ORF, RW2...).</summary>
+    public static bool IsCameraRaw(string path) => CameraRawInputs.Contains(Path.GetExtension(path));
 
     public static IReadOnlyList<OutputFormat> ForCategory(MediaKind kind) =>
         All.Where(f => f.Kind == kind).ToList();

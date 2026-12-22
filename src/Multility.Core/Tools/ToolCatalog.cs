@@ -109,7 +109,9 @@ public static class ToolCatalog
         // Conversor: uma aba só para converter qualquer arquivo (também tem item próprio na barra lateral).
         new(ConverterId, "Conversor", "Solte qualquer arquivo e escolha o formato", "utilities",
             ["converter", "conversão", "transformar", "formato", "extensão", "mudar formato", "heic", "jpg", "png", "webp", "mp3", "mp4",
-             "pdf para imagem", "extrair áudio"],
+             "pdf para imagem", "extrair áudio",
+             "raw", "dng", "cr2", "nef", "arw", "jpeg xl", "jxl", "jpeg 2000", "tga", "qoi", "pdf para texto", "pdf/a", "pdfa",
+             "arquivamento", "tons de cinza", "preto e branco"],
             [FileKind.Image, FileKind.Audio, FileKind.Video, FileKind.Pdf], IsAvailable: true),
         new("unit-converter", "Conversor de unidades", "Comprimento, massa, temperatura, pressão e mais", "utilities",
             ["medidas", "metros", "quilos", "litros", "temperatura", "mmhg", "pressão", "calorias", "bytes"], None, IsAvailable: true),
