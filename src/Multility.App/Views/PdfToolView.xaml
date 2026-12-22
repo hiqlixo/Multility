@@ -60,14 +60,16 @@
             <Grid Grid.Row="0" Height="96">
                 <Rectangle x:Name="DropOutline" RadiusX="10" RadiusY="10" StrokeThickness="1.5"
                            StrokeDashArray="5 4" Stroke="{StaticResource StrokeStrong}" Fill="{StaticResource Glass1}" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Path Data="{StaticResource GeoUpload}" Stroke="{StaticResource Accent}"
+                <!-- DockPanel (e não StackPanel) para o texto quebrar linha em janelas estreitas. -->
+                <DockPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,0">
+                    <Path DockPanel.Dock="Left" Data="{StaticResource GeoUpload}" Stroke="{StaticResource Accent}"
                           StrokeThickness="2" Width="24" Height="24" Stretch="None" VerticalAlignment="Center" />
-                    <TextBlock Margin="12,0,0,0" FontSize="14" VerticalAlignment="Center" Foreground="{StaticResource TextMuted}">
+                    <TextBlock Margin="12,0,0,0" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Foreground="{StaticResource TextMuted}">
                         <Run Text="{Binding DropHint, Mode=OneWay}" />
                         <Hyperlink Click="OnBrowse" Foreground="{StaticResource Accent}">procure no computador</Hyperlink>
                     </TextBlock>
-                </StackPanel>
+                </DockPanel>
             </Grid>
 
             <StackPanel Grid.Row="1" Margin="0,16,0,10">
@@ -106,19 +108,21 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="Auto" MinWidth="72" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Border Width="44" Height="26" CornerRadius="4" Background="{StaticResource Glass3}" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Badge}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Accent}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
+                                    <!-- Nome em largura total; tamanho ao lado da barra, para o nome não ser cortado cedo. -->
                                     <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
-                                        <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Style="{StaticResource Muted}" Margin="12,0,0,0" />
-                                            <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                                        <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                                        <DockPanel Margin="0,5,0,0">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Style="{StaticResource Muted}" FontSize="11"
+                                                       Margin="10,0,0,0" VerticalAlignment="Center" />
+                                            <ProgressBar Value="{Binding Progress}" Maximum="100" VerticalAlignment="Center" />
                                         </DockPanel>
-                                        <ProgressBar Value="{Binding Progress}" Maximum="100" Margin="0,7,0,0" />
                                     </StackPanel>
                                     <TextBlock x:Name="StatusText" Grid.Column="2" Text="{Binding Status}" FontSize="12"
                                                Foreground="{StaticResource TextMuted}" TextAlignment="Right" VerticalAlignment="Center" />

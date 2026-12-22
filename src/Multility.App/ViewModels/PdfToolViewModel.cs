@@ -125,7 +125,7 @@ public sealed class PdfToolViewModel : Observable
     };
 
     public string DropHint => Tool.AcceptsKind(FileKind.Image) && Tool.AcceptsKind(FileKind.Pdf)
-        ? "Solte PDFs ou imagens aqui · ou "
+        ? "Solte PDFs ou imagens · ou "
         : Tool.AcceptsKind(FileKind.Image) ? "Solte imagens aqui · ou " : "Solte PDFs aqui · ou ";
 
     public string BrowseFilter => Tool.AcceptsKind(FileKind.Image) && !Tool.AcceptsKind(FileKind.Pdf)
