@@ -248,3 +248,99 @@ public sealed class PdfToolRunnerTests : IDisposable
     public void Every_runner_tool_is_available_in_catalog() =>
         Assert.All(PdfToolRunner.ToolIds, id => Assert.True(Multility.Core.Tools.ToolCatalog.ById(id)?.IsAvailable));
 }
+
+/// <summary>Usam QPDF e Ghostscript reais (no CI do Windows, baixados pelo workflow; no Linux, pacotes qpdf e ghostscript).</summary>
+public sealed class PdfExternalToolsTests : IDisposable
+{
+    private readonly string _dir = Directory.CreateTempSubdirectory("multility-ext-").FullName;
+
+    public void Dispose() => Directory.Delete(_dir, recursive: true);
+
+    private string Out(string name) => Path.Combine(_dir, name);
+
+    private string MakePdf(string name, int pages)
+    {
+        var path = Out(name);
+        using var doc = new PdfDocument();
+        for (var i = 0; i < pages; i++)
+        {
+            var page = doc.AddPage();
+            page.Width = PdfSharp.Drawing.XUnit.FromPoint(100 + i);
+        }
+        doc.Save(path);
+        return path;
+    }
+
+    [Fact]
+    public void Tools_are_found()
+    {
+        Assert.NotNull(PdfSecurity.LocateQpdf());
+        Assert.NotNull(PdfCompressor.LocateGhostscript());
+    }
+
+    [Fact]
+    public async Task Protect_then_unlock_round_trip()
+    {
+        var a = MakePdf("a.pdf", 2);
+        await PdfSecurity.ProtectAsync(a, Out("p.pdf"), "s3nha forte", allowPrint: true, allowCopy: false);
+        Assert.True(await PdfSecurity.IsEncryptedAsync(Out("p.pdf")));
+        Assert.Throws<ConversionException>(() => PdfOps.PageCount(Out("p.pdf")));
+
+        var wrong = await Assert.ThrowsAsync<ConversionException>(() => PdfSecurity.UnlockAsync(Out("p.pdf"), Out("x.pdf"), "errada"));
+        Assert.Equal("Senha incorreta.", wrong.Message);
+        Assert.False(File.Exists(Out("x.pdf")));
+
+        await PdfSecurity.UnlockAsync(Out("p.pdf"), Out("u.pdf"), "s3nha forte");
+        Assert.False(await PdfSecurity.IsEncryptedAsync(Out("u.pdf")));
+        Assert.Equal(2, PdfOps.PageCount(Out("u.pdf")));
+    }
+
+    [Fact]
+    public async Task Unlock_refuses_pdf_without_password()
+    {
+        var a = MakePdf("a.pdf", 1);
+        var ex = await Assert.ThrowsAsync<ConversionException>(() => PdfSecurity.UnlockAsync(a, Out("u.pdf"), "x"));
+        Assert.Contains("não tem senha", ex.Message);
+    }
+
+    [Fact]
+    public async Task Compress_shrinks_heavy_scan_and_skips_tiny_pdf()
+    {
+        var img = Out("scan.jpg");
+        using (var image = new MagickImage(MagickColors.Gray, 2480, 3508))
+        {
+            image.AddNoise(NoiseType.Gaussian);
+            image.Quality = 95;
+            image.Write(img);
+        }
+        PdfOps.ImagesToPdf([img], Out("scan.pdf"), ImagePageSize.A4);
+
+        var heavy = await PdfCompressor.CompressAsync(Out("scan.pdf"), Out("scan_c.pdf"), CompressionLevel.Recommended);
+        Assert.True(heavy.Reduced);
+        Assert.True(heavy.OutputBytes < heavy.InputBytes / 2, $"{heavy.InputBytes} → {heavy.OutputBytes}");
+        Assert.Equal(1, PdfOps.PageCount(Out("scan_c.pdf")));
+
+        var tiny = await PdfCompressor.CompressAsync(MakePdf("t.pdf", 1), Out("t_c.pdf"), CompressionLevel.Strong);
+        Assert.False(tiny.Reduced);
+        Assert.False(File.Exists(Out("t_c.pdf")));
+    }
+
+    [Fact]
+    public void Rearrange_reorders_rotates_and_drops()
+    {
+        var a = MakePdf("a.pdf", 4); // larguras 100..103
+        PdfOps.Rearrange(a, [(3, 0), (1, 90), (4, 0)], Out("r.pdf"));
+        using var doc = PdfReader.Open(Out("r.pdf"), PdfDocumentOpenMode.Import);
+        Assert.Equal([102, 100, 103], doc.Pages.Cast<PdfPage>().Select(p => (int)Math.Round(p.MediaBox.Width)).ToArray());
+        Assert.Equal([0, 90, 0], doc.Pages.Cast<PdfPage>().Select(p => p.Rotate).ToArray());
+    }
+
+    [Fact]
+    public void Thumbnail_fits_box()
+    {
+        var bytes = File.ReadAllBytes(MakePdf("a.pdf", 1));
+        using var thumb = new MagickImage(PdfOps.Thumbnail(bytes, 0, 120));
+        Assert.True(thumb.Width <= 120 && thumb.Height <= 120);
+        Assert.True(thumb.Width == 120 || thumb.Height == 120);
+    }
+}

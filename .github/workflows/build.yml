@@ -27,15 +27,11 @@ jobs:
           cache: true
           cache-dependency-path: '**/*.csproj'
 
-      - name: Baixar FFmpeg (build GPL do BtbN)
+      - name: Baixar FFmpeg, QPDF e Ghostscript
         shell: pwsh
-        run: |
-          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
-          Invoke-WebRequest $url -OutFile ffmpeg.zip
-          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-tmp
-          New-Item -ItemType Directory -Force ffmpeg | Out-Null
-          Copy-Item (Get-ChildItem ffmpeg-tmp -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName ffmpeg/
-          "MULTILITY_FFMPEG=$PWD\ffmpeg\ffmpeg.exe" | Out-File -Append $env:GITHUB_ENV
+        run: ./.github/scripts/baixar-ferramentas.ps1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Testes
         run: dotnet test tests/Multility.Core.Tests -c Release
@@ -49,8 +45,8 @@ jobs:
       - name: Montar pacote
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force publish/ffmpeg | Out-Null
-          Copy-Item ffmpeg/ffmpeg.exe publish/ffmpeg/
+          # Programas externos em subpastas ao lado do Multility.exe.
+          Copy-Item tools/* publish/ -Recurse -Force
           Remove-Item publish/*.pdb -ErrorAction SilentlyContinue
           Compress-Archive -Path publish/* -DestinationPath Multility-win-x64.zip
 

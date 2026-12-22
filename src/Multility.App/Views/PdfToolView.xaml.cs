@@ -20,6 +20,12 @@ public partial class PdfToolView : UserControl
                 {
                     if (e.PropertyName == nameof(PdfToolViewModel.ResultIsError)) UpdateResultBar();
                 };
+                vm.PasswordsCleared += (_, _) =>
+                {
+                    ProtectPassword.Clear();
+                    ProtectConfirm.Clear();
+                    UnlockPassword.Clear();
+                };
                 UpdateResultBar();
             }
         };
@@ -29,6 +35,14 @@ public partial class PdfToolView : UserControl
 
     private void UpdateResultBar() =>
         ResultBar.BorderBrush = (Brush)FindResource(ViewModel?.ResultIsError == true ? "Danger" : "Success");
+
+    private void OnPasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { } vm) return;
+        if (ReferenceEquals(sender, ProtectConfirm)) vm.PasswordConfirm = ProtectConfirm.Password;
+        else if (ReferenceEquals(sender, UnlockPassword)) vm.Password = UnlockPassword.Password;
+        else vm.Password = ProtectPassword.Password;
+    }
 
     private void OnBrowse(object sender, RoutedEventArgs e)
     {

@@ -80,6 +80,7 @@ public sealed class ShellViewModel : Observable
     {
         Converter = converter;
         Pdf = new PdfToolViewModel();
+        PdfPages = new PdfPagesViewModel();
         _prefsPath = prefsPath ?? UserPrefs.DefaultPath;
         Prefs = UserPrefs.Load(_prefsPath);
 
@@ -107,6 +108,7 @@ public sealed class ShellViewModel : Observable
     public void SavePrefs() => Prefs.Save(_prefsPath);
     public ConverterViewModel Converter { get; }
     public PdfToolViewModel Pdf { get; }
+    public PdfPagesViewModel PdfPages { get; }
 
     public ObservableCollection<NavItemViewModel> Nav { get; } = [];
     public ObservableCollection<NavItemViewModel> Categories { get; } = [];
@@ -269,6 +271,11 @@ public sealed class ShellViewModel : Observable
             pdf.AddPaths(files);
             return;
         }
+        if (CurrentTool is PdfPagesViewModel pages)
+        {
+            pages.AddPaths(files);
+            return;
+        }
 
         _droppedPaths = files;
         var kinds = files.Select(FileKinds.Detect).ToList();
@@ -309,6 +316,15 @@ public sealed class ShellViewModel : Observable
         Notice = null;
         Prefs.Touch(tool.Id);
         Prefs.Save(_prefsPath);
+
+        if (tool.Id == "reorder-pdf")
+        {
+            PdfPages.AddPaths(_droppedPaths);
+            ClearDrop();
+            CurrentToolName = tool.Name;
+            CurrentTool = PdfPages;
+            return;
+        }
 
         if (PdfToolRunner.ToolIds.Contains(tool.Id))
         {

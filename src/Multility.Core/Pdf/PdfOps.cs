@@ -168,6 +168,43 @@ public static class PdfOps
     }
 
     /// <summary>
+    /// Monta um PDF novo com as páginas na ordem do plano (número da página original, a partir de 1, e rotação extra
+    /// em graus). Páginas fora do plano são descartadas; uma página pode aparecer mais de uma vez.
+    /// </summary>
+    public static void Rearrange(string input, IReadOnlyList<(int Page, int Rotation)> plan, string output)
+    {
+        if (plan.Count == 0) throw new ConversionException("O resultado ficaria sem páginas.");
+        using var source = Open(input, PdfDocumentOpenMode.Import);
+        using var doc = NewDocument();
+        foreach (var (pageNumber, rotation) in plan)
+        {
+            if (pageNumber < 1 || pageNumber > source.PageCount)
+            {
+                throw new ConversionException($"Página {pageNumber} não existe.");
+            }
+            var page = doc.AddPage(source.Pages[pageNumber - 1]);
+            if (rotation % 360 != 0) page.Rotate = Normalize(page.Rotate + rotation);
+        }
+        Save(doc, output);
+    }
+
+    /// <summary>Miniatura PNG de uma página (índice a partir de 0), cabendo em <paramref name="maxPixels"/>.</summary>
+    public static byte[] Thumbnail(byte[] pdf, int pageIndex, int maxPixels = 220)
+    {
+        using var ms = new MemoryStream();
+        var options = new PDFtoImage.RenderOptions
+        {
+            Width = maxPixels,
+            Height = maxPixels,
+            WithAspectRatio = true,
+            WithAnnotations = true,
+            AntiAliasing = PDFtoImage.PdfAntiAliasing.All,
+        };
+        PDFtoImage.Conversion.SavePng(ms, pdf, pageIndex, options: options);
+        return ms.ToArray();
+    }
+
+    /// <summary>
     /// Intercala digitalizações de frente e verso feitas em duas passadas:
     /// frente 1, verso 1, frente 2, verso 2... Com <paramref name="backReversed"/>, o verso veio da última para a primeira.
     /// </summary>

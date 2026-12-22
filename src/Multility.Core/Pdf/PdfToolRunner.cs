@@ -18,6 +18,11 @@ public sealed record PdfToolSettings
     public double WatermarkOpacity { get; init; } = 0.25;
     public bool WatermarkDiagonal { get; init; } = true;
     public bool BackReversed { get; init; } = true;
+    public CompressionLevel Compression { get; init; } = CompressionLevel.Recommended;
+    /// <summary>Senha para proteger ou desbloquear.</summary>
+    public string Password { get; init; } = "";
+    public bool AllowPrint { get; init; } = true;
+    public bool AllowCopy { get; init; } = true;
     /// <summary>Nulo = ao lado do original.</summary>
     public string? OutputDirectory { get; init; }
 }
@@ -28,7 +33,7 @@ public static class PdfToolRunner
     public static readonly IReadOnlySet<string> ToolIds = new HashSet<string>
     {
         "merge-pdf", "split-pdf", "delete-pages", "rotate-pdf", "images-to-pdf", "pdf-to-images",
-        "page-numbers", "watermark-pdf", "interleave-pdf",
+        "page-numbers", "watermark-pdf", "interleave-pdf", "compress-pdf", "protect-pdf", "unlock-pdf",
     };
 
     /// <summary>Ferramentas que juntam a fila inteira num arquivo só (a ordem da fila importa).</summary>
@@ -70,8 +75,41 @@ public static class PdfToolRunner
         }
     }, ct);
 
-    public static Task<IReadOnlyList<string>> RunPerFileAsync(string toolId, string input, PdfToolSettings s,
-        IProgress<double>? progress = null, CancellationToken ct = default) => Task.Run<IReadOnlyList<string>>(() =>
+    /// <summary>
+    /// Executa uma ferramenta num PDF. Lista vazia = nada a fazer (ex.: a compressão não reduziria o arquivo).
+    /// </summary>
+    public static async Task<IReadOnlyList<string>> RunPerFileAsync(string toolId, string input, PdfToolSettings s,
+        IProgress<double>? progress = null, CancellationToken ct = default)
+    {
+        switch (toolId)
+        {
+            case "compress-pdf":
+            {
+                var result = await PdfCompressor.CompressAsync(input,
+                    OutputPaths.WithSuffix(input, "_comprimido", ".pdf", s.OutputDirectory), s.Compression, ct).ConfigureAwait(false);
+                progress?.Report(1);
+                return result.OutputPath is { } path ? [path] : [];
+            }
+            case "protect-pdf":
+            {
+                var output = OutputPaths.WithSuffix(input, "_protegido", ".pdf", s.OutputDirectory);
+                await PdfSecurity.ProtectAsync(input, output, s.Password, s.AllowPrint, s.AllowCopy, ct).ConfigureAwait(false);
+                progress?.Report(1);
+                return [output];
+            }
+            case "unlock-pdf":
+            {
+                var output = OutputPaths.WithSuffix(input, "_desbloqueado", ".pdf", s.OutputDirectory);
+                await PdfSecurity.UnlockAsync(input, output, s.Password, ct).ConfigureAwait(false);
+                progress?.Report(1);
+                return [output];
+            }
+        }
+        return await Task.Run(() => RunSync(toolId, input, s, progress, ct), ct).ConfigureAwait(false);
+    }
+
+    private static IReadOnlyList<string> RunSync(string toolId, string input, PdfToolSettings s, IProgress<double>? progress,
+        CancellationToken ct)
     {
         string Single(string suffix) => OutputPaths.WithSuffix(input, suffix, ".pdf", s.OutputDirectory);
 
@@ -108,5 +146,5 @@ public static class PdfToolRunner
         }
         progress?.Report(1);
         return [output];
-    }, ct);
+    }
 }
