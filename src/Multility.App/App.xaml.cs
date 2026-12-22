@@ -95,6 +95,9 @@ public partial class App : Application
         shell.Metadata.Completed += notify;
         shell.Ocr.Completed += notify;
 
+        // Desligar/sair do Windows: a janela não pode cancelar o fechamento (ela só se esconde no "X").
+        SessionEnding += (_, _) => _window.AllowClose = true;
+
         _pipeCts = new CancellationTokenSource();
         _ = ListenForOtherInstancesAsync(_pipeCts.Token);
 

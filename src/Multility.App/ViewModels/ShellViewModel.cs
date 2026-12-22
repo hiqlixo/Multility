@@ -396,6 +396,14 @@ public sealed class ShellViewModel : Observable
             : null;
         if (target is not null)
         {
+            // A mesma tela atende várias ferramentas: enquanto processa, não troca (o título mudaria e as opções não).
+            if (target.IsBusy && target.Tool.Id != tool.Id)
+            {
+                Notice = $"{target.Tool.Name} ainda está processando. Abra {tool.Name} quando terminar.";
+                CurrentToolName = target.Tool.Name;
+                CurrentTool = target;
+                return;
+            }
             target.Configure(tool);
             var files = _droppedPaths.Where(target.Accepts).ToList();
             if (files.Count > 0) target.AddPaths(files);
