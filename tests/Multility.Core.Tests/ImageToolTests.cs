@@ -196,11 +196,17 @@ public sealed class ImageToolTests : IDisposable
         var secret = Out("segredo.txt");
         File.WriteAllText(secret, "linha 1\nlinha 2\nlinha 3\nlinha 4\nlinha 5\n");
         var settings = new MagickReadSettings { FontPointsize = 20 };
-        using var raw = new MagickImage("label:@" + secret, settings);
         using var safe = new MagickImage("label:" + ImageOps.LiteralLabel("@" + secret), settings);
         using var oneLine = new MagickImage("label:x", settings);
-        Assert.True(raw.Height > oneLine.Height * 3); // sem escape, o ImageMagick abriria o arquivo
         Assert.Equal(oneLine.Height, safe.Height);
+
+        // Sem escape, o ImageMagick abriria o arquivo (Linux) ou recusaria pela política de segurança (Windows).
+        try
+        {
+            using var raw = new MagickImage("label:@" + secret, settings);
+            Assert.True(raw.Height > oneLine.Height * 3);
+        }
+        catch (MagickPolicyErrorException) { }
 
         Assert.Equal("100%% \\\\n", ImageOps.LiteralLabel("100% \\n"));
     }
