@@ -142,6 +142,8 @@ public partial class App : Application
 
     private void ExitApp()
     {
+        // Editor Markdown com arquivo alterado: pergunta se salva antes de sair (Cancelar mantém o app aberto).
+        if (_window?.ViewModel.Markdown.ConfirmDiscardChanges() == false) return;
         if (_window is not null)
         {
             _window.AllowClose = true;

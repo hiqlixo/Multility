@@ -21,6 +21,7 @@ public sealed class HashFileViewModel : Observable
 {
     private bool _isBusy = true;
     private double _progress;
+    private string _status = "Na fila";
     private IReadOnlyList<HashRow> _rows = [];
     private string? _match;
     private string? _error;
@@ -29,14 +30,21 @@ public sealed class HashFileViewModel : Observable
     {
         Path = path;
         Name = System.IO.Path.GetFileName(path);
-        SizeText = File.Exists(path) ? ConversionService.FormatSize(new FileInfo(path).Length) : "";
+        try { SizeText = ConversionService.FormatSize(new FileInfo(path).Length); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { SizeText = ""; }
+        CancelCommand = new RelayCommand(_ => Cancellation.Cancel(), _ => IsBusy);
     }
 
     public string Path { get; }
     public string Name { get; }
     public string SizeText { get; }
+    /// <summary>Cancela só este arquivo (o botão no cartão); "Limpar lista" cancela todos.</summary>
+    public CancellationTokenSource Cancellation { get; } = new();
+    public RelayCommand CancelCommand { get; }
     public bool IsBusy { get => _isBusy; set => Set(ref _isBusy, value); }
     public double Progress { get => _progress; set => Set(ref _progress, value); }
+    /// <summary>"Na fila", "Calculando… 37%" enquanto trabalha.</summary>
+    public string Status { get => _status; set => Set(ref _status, value); }
     public IReadOnlyList<HashRow> Rows { get => _rows; set => Set(ref _rows, value); }
     public FileHashes? Hashes { get; set; }
     public string? Error { get => _error; set { if (Set(ref _error, value)) Raise(nameof(HasError)); } }
@@ -57,11 +65,15 @@ public sealed class HashFileViewModel : Observable
     }
 }
 
-/// <summary>Hash de arquivo: MD5, SHA-1, SHA-256 e SHA-512, e conferência com um hash colado.</summary>
+/// <summary>
+/// Hash de arquivo: MD5, SHA-1, SHA-256 e SHA-512, e conferência com um hash colado. Os arquivos entram numa fila e são
+/// lidos um por vez, fora da thread da tela; cada um pode ser cancelado (arquivos de vários GB levam minutos).
+/// </summary>
 public sealed class HashViewModel : Observable
 {
+    private readonly Queue<HashFileViewModel> _queue = new();
     private string _expected = "";
-    private CancellationTokenSource? _cts;
+    private bool _running;
 
     public HashViewModel()
     {
@@ -70,8 +82,12 @@ public sealed class HashViewModel : Observable
             if (p is not string s) return;
             try { Clipboard.SetText(s); } catch (System.Runtime.InteropServices.ExternalException) { }
         });
-        ClearCommand = new RelayCommand(_ => { _cts?.Cancel(); Files.Clear(); Raise(nameof(HasFiles)); });
-        PasteExpectedCommand = new RelayCommand(_ => { if (Clipboard.ContainsText()) Expected = Clipboard.GetText(); });
+        ClearCommand = new RelayCommand(_ => Clear());
+        PasteExpectedCommand = new RelayCommand(_ =>
+        {
+            try { if (Clipboard.ContainsText()) Expected = Clipboard.GetText(); }
+            catch (System.Runtime.InteropServices.ExternalException) { }
+        });
     }
 
     public ObservableCollection<HashFileViewModel> Files { get; } = [];
@@ -91,38 +107,90 @@ public sealed class HashViewModel : Observable
     public RelayCommand ClearCommand { get; }
     public RelayCommand PasteExpectedCommand { get; }
 
-    public async void AddPaths(IEnumerable<string> paths)
+    public void AddPaths(IEnumerable<string> paths)
     {
-        var files = paths.SelectMany(p => Directory.Exists(p) ? Directory.EnumerateFiles(p) : [p]).Where(File.Exists).ToList();
-        if (files.Count == 0) return;
-        _cts ??= new CancellationTokenSource();
-        var ct = _cts.Token;
-        var items = files.Select(f => new HashFileViewModel(f)).ToList();
-        foreach (var item in items) Files.Insert(0, item);
-        Raise(nameof(HasFiles));
-
-        foreach (var item in items)
+        var files = new List<string>();
+        foreach (var p in paths)
         {
-            if (ct.IsCancellationRequested) break;
             try
             {
-                var progress = new Progress<double>(v => item.Progress = v * 100);
-                var h = await Task.Run(() => FileHasher.ComputeAsync(item.Path, progress, ct), ct);
-                item.Hashes = h;
-                item.Rows = h.All.Select(x => new HashRow(x.Name, x.Value)).ToList();
-                item.Compare(Expected);
+                if (Directory.Exists(p)) files.AddRange(Directory.EnumerateFiles(p));
+                else if (File.Exists(p)) files.Add(p);
             }
-            catch (OperationCanceledException) { break; }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                item.Error = "Não foi possível ler: " + ex.Message;
-            }
-            finally
-            {
-                item.IsBusy = false;
+                // Pasta sem permissão: ignora e segue com o resto.
             }
         }
+        if (files.Count == 0) return;
+        foreach (var f in files)
+        {
+            var item = new HashFileViewModel(f);
+            Files.Insert(0, item);
+            _queue.Enqueue(item);
+        }
+        Raise(nameof(HasFiles));
+        _ = ProcessQueueAsync();
+    }
 
-        if (ct.IsCancellationRequested) { _cts.Dispose(); _cts = null; }
+    private void Clear()
+    {
+        foreach (var f in Files) f.Cancellation.Cancel();
+        _queue.Clear();
+        Files.Clear();
+        Raise(nameof(HasFiles));
+    }
+
+    private async Task ProcessQueueAsync()
+    {
+        if (_running) return;
+        _running = true;
+        try
+        {
+            while (_queue.TryDequeue(out var item))
+            {
+                var ct = item.Cancellation.Token;
+                try
+                {
+                    ct.ThrowIfCancellationRequested();
+                    item.Status = "Calculando…";
+                    var progress = new Progress<double>(v =>
+                    {
+                        // O Progress entrega depois, na thread da tela: ignora avisos que chegam após o fim.
+                        if (!item.IsBusy || ct.IsCancellationRequested) return;
+                        item.Progress = v * 100;
+                        item.Status = $"Calculando… {v * 100:0}%";
+                    });
+                    var h = await Task.Run(() => FileHasher.ComputeAsync(item.Path, progress, ct), ct);
+                    item.Hashes = h;
+                    item.Rows = h.All.Select(x => new HashRow(x.Name, x.Value)).ToList();
+                    item.Compare(Expected);
+                }
+                catch (OperationCanceledException)
+                {
+                    item.Error = "Cancelado.";
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    item.Error = ex is UnauthorizedAccessException
+                        ? "Sem permissão para ler este arquivo."
+                        : "Não foi possível ler (o arquivo está em uso ou foi removido?): " + ex.Message;
+                }
+                catch (Exception ex)
+                {
+                    // Qualquer outra falha fica no cartão do arquivo; a fila segue com os próximos.
+                    item.Error = "Não foi possível calcular: " + ex.Message;
+                }
+                finally
+                {
+                    item.IsBusy = false;
+                    item.Status = "";
+                }
+            }
+        }
+        finally
+        {
+            _running = false;
+        }
     }
 }

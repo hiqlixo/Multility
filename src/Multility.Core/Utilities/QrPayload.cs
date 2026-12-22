@@ -17,6 +17,10 @@ public static class QrPayload
         if (security != WifiSecurity.None)
         {
             if (string.IsNullOrEmpty(password)) throw new ConversionException("Informe a senha da rede ou escolha \"Sem senha\".");
+            // WPA aceita de 8 a 63 caracteres (ou a chave de 64 dígitos hexadecimais): fora disso o celular não conecta.
+            if (security == WifiSecurity.Wpa && password.Length is < 8 or > 64
+                || security == WifiSecurity.Wpa && password.Length == 64 && !password.All(Uri.IsHexDigit))
+                throw new ConversionException($"Senha WPA tem de 8 a 63 caracteres (esta tem {password.Length}).");
             sb.Append("P:").Append(EscapeWifi(password)).Append(';');
         }
         if (hidden) sb.Append("H:true;");
@@ -104,6 +108,10 @@ public static class QrPayload
         }
         if (!fields.TryGetValue("S", out var ssid)) return null;
         fields.TryGetValue("P", out var password);
+        // Alguns geradores põem aspas em volta ("S:\"Casa\";").
+        static string? Unquote(string? v) => v is { Length: >= 2 } && v[0] == '"' && v[^1] == '"' ? v[1..^1] : v;
+        ssid = Unquote(ssid)!;
+        password = Unquote(password);
         fields.TryGetValue("T", out var type);
         fields.TryGetValue("H", out var hidden);
         var security = type?.ToUpperInvariant() switch

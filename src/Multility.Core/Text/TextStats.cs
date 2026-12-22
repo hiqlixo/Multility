@@ -29,14 +29,38 @@ public sealed record TextStats(
         text = (text ?? "").Replace("\r\n", "\n").Replace('\r', '\n');
         var words = WordRx.Matches(text).Count;
         // Caracteres como o usuário vê (emoji e acentos combinados contam 1).
-        var chars = new StringInfo(text.Replace("\n", "")).LengthInTextElements;
-        var noSpaces = new StringInfo(string.Concat(text.Where(c => !char.IsWhiteSpace(c)))).LengthInTextElements;
+        var chars = VisibleLength(text, skipWhitespace: false);
+        var noSpaces = VisibleLength(text, skipWhitespace: true);
         var trimmed = text.Trim();
         var lines = trimmed.Length == 0 ? 0 : trimmed.Split('\n').Length;
         var paragraphs = trimmed.Length == 0 ? 0 : ParagraphRx.Split(trimmed).Count(p => p.Trim().Length > 0);
         var sentences = SentenceRx.Matches(trimmed).Count(m => m.Value.Trim().Length > 0);
         return new TextStats(words, chars, noSpaces, lines, paragraphs, sentences,
             TimeSpan.FromMinutes(words / (double)ReadingWpm), TimeSpan.FromMinutes(words / (double)SpeakingWpm));
+    }
+
+    /// <summary>
+    /// Caracteres percebidos (grafemas), sem quebras de linha. Texto comum (sem emoji nem acento combinado) é contado direto,
+    /// sem a segmentação Unicode, que é lenta em textos de vários megabytes.
+    /// </summary>
+    private static int VisibleLength(string text, bool skipWhitespace)
+    {
+        var simple = true;
+        var count = 0;
+        foreach (var c in text)
+        {
+            if (c == '\n' || (skipWhitespace && char.IsWhiteSpace(c))) continue;
+            if (c >= '\u0300' && char.GetUnicodeCategory(c) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark
+                    or UnicodeCategory.EnclosingMark or UnicodeCategory.Format or UnicodeCategory.Surrogate)
+            {
+                simple = false;
+                break;
+            }
+            count++;
+        }
+        if (simple) return count;
+        var filtered = skipWhitespace ? string.Concat(text.Where(c => !char.IsWhiteSpace(c))) : text.Replace("\n", "");
+        return new StringInfo(filtered).LengthInTextElements;
     }
 
     public static string FormatDuration(TimeSpan t)

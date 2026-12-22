@@ -31,11 +31,20 @@ public sealed class DiffViewModel : Observable, ITextFileTarget
     private string? _notice;
     private string _oldTitle = "Original";
     private string _newTitle = "Nova versão";
+    private readonly LiveWork _work = new();
 
     public DiffViewModel()
     {
-        SwapCommand = new RelayCommand(_ => (Old, New) = (New, Old));
+        SwapCommand = new RelayCommand(_ =>
+        {
+            // Os nomes de arquivo acompanham o texto; os títulos padrão ficam no lugar.
+            var (oldTitle, newTitle) = (OldTitle, NewTitle);
+            OldTitle = newTitle == "Nova versão" ? "Original" : newTitle;
+            NewTitle = oldTitle == "Original" ? "Nova versão" : oldTitle;
+            (Old, New) = (New, Old);
+        });
         ClearCommand = new RelayCommand(_ => { Old = New = ""; OldTitle = "Original"; NewTitle = "Nova versão"; });
+        _work.BusyChanged += busy => { if (busy) Summary = "Comparando…"; };
     }
 
     public string Old { get => _old; set { if (Set(ref _old, value ?? "")) Recompute(); } }
@@ -93,16 +102,32 @@ public sealed class DiffViewModel : Observable, ITextFileTarget
     {
         if (Old.Length == 0 && New.Length == 0)
         {
+            _work.Cancel();
             Lines = [];
             Summary = "Cole as duas versões para ver as diferenças.";
             return;
         }
-        var r = TextDiff.Compare(Old, New, IgnoreCase, IgnoreWhitespace);
-        IEnumerable<DiffLine> lines = r.Lines;
-        if (OnlyChanges) lines = lines.Where(l => l.Kind != DiffKind.Equal);
-        Lines = lines.Select(l => new DiffLineViewModel(l.Kind, l.OldNumber?.ToString() ?? "", l.NewNumber?.ToString() ?? "", l.Pieces)).ToList();
-        Summary = r.Identical
-            ? "Os textos são iguais."
-            : $"{r.Removed} {(r.Removed == 1 ? "linha removida" : "linhas removidas")} · {r.Added} {(r.Added == 1 ? "linha adicionada" : "linhas adicionadas")}";
+        // Copia o que o cálculo usa; textos grandes são comparados em segundo plano.
+        var (oldText, newText, ignoreCase, ignoreWhitespace, onlyChanges) = (Old, New, IgnoreCase, IgnoreWhitespace, OnlyChanges);
+        _work.Run(oldText.Length + newText.Length, () =>
+        {
+            var r = TextDiff.Compare(oldText, newText, ignoreCase, ignoreWhitespace);
+            IEnumerable<DiffLine> lines = r.Lines;
+            if (onlyChanges) lines = lines.Where(l => l.Kind != DiffKind.Equal);
+            var rows = lines.Select(l => new DiffLineViewModel(l.Kind, l.OldNumber?.ToString() ?? "", l.NewNumber?.ToString() ?? "", l.Pieces))
+                .ToList();
+            var summary = r.Identical
+                ? "Os textos são iguais."
+                : $"{r.Removed:N0} {(r.Removed == 1 ? "linha removida" : "linhas removidas")} · {r.Added:N0} {(r.Added == 1 ? "linha adicionada" : "linhas adicionadas")}";
+            return (rows, summary);
+        }, result =>
+        {
+            Lines = result.rows;
+            Summary = result.summary;
+        }, ex =>
+        {
+            Lines = [];
+            Summary = "Não foi possível comparar: " + ex.Message;
+        });
     }
 }

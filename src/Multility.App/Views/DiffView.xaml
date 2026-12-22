@@ -85,8 +85,8 @@
                             <Border x:Name="Row" Padding="0,1">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="44" />
-                                        <ColumnDefinition Width="44" />
+                                        <ColumnDefinition Width="52" />
+                                        <ColumnDefinition Width="52" />
                                         <ColumnDefinition Width="20" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>

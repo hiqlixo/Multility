@@ -110,9 +110,16 @@ public sealed class UnitConverterViewModel : Observable, IDiagnosticInput
             Error = "Digite um número, como 12,5 ou 1.250.";
             return;
         }
-        Error = null;
-        foreach (var r in UnitConverter.ConvertAll(Category.Value, value, Unit.Value))
-            Rows.Add(new UnitRowViewModel(r.Unit, r.Text, r.Unit.Id == Unit.Value.Id));
+        try
+        {
+            foreach (var r in UnitConverter.ConvertAll(Category.Value, value, Unit.Value))
+                Rows.Add(new UnitRowViewModel(r.Unit, r.Text, r.Unit.Id == Unit.Value.Id));
+            Error = null;
+        }
+        catch (Core.ConversionException ex)
+        {
+            Error = ex.Message;
+        }
     }
 
     private void Copy(UnitRowViewModel? row)

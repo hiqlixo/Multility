@@ -13,6 +13,7 @@ public sealed class PasswordViewModel : Observable
 
     private readonly DispatcherTimer _clearTimer = new() { Interval = TimeSpan.FromSeconds(ClearAfterSeconds) };
     private string? _copied;
+    private bool _retried;
     private Choice<bool> _mode;
     private int _length = 20;
     private bool _upper = true, _lower = true, _digits = true, _symbols = true, _avoidAmbiguous = true;
@@ -30,6 +31,8 @@ public sealed class PasswordViewModel : Observable
         GenerateCommand = new RelayCommand(_ => Generate());
         CopyCommand = new RelayCommand(_ => Copy());
         Generate();
+        // Sair do app antes dos 30 s não pode deixar a senha na área de transferência.
+        if (Application.Current is { } app) app.Dispatcher.ShutdownStarted += (_, _) => { if (_copied is not null) ClearClipboard(); };
     }
 
     public IReadOnlyList<Choice<bool>> Modes { get; } = [new("Senha", false), new("Frase-senha", true)];
@@ -93,11 +96,19 @@ public sealed class PasswordViewModel : Observable
     {
         try
         {
-            Clipboard.SetText(Value);
+            // Fora do histórico (Win+V) e da sincronização entre aparelhos: a senha não fica guardada pelo Windows.
+            var data = new DataObject();
+            data.SetText(Value, TextDataFormat.UnicodeText);
+            data.SetData("ExcludeClipboardContentFromMonitorProcessing", new System.IO.MemoryStream(BitConverter.GetBytes(1)));
+            data.SetData("CanIncludeInClipboardHistory", new System.IO.MemoryStream(BitConverter.GetBytes(0)));
+            data.SetData("CanUploadToCloudClipboard", new System.IO.MemoryStream(BitConverter.GetBytes(0)));
+            Clipboard.SetDataObject(data, copy: true);
             _copied = Value;
+            _retried = false;
             _clearTimer.Stop();
+            _clearTimer.Interval = TimeSpan.FromSeconds(ClearAfterSeconds);
             _clearTimer.Start();
-            Notice = $"Copiada. A área de transferência será limpa em {ClearAfterSeconds} s.";
+            Notice = $"Copiada (fora do histórico do Windows). A área de transferência será limpa em {ClearAfterSeconds} s.";
         }
         catch (System.Runtime.InteropServices.ExternalException)
         {
@@ -110,11 +121,30 @@ public sealed class PasswordViewModel : Observable
         _clearTimer.Stop();
         try
         {
-            // Só limpa se ainda for a senha copiada daqui.
-            if (_copied is not null && Clipboard.ContainsText() && Clipboard.GetText() == _copied) Clipboard.Clear();
-            Notice = "Área de transferência limpa.";
+            // Só limpa se ainda for a senha copiada daqui (o usuário pode ter copiado outra coisa depois).
+            if (_copied is not null && Clipboard.ContainsText() && Clipboard.GetText() == _copied)
+            {
+                Clipboard.Clear();
+                Notice = "Área de transferência limpa.";
+            }
+            else
+            {
+                Notice = null;
+            }
         }
-        catch (System.Runtime.InteropServices.ExternalException) { }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            // Outro programa segurando a área de transferência: tenta de novo daqui a pouco.
+            if (_copied is not null && !_retried)
+            {
+                _retried = true;
+                _clearTimer.Interval = TimeSpan.FromSeconds(2);
+                _clearTimer.Start();
+                return;
+            }
+        }
+        _retried = false;
+        _clearTimer.Interval = TimeSpan.FromSeconds(ClearAfterSeconds);
         _copied = null;
     }
 }

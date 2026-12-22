@@ -20,6 +20,12 @@ public class UnitConverterTests
     [InlineData("2e3", 2000)]
     [InlineData("1,5 × 10^20", 1.5e20)]
     [InlineData("2 × 10^-3", 0.002)]
+    [InlineData("1.250", 1250)]
+    [InlineData("-12.500", -12500)]
+    [InlineData("0.250", 0.25)]
+    [InlineData("1.2500", 1.25)]
+    [InlineData("3.14159", 3.14159)]
+    [InlineData("1.250e3", 1250)]
     public void Parse_AcceptsCommaAndDot(string text, double expected)
     {
         Assert.True(NumberText.TryParse(text, out var v));
@@ -42,6 +48,20 @@ public class UnitConverterTests
     [InlineData(1.5e-12, "1,5 × 10^-12")]
     public void Format_IsReadable(double value, string expected) => Assert.Equal(expected, NumberText.Format(value));
 
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(15998.7)]
+    [InlineData(1250)]
+    [InlineData(-40)]
+    [InlineData(0.000123457)]
+    [InlineData(1.5e20)]
+    public void Format_ThenParse_RoundTrips(double value)
+    {
+        // Clicar numa linha do conversor reaproveita o texto mostrado: "1.000" não pode virar 1.
+        Assert.True(NumberText.TryParse(NumberText.Format(value), out var back));
+        Assert.Equal(value, back, 6);
+    }
+
     [Fact]
     public void Length_InchesAndMiles()
     {
@@ -58,6 +78,15 @@ public class UnitConverterTests
         Assert.Equal(37, UnitConverter.Convert("temperature", 98.6, "f", "c"), 9);
         var all = UnitConverter.ConvertAll(UnitConverter.Category("temperature"), 32, UnitConverter.Category("temperature").Unit("f"));
         Assert.Equal("0", all.Single(r => r.Unit.Id == "c").Text);
+    }
+
+    [Fact]
+    public void Temperature_BelowAbsoluteZero_IsAnError()
+    {
+        var t = UnitConverter.Category("temperature");
+        Assert.Throws<ConversionException>(() => UnitConverter.ConvertAll(t, -300, t.Unit("c")));
+        Assert.Throws<ConversionException>(() => UnitConverter.ConvertAll(t, -1, t.Unit("k")));
+        Assert.Equal("0", UnitConverter.ConvertAll(t, -273.15, t.Unit("c")).Single(r => r.Unit.Id == "k").Text);
     }
 
     [Fact]
@@ -153,6 +182,44 @@ public class DateCalcTests
     }
 
     [Fact]
+    public void Difference_ShortMonthsAndLeapDay_CompleteOnTheFirst()
+    {
+        // 31/01 → fevereiro: o mês se completa em 01/03, sem pular de "28 dias" para "1 mês e 1 dia".
+        Assert.Equal("28 dias", DateCalc.Describe(DateCalc.Difference(new(2026, 1, 31), new(2026, 2, 28))));
+        Assert.Equal("1 mês", DateCalc.Describe(DateCalc.Difference(new(2026, 1, 31), new(2026, 3, 1))));
+        Assert.Equal("1 mês e 29 dias", DateCalc.Describe(DateCalc.Difference(new(2026, 1, 31), new(2026, 3, 30))));
+        Assert.Equal("2 meses", DateCalc.Describe(DateCalc.Difference(new(2026, 1, 31), new(2026, 3, 31))));
+
+        // Nascido em 29/02/2024: em 28/02/2025 ainda não fez 1 ano; faz em 01/03/2025; em 2028 (bissexto), em 29/02.
+        var leap = new DateOnly(2024, 2, 29);
+        Assert.Equal("11 meses e 30 dias", DateCalc.Describe(DateCalc.Difference(leap, new(2025, 2, 28))));
+        Assert.Equal("1 ano", DateCalc.Describe(DateCalc.Difference(leap, new(2025, 3, 1))));
+        Assert.Equal("4 anos", DateCalc.Describe(DateCalc.Difference(leap, new(2028, 2, 29))));
+        Assert.False(DateCalc.IsBirthday(leap, new(2025, 2, 28)));
+        Assert.True(DateCalc.IsBirthday(leap, new(2025, 3, 1)));
+        Assert.Equal((new DateOnly(2025, 3, 1), 1), DateCalc.NextBirthday(leap, new(2025, 2, 28)));
+        Assert.Equal((new DateOnly(2028, 2, 29), 4), DateCalc.NextBirthday(leap, new(2027, 3, 1)));
+        Assert.Equal((new DateOnly(2027, 5, 15), 37), DateCalc.NextBirthday(new(1990, 5, 15), new(2026, 12, 22)));
+        Assert.Equal((new DateOnly(2027, 5, 15), 37), DateCalc.NextBirthday(new(1990, 5, 15), new(2026, 5, 15)));
+    }
+
+    [Fact]
+    public void Weekday_WithArticle()
+    {
+        Assert.Equal("numa terça-feira", DateCalc.OnWeekday(new(1990, 5, 15)));
+        Assert.Equal("num sábado", DateCalc.OnWeekday(new(2026, 12, 26)));
+    }
+
+    [Fact]
+    public void BusinessDays_LongSpanIsFast()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var r = DateCalc.BusinessDaysBetween(new(1900, 1, 1), new(2100, 12, 31));
+        Assert.True(r.BusinessDays > 50_000);
+        Assert.True(sw.ElapsedMilliseconds < 2000, $"{sw.ElapsedMilliseconds} ms");
+    }
+
+    [Fact]
     public void BabyAge_InWeeks()
     {
         var d = DateCalc.Difference(new DateOnly(2026, 10, 1), new DateOnly(2026, 12, 22));
@@ -242,6 +309,9 @@ public class ExpressionEvaluatorTests
     [InlineData("3²", 9)]
     [InlineData("e", Math.E)]
     [InlineData("1,5e3", 1500)]
+    [InlineData("1.250,75 + 0,25", 1251)]
+    [InlineData("1,250.5", 1250.5)]
+    [InlineData("1.234.567 / 1000", 1234.567)]
     public void Precedence_AndSyntax(string expression, double expected) => Assert.Equal(expected, Eval(expression), 10);
 
     [Theory]
@@ -299,6 +369,8 @@ public class ExpressionEvaluatorTests
     [InlineData("sqrt(-1)", "Raiz quadrada de número negativo.", false)]
     [InlineData("log(0)", "Logaritmo só de número positivo.", false)]
     [InlineData("2 3", "Faltou um operador antes de “3”.", false)]
+    [InlineData("1,2,3", "Número inválido perto de “1,2,3”.", false)]
+    [InlineData("1.250,7,5", "Número inválido perto de “1.250,7,5”.", false)]
     [InlineData("2 # 3", "Caractere inválido: “#”.", false)]
     [InlineData("foo(2)", "Função ou nome desconhecido: “foo”.", false)]
     [InlineData("2.5!", "Fatorial só de inteiros não negativos.", false)]
@@ -341,6 +413,55 @@ public class QrCodeTests
         Assert.Equal("Casa;2", parsed.Value.Ssid);
         Assert.Equal("a:b,c\\d\"", parsed.Value.Password);
         Assert.True(parsed.Value.Hidden);
+    }
+
+    [Theory]
+    [InlineData("1234567")]
+    [InlineData("curta")]
+    public void Wifi_WpaPasswordTooShort_IsExplained(string password)
+    {
+        var ex = Assert.Throws<ConversionException>(() => QrPayload.Wifi("Casa", password, WifiSecurity.Wpa, hidden: false));
+        Assert.Contains("8 a 63", ex.Message);
+    }
+
+    [Fact]
+    public void Wifi_AccentsQuotesAndRoundTrip()
+    {
+        var payload = QrPayload.Wifi("Consultório \"Dr. José\"", "çã;é,\\:ok", WifiSecurity.Wpa, hidden: false);
+        var png = QrCodec.Png(payload, QrErrorLevel.M, 6);
+        var path = Temp(".png");
+        try
+        {
+            File.WriteAllBytes(path, png);
+            var read = QrCodec.DecodeFile(path);
+            Assert.Equal(payload, read);
+            var parsed = QrPayload.ParseWifi(read!)!.Value;
+            Assert.Equal("Consultório \"Dr. José\"", parsed.Ssid);
+            Assert.Equal("çã;é,\\:ok", parsed.Password);
+        }
+        finally { File.Delete(path); }
+
+        Assert.Equal("Casa", QrPayload.ParseWifi("WIFI:S:\"Casa\";T:WPA;P:\"12345678\";;")!.Value.Ssid);
+    }
+
+    [Fact]
+    public void Decode_SmallCodeInLargeScreenshot()
+    {
+        // Print de tela 4K com um QR de 2 px por módulo no canto: reduzir a imagem inteira antes de ler perdia o código.
+        var png = QrCodec.Png("https://exemplo.com.br/agenda", QrErrorLevel.M, 2);
+        using var qr = new MagickImage(png);
+        using var canvas = new MagickImage(new MagickColor("#20222B"), 3840, 2160);
+        canvas.Composite(qr, 3400, 1700, CompositeOperator.Over);
+        var path = Temp(".png");
+        try
+        {
+            canvas.Write(path, MagickFormat.Png);
+            Assert.Equal("https://exemplo.com.br/agenda", QrCodec.DecodeFile(path));
+            using var img = new MagickImage(path);
+            var bgra = img.GetPixelsUnsafe().ToByteArray(PixelMapping.BGRA)!;
+            Assert.Equal("https://exemplo.com.br/agenda", QrCodec.DecodePixels(bgra, (int)img.Width, (int)img.Height, QrPixelFormat.Bgra32));
+        }
+        finally { File.Delete(path); }
     }
 
     [Fact]
