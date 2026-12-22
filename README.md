@@ -9,7 +9,7 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "senha"… e Enter abre a ferramenta. Busca sem acentos.
 - **Área de soltar universal**: solte qualquer arquivo na janela; o Multility detecta o tipo e sugere as ferramentas certas.
 - **Ctrl+V**: cola arquivos copiados no Explorer ou uma imagem (print, foto). Imagem colada é salva em `Downloads\Multility`.
-- Ferramentas prontas: Converter imagem, Converter áudio/vídeo, Extrair áudio, 13 ferramentas de PDF, 7 de imagem e 6 de texto. As demais aparecem como "Em breve".
+- Ferramentas prontas: Converter imagem, Converter áudio/vídeo, Extrair áudio, 13 ferramentas de PDF, 7 de imagem, 6 de texto e 4 de segurança. As demais aparecem como "Em breve".
 - Favoritos e recentes ficam em `%APPDATA%\Multility\prefs.json`.
 
 ### Conversor
@@ -33,6 +33,12 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Comparar textos**: diferenças por linha e por palavra, ignorando espaços ou maiúsculas se quiser.
 - **Editor Markdown** com prévia ao lado, Ctrl+S e exportação para HTML. Sem arquivo aberto, o texto fica como rascunho local.
 - Arquivos .txt/.md soltos na janela ou abertos pelo botão são lidos em UTF-8 ou ANSI.
+
+### Segurança
+- **Gerador de senhas** (senha ou frase-senha em português; força em bits; a área de transferência é limpa 30 s depois de copiar).
+- **Hash de arquivo** (MD5, SHA-1, SHA-256, SHA-512) com conferência de um hash colado.
+- **Remover metadados** de fotos, PDFs e Word/Excel/PowerPoint (autor, empresa, GPS, câmera, datas).
+- **Anonimizar texto**: nomes (heurística), CPF, CNPJ, Cartão SUS, RG, telefone, e-mail, CEP, datas e termos extras. Sempre revise.
 
 ### PDF
 - **Juntar PDF** (aceita imagens no meio), **Imagens → PDF** (A4 com margem ou tamanho da imagem; corrige a rotação das fotos) e **Juntar frente e verso** (intercala duas digitalizações). A ordem da fila define a ordem das páginas.
@@ -69,5 +75,5 @@ Para rodar localmente, coloque `ffmpeg.exe`, o QPDF e o Ghostscript nas subpasta
 
 ## Próximos passos
 
-- Restante da v1 (42 ferramentas): OCR com Tesseract, Mídia (aparar, comprimir vídeo, GIF, volume), Utilidades (unidades, datas, QR Code, calculadora) e Segurança (senhas, hash, metadados, anonimizar).
+- Restante da v1 (42 ferramentas): OCR com Tesseract, Mídia (aparar, comprimir vídeo, GIF, volume), Utilidades (unidades, datas, QR Code, calculadora).
 - Depois: roda radial ao arrastar com tecla, menu do Explorer, instalador, pastas monitoradas.

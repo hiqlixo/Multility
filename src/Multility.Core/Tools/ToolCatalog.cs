@@ -108,12 +108,14 @@ public static class ToolCatalog
         new("calculator", "Calculadora", "Científica, com histórico", "utilities", ["conta", "matemática"], None),
 
         // Segurança
-        new("password", "Gerador de senhas", "Senhas e frases-senha", "security", ["senha", "aleatória", "segura"], None),
-        new("file-hash", "Hash de arquivo", "SHA-256 para conferir downloads", "security", ["checksum", "sha", "md5", "integridade"], []),
-        new("strip-metadata", "Remover metadados", "Imagens, PDF e documentos", "security",
-            ["privacidade", "exif", "autor"], [FileKind.Image, FileKind.Pdf]),
+        new("password", "Gerador de senhas", "Senhas e frases-senha", "security", ["senha", "aleatória", "segura"], None,
+            IsAvailable: true),
+        new("file-hash", "Hash de arquivo", "SHA-256 para conferir downloads", "security", ["checksum", "sha", "md5", "integridade"],
+            Enum.GetValues<FileKind>(), IsAvailable: true),
+        new("strip-metadata", "Remover metadados", "Imagens, PDF e Word/Excel/PowerPoint", "security",
+            ["privacidade", "exif", "autor", "gps"], [FileKind.Image, FileKind.Pdf, FileKind.Document], IsAvailable: true),
         new("anonymize-text", "Anonimizar texto", "Oculta nomes, CPF, telefone e e-mail", "security",
-            ["cpf", "lgpd", "ocultar", "privacidade"], Txt),
+            ["cpf", "lgpd", "ocultar", "privacidade", "cns"], Txt, IsAvailable: true),
     ];
 
     public static ToolInfo? ById(string id) => All.FirstOrDefault(t => t.Id == id);

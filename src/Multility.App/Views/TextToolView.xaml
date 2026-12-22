@@ -32,6 +32,32 @@
                 <!-- Maiúsculas -->
                 <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding CaseModes}" SelectedItem="{Binding CaseMode}"
                          Visibility="{Binding ShowCase, Converter={StaticResource BoolToVis}}" />
+                <!-- Anonimizar -->
+                <StackPanel Visibility="{Binding ShowAnonymize, Converter={StaticResource BoolToVis}}">
+                    <WrapPanel>
+                        <CheckBox Content="Nomes" IsChecked="{Binding AnNames}" Margin="0,4,16,4" />
+                        <CheckBox Content="CPF" IsChecked="{Binding AnCpf}" Margin="0,4,16,4" />
+                        <CheckBox Content="CNPJ" IsChecked="{Binding AnCnpj}" Margin="0,4,16,4" />
+                        <CheckBox Content="Cartão SUS" IsChecked="{Binding AnCns}" Margin="0,4,16,4" />
+                        <CheckBox Content="RG" IsChecked="{Binding AnRg}" Margin="0,4,16,4" />
+                        <CheckBox Content="Telefone" IsChecked="{Binding AnPhones}" Margin="0,4,16,4" />
+                        <CheckBox Content="E-mail" IsChecked="{Binding AnEmails}" Margin="0,4,16,4" />
+                        <CheckBox Content="CEP" IsChecked="{Binding AnCep}" Margin="0,4,16,4" />
+                        <CheckBox Content="Datas" IsChecked="{Binding AnDates}" Margin="0,4,16,4" />
+                        <CheckBox Content="Etiquetas [CPF] (desmarcado: ████)" IsChecked="{Binding AnLabels}" Margin="0,4,16,4" />
+                    </WrapPanel>
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock DockPanel.Dock="Left" Text="Ocultar também" Style="{StaticResource Muted}" VerticalAlignment="Center"
+                                   Margin="0,0,10,0" />
+                        <Grid>
+                            <TextBox x:Name="ExtraBox" Style="{StaticResource Field}" Height="30"
+                                     Text="{Binding AnExtra, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
+                            <TextBlock Text="termos separados por vírgula: hospital, nº do prontuário, cidade…" Style="{StaticResource Muted}"
+                                       Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" FontSize="12"
+                                       Visibility="{Binding Text, ElementName=ExtraBox, Converter={StaticResource EmptyToVis}}" />
+                        </Grid>
+                    </DockPanel>
+                </StackPanel>
                 <!-- Ordenar -->
                 <StackPanel Visibility="{Binding ShowSort, Converter={StaticResource BoolToVis}}">
                     <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding SortOrders}" SelectedItem="{Binding SortOrder}" />

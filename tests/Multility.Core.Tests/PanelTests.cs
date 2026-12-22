@@ -1,3 +1,4 @@
+using System.Linq;
 using Multility.Core;
 using Multility.Core.Tools;
 
@@ -74,7 +75,8 @@ public class ToolCatalogTests
 
         var mixed = ToolCatalog.SuggestFor([FileKind.Image, FileKind.Pdf]);
         Assert.All(mixed, t => Assert.True(t.AcceptsKind(FileKind.Image) && t.AcceptsKind(FileKind.Pdf)));
-        Assert.Empty(ToolCatalog.SuggestFor([FileKind.Other]));
+        // Qualquer arquivo aceita o hash; tipos desconhecidos não sugerem mais nada.
+        Assert.Equal(["file-hash"], ToolCatalog.SuggestFor([FileKind.Other]).Select(t => t.Id));
     }
 }
 

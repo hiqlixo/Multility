@@ -17,4 +17,8 @@
     <InternalsVisibleTo Include="Multility.Core.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Palavras das frases-senha (pt-BR, sem acentos). -->
+    <EmbeddedResource Include="Security\palavras.txt" LogicalName="Multility.Core.Security.palavras.txt" />
+  </ItemGroup>
 </Project>
