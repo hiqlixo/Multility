@@ -9,7 +9,7 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "senha"… e Enter abre a ferramenta. Busca sem acentos.
 - **Área de soltar universal**: solte qualquer arquivo na janela; o Multility detecta o tipo e sugere as ferramentas certas.
 - **Ctrl+V**: cola arquivos copiados no Explorer ou uma imagem (print, foto). Imagem colada é salva em `Downloads\Multility`.
-- Ferramentas prontas: Converter imagem, Converter áudio/vídeo, Extrair áudio, 13 ferramentas de PDF, 7 de imagem, 6 de texto e 4 de segurança. As demais aparecem como "Em breve".
+- Ferramentas prontas: Converter imagem, Converter áudio/vídeo, Extrair áudio, 13 ferramentas de PDF, 7 de imagem, 6 de texto, 4 de segurança e 4 utilidades. As demais aparecem como "Em breve".
 - Favoritos e recentes ficam em `%APPDATA%\Multility\prefs.json`.
 
 ### Conversor
@@ -39,6 +39,12 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Hash de arquivo** (MD5, SHA-1, SHA-256, SHA-512) com conferência de um hash colado.
 - **Remover metadados** de fotos, PDFs e Word/Excel/PowerPoint (autor, empresa, GPS, câmera, datas).
 - **Anonimizar texto**: nomes (heurística), CPF, CNPJ, Cartão SUS, RG, telefone, e-mail, CEP, datas e termos extras. Sempre revise.
+
+### Utilidades
+- **Conversor de unidades**: comprimento, massa, volume, área, temperatura, velocidade, tempo, dados (KB/MB em base 1000 e KiB/MiB em 1024), pressão (mmHg, cmH₂O, kPa, atm, bar, psi) e energia (J, cal, kcal, Wh, kWh). Mostra o valor em todas as unidades da categoria; vírgula ou ponto decimal.
+- **Datas e idade**: diferença em anos, meses e dias (e em semanas e dias), idade (com semanas de vida para bebês e próximo aniversário), somar/subtrair dias, dias úteis, semanas, meses ou anos, e dias úteis entre datas sem fins de semana e feriados nacionais (Páscoa calculada; Consciência Negra desde 2024; Carnaval e Corpus Christi como ponto facultativo, opcional).
+- **QR Code**: gera texto/link, Wi-Fi, e-mail, telefone e WhatsApp com prévia ao vivo, nível de correção e tamanho; salva PNG ou SVG e copia a imagem. Lê QR de imagens soltas, abertas ou coladas (Ctrl+V lê direto, sem salvar o print).
+- **Calculadora** científica: + − × ÷ ^ %, parênteses, raiz, sin/cos/tan em graus ou radianos, log, ln, fatorial, π, e, `ans`; "200 + 10%" dá 220. Resultado ao vivo, histórico clicável, Enter calcula e Esc limpa.
 
 ### PDF
 - **Juntar PDF** (aceita imagens no meio), **Imagens → PDF** (A4 com margem ou tamanho da imagem; corrige a rotação das fotos) e **Juntar frente e verso** (intercala duas digitalizações). A ordem da fila define a ordem das páginas.
@@ -75,5 +81,5 @@ Para rodar localmente, coloque `ffmpeg.exe`, o QPDF e o Ghostscript nas subpasta
 
 ## Próximos passos
 
-- Restante da v1 (42 ferramentas): OCR com Tesseract, Mídia (aparar, comprimir vídeo, GIF, volume), Utilidades (unidades, datas, QR Code, calculadora).
+- Restante da v1 (42 ferramentas): OCR com Tesseract, Mídia (aparar, comprimir vídeo, GIF, volume).
 - Depois: roda radial ao arrastar com tecla, menu do Explorer, instalador, pastas monitoradas.

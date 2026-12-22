@@ -101,7 +101,14 @@ jobs:
             @{ name = 'sec-senha'; args = @('--open=password') },
             @{ name = 'sec-hash'; args = @('--open=file-hash', "$am\foto1.png") },
             @{ name = 'sec-metadados'; args = @('--open=strip-metadata', '--run', "$am\foto2.png", "$am\foto1_e_outras.pdf") },
-            @{ name = 'sec-anonimizar'; args = @('--open=anonymize-text', "$am\prontuario.txt") }
+            @{ name = 'sec-anonimizar'; args = @('--open=anonymize-text', "$am\prontuario.txt") },
+            # Utilidades (painéis): --text= preenche, --mode= escolhe aba/categoria. Argumentos com espaço vão entre aspas.
+            @{ name = 'util-unidades'; args = @('--open=unit-converter', '--mode=pressure', '--text=120') },
+            @{ name = 'util-datas-idade'; args = @('--open=date-calc', '--mode=idade', '--text=15/05/1990') },
+            @{ name = 'util-datas-uteis'; args = @('--open=date-calc', '--mode=uteis', '--text=01/12/2026') },
+            @{ name = 'util-qr-gerar'; args = @('--open=qr-code', '--text=https://github.com/hiqlixo/Multility') },
+            @{ name = 'util-qr-ler'; args = @('--open=qr-code', "$am\qr-wifi.png") },
+            @{ name = 'util-calculadora'; args = @('--open=calculator', '--run', '"--text=2^10 + √16 × 3|200 + 10%|sin(30) + ans"') }
           )
           foreach ($r in $runs) {
             $a = @("--diag=$out", "--name=$($r.name)") + $r.args

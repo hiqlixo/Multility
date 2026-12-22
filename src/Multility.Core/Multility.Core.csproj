@@ -11,6 +11,9 @@
     <!-- 6.2.x é a última MIT; a 6.5 passou a AGPL com verificação de licença em tempo de execução. -->
     <PackageReference Include="PDFsharp" Version="6.2.4" />
     <PackageReference Include="PDFtoImage" Version="6.1.0" />
+    <!-- QR Code: gerar (MIT; PngByteQRCode/SvgQRCode não usam System.Drawing) e ler (Apache-2.0). -->
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>
 
   <ItemGroup>

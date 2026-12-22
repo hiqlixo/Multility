@@ -100,12 +100,14 @@ public static class ToolCatalog
         new("markdown", "Editor Markdown", "Com prévia lado a lado", "text", ["md", "editor", "notas"], Txt, IsAvailable: true),
 
         // Utilidades
-        new("unit-converter", "Conversor de unidades", "Comprimento, massa, volume e mais", "utilities",
-            ["medidas", "metros", "quilos", "litros", "temperatura"], None),
+        new("unit-converter", "Conversor de unidades", "Comprimento, massa, temperatura, pressão e mais", "utilities",
+            ["medidas", "metros", "quilos", "litros", "temperatura", "mmhg", "pressão", "calorias", "bytes"], None, IsAvailable: true),
         new("date-calc", "Datas e idade", "Diferença entre datas, idade e dias úteis", "utilities",
-            ["dias", "prazo", "aniversário", "calendário"], None),
-        new("qr-code", "QR Code", "Gera e lê QR (link, texto, Wi-Fi)", "utilities", ["qr", "código", "link", "wifi"], None),
-        new("calculator", "Calculadora", "Científica, com histórico", "utilities", ["conta", "matemática"], None),
+            ["dias", "prazo", "aniversário", "calendário", "feriados", "úteis", "semanas"], None, IsAvailable: true),
+        new("qr-code", "QR Code", "Gera e lê QR (link, texto, Wi-Fi, WhatsApp)", "utilities",
+            ["qr", "código", "link", "wifi", "whatsapp", "ler"], [FileKind.Image], IsAvailable: true),
+        new("calculator", "Calculadora", "Científica, com histórico", "utilities", ["conta", "matemática", "porcentagem"], None,
+            IsAvailable: true),
 
         // Segurança
         new("password", "Gerador de senhas", "Senhas e frases-senha", "security", ["senha", "aleatória", "segura"], None,

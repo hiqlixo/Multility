@@ -90,6 +90,9 @@ public partial class App : Application
                 if (fileTool is ImageToolViewModel img && Arg("--text") is { } text) img.WatermarkText = text;
                 if (e.Args.Contains("--run")) fileTool.RunCommand.Execute(null);
             }
+            // Utilidades (painéis): --text= preenche a entrada, --mode= escolhe aba/categoria, --run grava (calculadora).
+            if (diagDir is not null && shell.CurrentTool is IDiagnosticInput diagInput)
+                diagInput.ApplyDiagnostic(Arg("--text"), Arg("--mode"), e.Args.Contains("--run"));
         }
         if (!startInTray || files.Length > 0) _window.ShowAndActivate();
 

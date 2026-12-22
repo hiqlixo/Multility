@@ -54,6 +54,19 @@
         <DataTemplate DataType="{x:Type vm:PdfPagesViewModel}">
             <views:PdfPagesView />
         </DataTemplate>
+        <!-- Utilidades -->
+        <DataTemplate DataType="{x:Type vm:UnitConverterViewModel}">
+            <views:UnitConverterView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DateCalcViewModel}">
+            <views:DateCalcView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:QrCodeViewModel}">
+            <views:QrCodeView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CalculatorViewModel}">
+            <views:CalculatorView />
+        </DataTemplate>
 
         <!-- Item da barra lateral -->
         <Style x:Key="NavButton" TargetType="Button">

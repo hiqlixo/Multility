@@ -88,6 +88,11 @@ public sealed class ShellViewModel : Observable
         Metadata = new MetadataToolViewModel();
         Passwords = new PasswordViewModel();
         Hashes = new HashViewModel();
+        // Utilidades
+        Units = new UnitConverterViewModel();
+        Dates = new DateCalcViewModel();
+        Qr = new QrCodeViewModel();
+        Calculator = new CalculatorViewModel();
         _prefsPath = prefsPath ?? UserPrefs.DefaultPath;
         Prefs = UserPrefs.Load(_prefsPath);
 
@@ -123,6 +128,10 @@ public sealed class ShellViewModel : Observable
     public MetadataToolViewModel Metadata { get; }
     public PasswordViewModel Passwords { get; }
     public HashViewModel Hashes { get; }
+    public UnitConverterViewModel Units { get; }
+    public DateCalcViewModel Dates { get; }
+    public QrCodeViewModel Qr { get; }
+    public CalculatorViewModel Calculator { get; }
 
     public ObservableCollection<NavItemViewModel> Nav { get; } = [];
     public ObservableCollection<NavItemViewModel> Categories { get; } = [];
@@ -300,6 +309,11 @@ public sealed class ShellViewModel : Observable
             textTarget.LoadFiles(files);
             return;
         }
+        if (CurrentTool is QrCodeViewModel qr)
+        {
+            qr.LoadFiles(files);
+            return;
+        }
 
         _droppedPaths = files;
         var kinds = files.Select(FileKinds.Detect).ToList();
@@ -393,6 +407,25 @@ public sealed class ShellViewModel : Observable
             ClearDrop();
             CurrentToolName = tool.Name;
             CurrentTool = Hashes;
+            return;
+        }
+
+        // Utilidades: ferramentas de painel; o QR Code lê a imagem solta.
+        object? utility = tool.Id switch
+        {
+            "unit-converter" => Units,
+            "date-calc" => Dates,
+            "qr-code" => Qr,
+            "calculator" => Calculator,
+            _ => null,
+        };
+        if (utility is not null)
+        {
+            var images = _droppedPaths.Where(p => FileKinds.Detect(p) == FileKind.Image).ToList();
+            if (utility == Qr && images.Count > 0) Qr.LoadFiles(images);
+            ClearDrop();
+            CurrentToolName = tool.Name;
+            CurrentTool = utility;
             return;
         }
 
