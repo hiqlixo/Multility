@@ -22,8 +22,8 @@ namespace Multility.App;
 /// <summary>Converte Markdown (Markdig) em FlowDocument para a prévia, sem navegador embutido.</summary>
 public static class MarkdownRenderer
 {
-    public static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
-        .UsePipeTables().UseTaskLists().UseAutoLinks().UseEmphasisExtras().Build();
+    /// <summary>O mesmo pipeline do HTML gerado no Core (exportar e Conversor).</summary>
+    public static MarkdownPipeline Pipeline => Multility.Core.Conversion.MarkupHtml.Pipeline;
 
     private static readonly FontFamily Mono = new("Cascadia Mono, Consolas, Courier New");
 
@@ -255,28 +255,6 @@ public static class MarkdownRenderer
         }
     }
 
-    /// <summary>HTML completo e autônomo (para abrir no navegador ou enviar).</summary>
-    public static string ToHtml(string markdown, string title) =>
-        $$"""
-        <!DOCTYPE html>
-        <html lang="pt-BR">
-        <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{{System.Net.WebUtility.HtmlEncode(title)}}</title>
-        <style>
-        body { font-family: "Segoe UI", system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.55; color: #1f2328; }
-        h1, h2 { border-bottom: 1px solid #d0d7de; padding-bottom: .3em; }
-        code, pre { font-family: "Cascadia Mono", Consolas, monospace; background: #f3f4f6; border-radius: 6px; }
-        code { padding: .1em .35em; } pre { padding: .8em 1em; overflow-x: auto; } pre code { padding: 0; }
-        blockquote { margin: 0; padding-left: 1em; border-left: 3px solid #f08a4b; color: #57606a; }
-        table { border-collapse: collapse; } th, td { border: 1px solid #d0d7de; padding: .3em .7em; } th { background: #f6f8fa; }
-        a { color: #c2410c; }
-        </style>
-        </head>
-        <body>
-        {{Markdown.ToHtml(markdown ?? "", Pipeline)}}
-        </body>
-        </html>
-        """;
+    /// <summary>HTML completo e autônomo (para abrir no navegador ou enviar); gerado no Core, o mesmo do Conversor.</summary>
+    public static string ToHtml(string markdown, string title) => Multility.Core.Conversion.MarkupHtml.ToHtml(markdown, title);
 }

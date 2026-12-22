@@ -29,8 +29,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Multility.Core\Multility.Core.csproj" />
-    <!-- Markdown → prévia (BSD-2-Clause). -->
-    <PackageReference Include="Markdig" Version="1.8.0" />
+    <!-- Markdig (Markdown → prévia) vem pelo Core, que também gera o HTML do Conversor. -->
+    <!-- Markdown/HTML → PDF no Conversor: WebView2 do Windows (BSD-3-Clause; o runtime já vem no Windows 11). -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
   </ItemGroup>
 
 </Project>

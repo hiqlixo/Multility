@@ -31,7 +31,7 @@
                           StrokeThickness="2" Width="24" Height="24" Stretch="None" VerticalAlignment="Center" />
                     <TextBlock x:Name="DropText" Margin="12,0,0,0" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap"
                                Foreground="{StaticResource TextMuted}">
-                        <Run Text="Solte imagens, áudios, vídeos ou PDFs · ou " />
+                        <Run Text="Solte qualquer arquivo: imagem, áudio, vídeo, PDF, legenda, texto, CSV/JSON ou Markdown · ou " />
                         <Hyperlink Click="OnBrowse" Foreground="{StaticResource Accent}">procure no computador</Hyperlink>
                     </TextBlock>
                 </DockPanel>
@@ -89,6 +89,9 @@
                                         <!-- O conversor não tem barra de resultado: o motivo do erro aparece no próprio item. -->
                                         <TextBlock x:Name="ErrorText" Text="{Binding Error}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
                                                    Foreground="{StaticResource Danger}" Visibility="Collapsed" />
+                                        <!-- Aviso de uma conversão que deu certo (ex.: caracteres trocados por "?" no ANSI). -->
+                                        <TextBlock x:Name="WarningText" Text="{Binding Warning}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
+                                                   Foreground="{StaticResource TextMuted}" Visibility="Collapsed" />
                                     </StackPanel>
                                     <TextBlock x:Name="StatusText" Grid.Column="2" Text="{Binding Status}" FontSize="12"
                                                Foreground="{StaticResource TextMuted}" TextAlignment="Right" VerticalAlignment="Center" />
@@ -110,6 +113,9 @@
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding State}" Value="Running">
                                     <Setter TargetName="StatusText" Property="Foreground" Value="{StaticResource Accent}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding HasWarning}" Value="True">
+                                    <Setter TargetName="WarningText" Property="Visibility" Value="Visible" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding State}" Value="Failed">
                                     <Setter TargetName="StatusText" Property="Foreground" Value="{StaticResource Danger}" />

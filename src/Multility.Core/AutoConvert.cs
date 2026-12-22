@@ -1,3 +1,4 @@
+using Multility.Core.Conversion;
 using Multility.Core.Pdf;
 
 namespace Multility.Core;
@@ -11,6 +12,9 @@ public enum SourceKind
     Video,
     Pdf,
     Subtitle,
+    Text,
+    Data,
+    Markup,
 }
 
 /// <summary>Grupo de formatos dentro do bloco de um tipo (ex.: no vídeo, "Vídeo" e "Só o áudio").</summary>
@@ -25,7 +29,11 @@ public sealed record TargetGroup(string Label, string? Hint, IReadOnlyList<Outpu
 public static class AutoConvert
 {
     /// <summary>Ordem dos blocos na tela.</summary>
-    public static readonly IReadOnlyList<SourceKind> Order = [SourceKind.Image, SourceKind.Video, SourceKind.Audio, SourceKind.Pdf, SourceKind.Subtitle];
+    public static readonly IReadOnlyList<SourceKind> Order = [SourceKind.Image, SourceKind.Video, SourceKind.Audio, SourceKind.Pdf,
+        SourceKind.Subtitle, SourceKind.Markup, SourceKind.Data, SourceKind.Text];
+
+    /// <summary>Motor de HTML → PDF (Markdown/HTML → PDF). O App registra o WebView2 ao iniciar; null = PDF indisponível.</summary>
+    public static IHtmlToPdf? HtmlToPdf { get; set; }
 
     /// <summary>Resolução das imagens geradas a partir de PDF (a mesma do padrão de "PDF → imagens").</summary>
     public const int PdfDpi = 150;
@@ -42,6 +50,7 @@ public static class AutoConvert
             case MediaKind.Video: return SourceKind.Video;
         }
         if (SubtitleTargets.IsInput(path)) return SourceKind.Subtitle;
+        if (TextTargets.Detect(path) is { } textKind) return textKind; // .txt, .csv/.tsv/.json, .md/.html
         return Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase) ? SourceKind.Pdf : SourceKind.Unsupported;
     }
 
@@ -63,6 +72,7 @@ public static class AutoConvert
         ],
         SourceKind.Pdf => PdfGroups(PdfConverter.IsAvailable),
         SourceKind.Subtitle => [new("Formato", null, SubtitleTargets.All)],
+        SourceKind.Text or SourceKind.Data or SourceKind.Markup => TextTargets.GroupsFor(kind),
         _ => [],
     };
 
@@ -90,6 +100,9 @@ public static class AutoConvert
             SourceKind.Video => one ? "Vídeo" : "Vídeos",
             SourceKind.Pdf => one ? "PDF" : "PDFs",
             SourceKind.Subtitle => one ? "Legenda" : "Legendas",
+            SourceKind.Text => one ? "Texto" : "Textos",
+            SourceKind.Data => "CSV/JSON",
+            SourceKind.Markup => "Markdown/HTML",
             _ => one ? "Outro" : "Outros",
         };
         return $"{name} · {count} {(one ? "arquivo" : "arquivos")}";
@@ -108,6 +121,7 @@ public static class AutoConvert
         {
             return remembered;
         }
+        if (kind is SourceKind.Text or SourceKind.Data or SourceKind.Markup) return TextTargets.DefaultFor(kind, inputs.ToList());
 
         var exts = inputs.Select(p => Path.GetExtension(p).ToLowerInvariant()).ToList();
         if (kind == SourceKind.Subtitle) return SubtitleTargets.DefaultFor(exts);
@@ -155,6 +169,18 @@ public static class AutoConvert
         }
         if (!File.Exists(input)) throw new ConversionException("Arquivo não encontrado.");
 
+        if (kind is SourceKind.Text or SourceKind.Data or SourceKind.Markup)
+        {
+            var text = kind switch
+            {
+                SourceKind.Text => await TextEncodingConverter.ConvertAsync(input, format, options, progress, ct).ConfigureAwait(false),
+                SourceKind.Data => await DataConverter.ConvertAsync(input, format, options, progress, ct).ConfigureAwait(false),
+                _ => await MarkupConverter.ConvertAsync(input, format, options, progress, ct).ConfigureAwait(false),
+            };
+            if (text.Note is { } note) options.Note?.Invoke(note);
+            return text.Outputs;
+        }
+
         if (kind == SourceKind.Pdf)
         {
             if (options.OutputDirectory is { } dir) Directory.CreateDirectory(dir);
@@ -188,6 +214,9 @@ public static class AutoConvert
         SourceKind.Video => "vídeos",
         SourceKind.Pdf => "PDFs",
         SourceKind.Subtitle => "legendas",
+        SourceKind.Text => "textos",
+        SourceKind.Data => "arquivos CSV/JSON",
+        SourceKind.Markup => "Markdown/HTML",
         _ => "este tipo de arquivo",
     };
 
@@ -229,6 +258,9 @@ public static class AutoConvert
         "video" => SourceKind.Video,
         "pdf" => SourceKind.Pdf,
         "subtitle" or "legenda" or "sub" => SourceKind.Subtitle,
+        "text" or "texto" or "txt" => SourceKind.Text,
+        "data" or "dados" or "csv" or "json" => SourceKind.Data,
+        "markup" or "markdown" or "md" or "html" => SourceKind.Markup,
         _ => null,
     };
 }

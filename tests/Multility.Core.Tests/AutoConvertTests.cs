@@ -18,7 +18,7 @@ public sealed class AutoConvertTests : IDisposable
     [InlineData("C:\\x\\eco.mov", SourceKind.Video)]
     [InlineData("ditado.m4a", SourceKind.Audio)]
     [InlineData("laudo.PDF", SourceKind.Pdf)]
-    [InlineData("notas.txt", SourceKind.Unsupported)]
+    [InlineData("notas.rtf", SourceKind.Unsupported)] // .txt agora é SourceKind.Text
     [InlineData("planilha.xlsx", SourceKind.Unsupported)]
     [InlineData("sem_extensao", SourceKind.Unsupported)]
     public void Detects_kind_including_pdf(string path, SourceKind expected) =>
@@ -84,7 +84,7 @@ public sealed class AutoConvertTests : IDisposable
     [Fact]
     public void Summarize_groups_a_mixed_queue_in_block_order()
     {
-        var summary = AutoConvert.Summarize(["laudo.pdf", "a.png", "b.heic", "c.mp4", "nota.txt", "d.jpg", "voz.m4a"]);
+        var summary = AutoConvert.Summarize(["laudo.pdf", "a.png", "b.heic", "c.mp4", "nota.rtf", "d.jpg", "voz.m4a"]);
         Assert.Equal(
             [(SourceKind.Image, 3), (SourceKind.Video, 1), (SourceKind.Audio, 1), (SourceKind.Pdf, 1)],
             summary.ToArray());
@@ -180,7 +180,7 @@ public sealed class AutoConvertTests : IDisposable
     [Fact]
     public async Task Rejects_unsupported_files_and_wrong_formats()
     {
-        var txt = Path.Combine(_dir, "nota.txt");
+        var txt = Path.Combine(_dir, "nota.rtf");
         File.WriteAllText(txt, "oi");
         var ex = await Assert.ThrowsAsync<ConversionException>(() =>
             AutoConvert.ConvertAsync(txt, Formats.ById("png"), new ConversionOptions()));

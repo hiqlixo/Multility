@@ -11,6 +11,12 @@ public sealed record ConversionOptions
     /// <summary>Remove EXIF/GPS/câmera e metadados de mídia.</summary>
     public bool StripMetadata { get; init; } = true;
 
+    /// <summary>
+    /// Recebe um aviso sobre o arquivo convertido (ex.: "3 caracteres não existem no Windows-1252 e viraram ?", ou por que
+    /// nada foi criado). Usado pelas conversões de texto, dados e Markdown do Conversor.
+    /// </summary>
+    public Action<string>? Note { get; init; }
+
     public int ClampedQuality => Math.Clamp(Quality, 10, 100);
 }
 
