@@ -3,24 +3,27 @@
 App de multiutilidades **offline** para Windows 11, inspirado no [JellyKit](https://jellykit.site/) (e, na interação de arrastar, no Tangerine para macOS). Uso pessoal.
 Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embutido (Magick.NET), PDFs pelo PDFsharp e pelo PDFium, o texto de digitalizações pelo Tesseract, e áudio/vídeo pelo FFmpeg local.
 
-## O que já faz
+## O que faz (v1)
 
-- **Painel** com barra lateral (Início, Favoritos, Recentes e 6 categorias), cartões de ferramentas e estrela para favoritar.
-- **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "senha"… e Enter abre a ferramenta. Busca sem acentos.
-- **Área de soltar universal**: solte qualquer arquivo na janela; o Multility detecta o tipo e sugere as ferramentas certas.
+São **42 ferramentas**, todas prontas: Imagens (8), PDF (14, inclui OCR), Mídia (6), Texto (6), Utilidades (4) e Segurança (4).
+
+- **Painel** com barra lateral (Início, Favoritos, Recentes e as 6 categorias), cartões de ferramentas e estrela para favoritar.
+- **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "senha", "juntar pdf"… e Enter abre a ferramenta. Busca sem acentos e com as palavras em qualquer ordem.
+- **Área de soltar universal**: solte arquivos ou pastas na janela; o Multility detecta o tipo e sugere as ferramentas certas. Com uma ferramenta aberta, o que é solto vai para a fila dela.
 - **Ctrl+V**: cola arquivos copiados no Explorer ou uma imagem (print, foto). Imagem colada é salva em `Downloads\Multility`.
-- Ferramentas prontas: as 42 da v1 (conversores, 14 de PDF (inclui OCR), 7 de imagem, 4 de mídia, 6 de texto, 4 de segurança e 4 utilidades).
-- Favoritos e recentes ficam em `%APPDATA%\Multility\prefs.json`.
+- **Teclado**: Ctrl+K busca, Esc volta (ou fecha a busca), Tab e Enter navegam pelos cartões e botões.
+- Saída sempre **ao lado do original, com sufixo** (`exame_juntado.pdf`, `foto_comprimida.png`), sem sobrescrever nada.
+- Favoritos e recentes ficam em `%APPDATA%\Multility\prefs.json`; erros inesperados são registrados em `%LOCALAPPDATA%\Multility\erros.log` (nada é enviado).
 
 ### Conversor
-- Janela de lote com efeito vidro (Acrylic do Windows 11; fundo sólido no Windows 10).
+- Janela com efeito vidro (Acrylic do Windows 11; fundo sólido no Windows 10).
 - Arraste arquivos ou pastas para a janela, ou use "procure no computador".
 - **Imagens:** JPG, PNG, WebP, HEIC, AVIF, TIFF, BMP, GIF, ICO, SVG → PNG, JPG, WebP, AVIF, TIFF, BMP, GIF, ICO, PDF.
 - **Áudio:** MP3, M4A, WAV, FLAC, OGG, Opus, AIFF, WMA → MP3, M4A, WAV, FLAC, OGG, Opus (também extrai o áudio de vídeos).
 - **Vídeo:** MP4, MOV, MKV, WebM, AVI, WMV → MP4 (H.264/HEVC), WebM, MOV, MKV, GIF animado.
 - Controle de qualidade, remoção de metadados (GPS/câmera), saída ao lado do original ou em outra pasta.
 - Nunca sobrescreve: gera `arquivo (1).png` se já existir.
-- Fica na bandeja do sistema; fechar a janela só a esconde. Clique direito no ícone → Sair.
+- Fica na bandeja do sistema; fechar a janela só a esconde. Clique direito no ícone → Sair (pede confirmação se ainda houver arquivos sendo processados).
 - Instância única: `Multility.exe arquivo1 arquivo2` envia os arquivos para a janela já aberta.
 
 ### Imagens
@@ -68,13 +71,18 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - Idioma: português, inglês ou os dois (padrão). Qualidade: 300 dpi (padrão) ou 200 dpi, mais rápido e menor.
 - **Pular páginas que já têm texto** (ligado por padrão): páginas de PDF que já são pesquisáveis ficam como estão; se todas já forem, nada é criado. Fotos são endireitadas pela rotação EXIF antes do reconhecimento.
 
-## Baixar e usar
+## Instalar e usar (Windows 11, 64 bits)
 
-1. Em **Actions** → último build verde → artefato **Multility-win-x64**.
-2. Descompacte em uma pasta (ex.: `C:\Apps\Multility`). Mantenha as subpastas `ffmpeg`, `qpdf`, `ghostscript` e `tesseract` ao lado do `Multility.exe`.
-3. Abra `Multility.exe`. Opções: `--tray` inicia escondido na bandeja.
+Não precisa instalar o .NET nem outros programas: o pacote traz tudo.
 
-O executável não é assinado; na primeira execução o SmartScreen pode pedir "Mais informações → Executar assim mesmo".
+1. No GitHub, **Actions** → workflow **build** → a execução verde mais recente da `main` → em *Artifacts*, baixe **Multility-win-x64** (um .zip). Versões marcadas (`v*`) também ficam em **Releases** como `Multility-win-x64.zip`.
+2. Descompacte numa pasta sua, por exemplo `C:\Apps\Multility` (evite `Downloads` e `Arquivos de Programas`). Mantenha juntos o `Multility.exe`, as DLLs e as subpastas `ffmpeg`, `qpdf`, `ghostscript` e `tesseract`.
+3. Abra `Multility.exe`. O executável não é assinado: na primeira vez o SmartScreen pode pedir **Mais informações → Executar assim mesmo**.
+4. Opcional: clique com o botão direito no `Multility.exe` → **Mostrar mais opções → Fixar na barra de tarefas**. Para abrir junto com o Windows, já escondido na bandeja, crie um atalho com `--tray` no fim do destino (`C:\Apps\Multility\Multility.exe --tray`) e coloque-o na pasta que abre com **Win+R → `shell:startup`**.
+
+**Atualizar**: clique com o botão direito no ícone da bandeja → **Sair** (fechar a janela só a esconde), apague os arquivos antigos da pasta e descompacte a versão nova no mesmo lugar. Favoritos e recentes ficam em `%APPDATA%\Multility` e não se perdem.
+
+**Desinstalar**: Sair pela bandeja e apagar a pasta (e, se quiser, `%APPDATA%\Multility` e `%LOCALAPPDATA%\Multility`).
 
 ## Estrutura
 
@@ -86,8 +94,10 @@ O executável não é assinado; na primeira execução o SmartScreen pode pedir 
 
 ```
 dotnet test tests/Multility.Core.Tests
-dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=none -o publish
 ```
+
+O workflow `build` faz o mesmo, junta as ferramentas externas (`.github/scripts/baixar-ferramentas.ps1`), confere o pacote e roda o `Multility.exe` publicado com uma amostra de cada ferramenta externa antes de publicar o artefato. O workflow `ui-capture` abre todas as telas no Windows do runner e publica as capturas na branch `ci-capturas`.
 
 Para rodar localmente, coloque `ffmpeg.exe`, o QPDF, o Ghostscript e o Tesseract (com a pasta `tessdata` e os modelos `por`/`eng`) nas subpastas `ffmpeg\`, `qpdf\`, `ghostscript\` e `tesseract\` ao lado do executável, ou defina `MULTILITY_FFMPEG`, `MULTILITY_QPDF`, `MULTILITY_GHOSTSCRIPT` e `MULTILITY_TESSERACT`. O script `.github/scripts/baixar-ferramentas.ps1` baixa os quatro. No Linux, os testes de OCR usam os pacotes `tesseract-ocr` e `tesseract-ocr-por` e são pulados se o Tesseract não estiver instalado.
 
