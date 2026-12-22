@@ -124,6 +124,9 @@ jobs:
             @{ name = 'conv-extrair-audio'; args = @('--open=extract-audio', '--run', "$am\video.mp4") },
             # Aba Conversor com fila mista (imagem, vídeo e PDF): um formato por tipo; o PDF vira uma imagem por página.
             @{ name = 'conv-misto'; args = @('--open=converter', '--mode=image:jpg,video:m4a,pdf:png', '--run', "$am\foto1.png", "$am\video.mp4", "$am\foto1_e_outras.pdf") },
+            # Conversor, grupo "Documento" do PDF (Ghostscript): PDF com texto acentuado → .txt e → PDF/A-2b.
+            @{ name = 'conv-pdf-texto'; args = @('--open=converter', '--mode=pdf:pdf-txt', '--run', "$am\relatorio.pdf") },
+            @{ name = 'conv-pdf-a'; args = @('--open=converter', '--mode=pdf:pdf-pdfa', '--run', "$am\relatorio.pdf") },
             # OCR (Tesseract): um PDF só com imagens e uma "digitalização" com texto em português.
             @{ name = 'ocr-pdf'; args = @('--open=ocr-pdf', '--run', "$am\foto1_e_outras.pdf", "$am\escaneado.png") }
           )
@@ -157,12 +160,20 @@ jobs:
                       'video_aparado.mp4', 'video_comprimido.mp4', 'video.gif', 'voz_normalizado.wav',
                       'foto1.webp', 'video.mp3',
                       'foto1.jpg', 'video.m4a', 'foto1_e_outras_p1.png', 'foto1_e_outras_p2.png',
-                      'foto1_e_outras_ocr.pdf', 'escaneado_ocr.pdf'
+                      'foto1_e_outras_ocr.pdf', 'escaneado_ocr.pdf',
+                      'relatorio.txt', 'relatorio_pdfa.pdf'
           $missing = $expected | Where-Object { -not (Test-Path "amostras\$_") }
           if ($missing) { $missing | ForEach-Object { "::error::Não gerado: $_" }; exit 1 }
           # O PDF do OCR precisa ter a camada de texto do Tesseract (fonte invisível GlyphLessFont).
           if (-not (Select-String -Path amostras\escaneado_ocr.pdf -Pattern 'GlyphLessFont' -SimpleMatch -Quiet)) {
             "::error::escaneado_ocr.pdf sem camada de texto"; exit 1
+          }
+          # PDF → texto: UTF-8 com BOM e os acentos certos; PDF/A com a identificação PDF/A-2 no XMP.
+          $txt = [IO.File]::ReadAllBytes("$PWD\amostras\relatorio.txt")
+          if ($txt.Length -lt 3 -or $txt[0] -ne 0xEF -or $txt[1] -ne 0xBB -or $txt[2] -ne 0xBF) { "::error::relatorio.txt sem BOM UTF-8"; exit 1 }
+          if (-not ([Text.Encoding]::UTF8.GetString($txt).Contains('Acentuação: ação, coração'))) { "::error::relatorio.txt sem o texto acentuado"; exit 1 }
+          if (-not (Select-String -Path amostras\relatorio_pdfa.pdf -Pattern 'pdfaid:part' -SimpleMatch -Quiet)) {
+            "::error::relatorio_pdfa.pdf sem a marca PDF/A"; exit 1
           }
 
       - name: Publicar capturas na branch ci-capturas

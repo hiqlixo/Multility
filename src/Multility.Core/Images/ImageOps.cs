@@ -69,7 +69,7 @@ public static class ImageOps
         MagickImage? image = null;
         try
         {
-            image = new MagickImage(path);
+            image = Formats.IsCameraRaw(path) ? CameraRaw.Read(path) : new MagickImage(path);
             image.AutoOrient();
             ImageLimits.ToRgbIfCmyk(image);
             return image;

@@ -35,7 +35,7 @@ public sealed class AutoConvertTests : IDisposable
         var audio = Ids(SourceKind.Audio);
         Assert.Equal(["mp3", "m4a", "wav", "flac", "ogg", "opus"], audio);
 
-        Assert.Equal(["png", "jpg"], Ids(SourceKind.Pdf));
+        Assert.Equal(["png", "jpg"], AutoConvert.GroupsFor(SourceKind.Pdf)[0].Formats.Select(f => f.Id)); // + "Documento", com o Ghostscript
         Assert.Empty(AutoConvert.TargetsFor(SourceKind.Unsupported));
     }
 

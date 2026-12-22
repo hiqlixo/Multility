@@ -54,9 +54,18 @@ public static class AutoConvert
             new("Vídeo", null, Formats.ForCategory(MediaKind.Video)),
             new("Só o áudio", "Extrai o som do vídeo", Formats.ForCategory(MediaKind.Audio)),
         ],
-        SourceKind.Pdf => [new("Imagens", "Uma imagem por página", [Formats.ById("png"), Formats.ById("jpg")])],
+        SourceKind.Pdf => PdfGroups(PdfConverter.IsAvailable),
         _ => [],
     };
+
+    /// <summary>PDF: imagens por página e, com o Ghostscript, o grupo "Documento" (texto, PDF/A, tons de cinza).</summary>
+    internal static IReadOnlyList<TargetGroup> PdfGroups(bool hasGhostscript)
+    {
+        TargetGroup images = new("Imagens", "Uma imagem por página", [Formats.ById("png"), Formats.ById("jpg")]);
+        return hasGhostscript
+            ? [images, new("Documento", "Texto (TXT), PDF/A para arquivamento ou PDF em tons de cinza", PdfTargets.All)]
+            : [images];
+    }
 
     public static IReadOnlyList<OutputFormat> TargetsFor(SourceKind kind) => GroupsFor(kind).SelectMany(g => g.Formats).ToList();
 
@@ -79,7 +88,7 @@ public static class AutoConvert
 
     /// <summary>
     /// Formato pré-selecionado de um tipo. A última escolha do usuário (<paramref name="rememberedId"/>) vale primeiro;
-    /// senão: imagem → JPG se houver HEIC/HEIF, senão PNG; áudio → MP3; vídeo → MP4 (H.264); PDF → PNG.
+    /// senão: imagem → JPG se houver HEIC/HEIF ou foto RAW, senão PNG; áudio → MP3; vídeo → MP4 (H.264); PDF → PNG.
     /// Imagem e áudio não sugerem o formato que todos os arquivos já têm (PNG → PNG, MP3 → MP3).
     /// </summary>
     public static OutputFormat DefaultFor(SourceKind kind, IEnumerable<string> inputs, string? rememberedId = null)
@@ -94,7 +103,7 @@ public static class AutoConvert
         var exts = inputs.Select(p => Path.GetExtension(p).ToLowerInvariant()).ToList();
         string[] preference = kind switch
         {
-            SourceKind.Image => exts.Any(e => e is ".heic" or ".heif") ? ["jpg", "png"] : ["png", "jpg"],
+            SourceKind.Image => exts.Any(e => e is ".heic" or ".heif" || Formats.IsCameraRaw(e)) ? ["jpg", "png"] : ["png", "jpg"],
             SourceKind.Audio => ["mp3", "m4a"],
             SourceKind.Video => ["mp4"],
             _ => ["png", "jpg"],
@@ -139,6 +148,10 @@ public static class AutoConvert
         if (kind == SourceKind.Pdf)
         {
             if (options.OutputDirectory is { } dir) Directory.CreateDirectory(dir);
+            if (PdfTargets.Contains(format))
+            {
+                return [await PdfConverter.ConvertAsync(input, format, options.OutputDirectory, progress, ct).ConfigureAwait(false)];
+            }
             var settings = new PdfToolSettings
             {
                 RasterFormat = format.Id == "jpg" ? RasterFormat.Jpeg : RasterFormat.Png,
@@ -173,7 +186,7 @@ public static class AutoConvert
         {
             var colon = part.IndexOf(':');
             var id = colon < 0 ? part : part[(colon + 1)..].Trim();
-            var format = Formats.All.FirstOrDefault(f => f.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+            var format = FindFormat(id);
             if (format is null) continue;
 
             if (colon < 0)
@@ -187,6 +200,10 @@ public static class AutoConvert
         }
         return result;
     }
+
+    /// <summary>Formato pelo id, entre os de <see cref="Formats.All"/> e as saídas próprias de cada tipo (ex.: PDF → TXT).</summary>
+    public static OutputFormat? FindFormat(string id) =>
+        Formats.All.Concat(Order.SelectMany(TargetsFor)).FirstOrDefault(f => f.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
 
     private static SourceKind? ParseKind(string text) => Tools.ToolCatalog.Normalize(text) switch
     {

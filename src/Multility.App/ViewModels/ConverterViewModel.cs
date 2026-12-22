@@ -160,7 +160,8 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
     /// <summary>JPG/WebP/AVIF e os formatos de áudio e vídeo com perda usam a qualidade; PNG, WAV, FLAC, GIF... não.</summary>
     public bool ShowQuality => Blocks.Any(b => b.Kind != SourceKind.Pdf && UsesQuality(b.Selected));
 
-    private static bool UsesQuality(OutputFormat f) => f.Id is not ("png" or "bmp" or "tiff" or "ico" or "wav" or "flac" or "gif" or "gif-anim" or "pdf");
+    private static bool UsesQuality(OutputFormat f) => f.Id is not ("png" or "bmp" or "tiff" or "ico" or "wav" or "flac" or "gif" or "gif-anim" or "pdf"
+        or "tga" or "qoi");
 
     public int Quality { get => _quality; set => Set(ref _quality, Math.Clamp(value, 10, 100)); }
 
@@ -349,6 +350,8 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
         using var imageGate = new SemaphoreSlim(Math.Clamp(Environment.ProcessorCount / 2, 2, 4));
         using var mediaGate = new SemaphoreSlim(2);
         using var pdfGate = new SemaphoreSlim(1);
+        // Fotos RAW: a revelação de uma foto de 45 MP passa de 600 MB de memória; no máximo duas por vez.
+        using var rawGate = new SemaphoreSlim(2);
 
         var tasks = jobs.Select(async job =>
         {
@@ -360,7 +363,7 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
                 return;
             }
 
-            var gate = kind switch { SourceKind.Image => imageGate, SourceKind.Pdf => pdfGate, _ => mediaGate };
+            var gate = kind switch { SourceKind.Image when Formats.IsCameraRaw(job.Path) => rawGate, SourceKind.Image => imageGate, SourceKind.Pdf => pdfGate, _ => mediaGate };
             await gate.WaitAsync(ct).ConfigureAwait(true);
             try
             {
