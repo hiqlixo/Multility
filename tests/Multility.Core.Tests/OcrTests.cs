@@ -291,6 +291,15 @@ public sealed class OcrTests : IDisposable
         Assert.Contains("senha", ex.Message);
     }
 
+    [TesseractFact]
+    public async Task Damaged_pdf_has_clear_message()
+    {
+        File.WriteAllText(Out("ruim.pdf"), "%PDF-1.4\nlixo\n");
+        var ex = await Assert.ThrowsAsync<ConversionException>(() => OcrEngine.RunAsync(Out("ruim.pdf"), new OcrSettings()));
+        Assert.Contains("danificado", ex.Message);
+        Assert.Equal(["ruim.pdf"], Directory.GetFiles(_dir).Select(Path.GetFileName));
+    }
+
     /// <summary>Progress&lt;T&gt; publica em outra thread; este chama na hora, para conferir a sequência.</summary>
     private sealed class SyncProgress(Action<double> report) : IProgress<double>
     {

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Multility.Core.Pdf;
 
@@ -16,13 +17,18 @@ public static class PageRanges
 {
     /// <summary>
     /// Lê intervalos no formato usado no Brasil e no Acrobat: "1-3, 5; 8-" (8 até a última) ou "-2" (1 a 2).
-    /// Aceita vírgula, ponto e vírgula ou espaço como separador e "a" no lugar do hífen ("2 a 4").
+    /// Aceita vírgula, ponto e vírgula, espaço ou "e" como separador, "a"/"até" no lugar do hífen ("2 a 4") e espaços
+    /// em volta do hífen ("1 - 3").
     /// </summary>
     /// <exception cref="ConversionException">Texto inválido ou página fora do documento.</exception>
     public static IReadOnlyList<PageRange> Parse(string? text, int pageCount)
     {
         if (pageCount < 1) throw new ConversionException("O PDF não tem páginas.");
-        var cleaned = (text ?? "").Trim().ToLowerInvariant().Replace(" a ", "-").Replace('–', '-').Replace('—', '-');
+        var cleaned = (text ?? "").Trim().ToLowerInvariant().Replace('–', '-').Replace('—', '-');
+        cleaned = Regex.Replace(cleaned, @"\s+(a|até|ate)\s+", "-");
+        cleaned = Regex.Replace(cleaned, @"\s+e\s+", ",");
+        // "1 - 3" é um intervalo, não "1", "todas" e "3".
+        cleaned = Regex.Replace(cleaned, @"\s*-\s*", "-");
         var parts = cleaned.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (parts.Length == 0) throw new ConversionException("Informe as páginas, por exemplo: 1-3, 5.");
 

@@ -1,4 +1,5 @@
 using ImageMagick;
+using Multility.Core.External;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
@@ -63,7 +64,7 @@ public static class PdfOps
             var input = inputs[i];
             if (FileKinds.Detect(input) == FileKind.Image)
             {
-                AddImagePage(result, input, ImagePageSize.FitImage);
+                AddImagePages(result, input, ImagePageSize.FitImage, ct);
             }
             else
             {
@@ -75,7 +76,10 @@ public static class PdfOps
         Save(result, output);
     }
 
-    /// <summary>Uma página por imagem, na ordem dada (corrige a orientação EXIF das fotos).</summary>
+    /// <summary>
+    /// Uma página por imagem, na ordem dada (corrige a orientação EXIF das fotos). TIFF com várias páginas, comum em
+    /// digitalizações, vira uma página por quadro.
+    /// </summary>
     public static void ImagesToPdf(IReadOnlyList<string> images, string output, ImagePageSize size,
         IProgress<double>? progress = null, CancellationToken ct = default)
     {
@@ -84,7 +88,7 @@ public static class PdfOps
         for (var i = 0; i < images.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
-            AddImagePage(result, images[i], size);
+            AddImagePages(result, images[i], size, ct);
             progress?.Report((i + 1) / (double)images.Count);
         }
         Save(result, output);
@@ -106,34 +110,43 @@ public static class PdfOps
         };
 
         var outputs = new List<string>();
-        if (mode == SplitMode.Extract)
+        try
         {
-            var pages = PageRanges.Flatten(PageRanges.Parse(ranges, count));
-            using var doc = NewDocument();
-            foreach (var p in pages) doc.AddPage(source.Pages[p - 1]);
-            var path = outputFor("_p" + Describe(pages));
-            Save(doc, path);
-            outputs.Add(path);
-            progress?.Report(1);
+            if (mode == SplitMode.Extract)
+            {
+                var pages = PageRanges.Flatten(PageRanges.Parse(ranges, count));
+                using var doc = NewDocument();
+                foreach (var p in pages) doc.AddPage(source.Pages[p - 1]);
+                var path = outputFor("_p" + Describe(pages));
+                Save(doc, path);
+                outputs.Add(path);
+                progress?.Report(1);
+                return outputs;
+            }
+
+            var digits = count.ToString(System.Globalization.CultureInfo.InvariantCulture).Length;
+            for (var i = 0; i < groups.Count; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                var range = groups[i];
+                using var doc = NewDocument();
+                foreach (var p in range.Pages) doc.AddPage(source.Pages[p - 1]);
+                var label = range.From == range.To
+                    ? range.From.ToString().PadLeft(digits, '0')
+                    : $"{range.From.ToString().PadLeft(digits, '0')}-{range.To.ToString().PadLeft(digits, '0')}";
+                var path = outputFor("_p" + label);
+                Save(doc, path);
+                outputs.Add(path);
+                progress?.Report((i + 1) / (double)groups.Count);
+            }
             return outputs;
         }
-
-        var digits = count.ToString(System.Globalization.CultureInfo.InvariantCulture).Length;
-        for (var i = 0; i < groups.Count; i++)
+        catch
         {
-            ct.ThrowIfCancellationRequested();
-            var range = groups[i];
-            using var doc = NewDocument();
-            foreach (var p in range.Pages) doc.AddPage(source.Pages[p - 1]);
-            var label = range.From == range.To
-                ? range.From.ToString().PadLeft(digits, '0')
-                : $"{range.From.ToString().PadLeft(digits, '0')}-{range.To.ToString().PadLeft(digits, '0')}";
-            var path = outputFor("_p" + label);
-            Save(doc, path);
-            outputs.Add(path);
-            progress?.Report((i + 1) / (double)groups.Count);
+            // Cancelado ou com erro no meio: não deixa metade dos arquivos para trás.
+            foreach (var path in outputs) ToolWorkspace.TryDelete(path);
+            throw;
         }
-        return outputs;
     }
 
     /// <summary>Remove as páginas informadas. Não deixa apagar todas.</summary>
@@ -154,7 +167,7 @@ public static class PdfOps
     public static void Rotate(string input, int degrees, string? ranges, string output)
     {
         if (degrees % 90 != 0) throw new ConversionException("A rotação deve ser de 90, 180 ou 270 graus.");
-        using var doc = Open(input, PdfDocumentOpenMode.Modify);
+        using var doc = OpenForEditing(input);
         var pages = string.IsNullOrWhiteSpace(ranges)
             ? Enumerable.Range(1, doc.PageCount).ToHashSet()
             : PageRanges.Flatten(PageRanges.Parse(ranges, doc.PageCount)).ToHashSet();
@@ -192,17 +205,47 @@ public static class PdfOps
     public static byte[] Thumbnail(byte[] pdf, int pageIndex, int maxPixels = 220)
     {
         using var ms = new MemoryStream();
-        var options = new PDFtoImage.RenderOptions
-        {
-            Width = maxPixels,
-            Height = maxPixels,
-            WithAspectRatio = true,
-            WithAnnotations = true,
-            AntiAliasing = PDFtoImage.PdfAntiAliasing.All,
-        };
-        PDFtoImage.Conversion.SavePng(ms, pdf, pageIndex, options: options);
+        PDFtoImage.Conversion.SavePng(ms, pdf, pageIndex, options: ThumbnailOptions(maxPixels));
         return ms.ToArray();
     }
+
+    /// <summary>
+    /// Miniaturas PNG de todas as páginas, na ordem, uma de cada vez. O PDF é aberto uma vez só e lido do disco aos
+    /// poucos: serve para PDFs grandes sem carregar tudo na memória nem reabrir o arquivo a cada página.
+    /// </summary>
+    public static IEnumerable<byte[]> Thumbnails(string path, int maxPixels = 220, CancellationToken ct = default)
+    {
+        using var stream = OpenShared(path);
+        using var pages = PDFtoImage.Conversion.ToImages(stream, leaveOpen: true, options: ThumbnailOptions(maxPixels))
+            .GetEnumerator();
+        while (true)
+        {
+            ct.ThrowIfCancellationRequested();
+            byte[] png;
+            try
+            {
+                if (!pages.MoveNext()) yield break;
+                using var bitmap = pages.Current;
+                using var data = bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+                png = data.ToArray();
+            }
+            catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
+            {
+                throw RenderError(path, ex);
+            }
+            yield return png;
+        }
+    }
+
+    private static PDFtoImage.RenderOptions ThumbnailOptions(int maxPixels) => new()
+    {
+        Width = maxPixels,
+        Height = maxPixels,
+        WithAspectRatio = true,
+        WithAnnotations = true,
+        AntiAliasing = PDFtoImage.PdfAntiAliasing.All,
+        BackgroundColor = SkiaSharp.SKColors.White,
+    };
 
     /// <summary>
     /// Intercala digitalizações de frente e verso feitas em duas passadas:
@@ -228,7 +271,7 @@ public static class PdfOps
         bool skipFirst = false)
     {
         PdfFonts.EnsureConfigured();
-        using var doc = Open(input, PdfDocumentOpenMode.Modify);
+        using var doc = OpenForEditing(input);
         var font = new XFont(PdfFonts.Family, 10);
         var brush = new XSolidBrush(XColor.FromArgb(255, 40, 40, 40));
         var total = doc.PageCount - (skipFirst ? 1 : 0) + startAt - 1;
@@ -259,7 +302,7 @@ public static class PdfOps
     {
         if (string.IsNullOrWhiteSpace(text)) throw new ConversionException("Digite o texto da marca d'água.");
         PdfFonts.EnsureConfigured();
-        using var doc = Open(input, PdfDocumentOpenMode.Modify);
+        using var doc = OpenForEditing(input);
         var alpha = (int)Math.Round(Math.Clamp(opacity, 0.05, 1) * 255);
         var brush = new XSolidBrush(XColor.FromArgb(alpha, 128, 128, 128));
         foreach (var page in doc.Pages)
@@ -287,38 +330,71 @@ public static class PdfOps
     public static IReadOnlyList<string> ToImages(string input, RasterFormat format, int dpi, string? ranges,
         Func<string, string, string> outputFor, IProgress<double>? progress = null, CancellationToken ct = default)
     {
-        var bytes = File.ReadAllBytes(input);
+        if (!File.Exists(input)) throw new ConversionException("Arquivo não encontrado: " + Path.GetFileName(input));
+        using var stream = OpenShared(input);
         int count;
         try
         {
-            count = PDFtoImage.Conversion.GetPageCount(bytes);
+            count = PDFtoImage.Conversion.GetPageSizes(stream, leaveOpen: true).Count;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
         {
-            throw new ConversionException(IsPasswordError(ex)
-                ? "O PDF está protegido por senha. Use \"Desbloquear PDF\" antes."
-                : "Não foi possível ler o PDF: " + ex.Message, ex);
+            throw RenderError(input, ex);
         }
+        if (count == 0) throw new ConversionException("O PDF não tem páginas.");
 
         var pages = string.IsNullOrWhiteSpace(ranges)
             ? Enumerable.Range(1, count).ToList()
             : PageRanges.Flatten(PageRanges.Parse(ranges, count)).ToList();
         var digits = count.ToString(System.Globalization.CultureInfo.InvariantCulture).Length;
         var ext = format == RasterFormat.Png ? ".png" : ".jpg";
-        var options = new PDFtoImage.RenderOptions { Dpi = Math.Clamp(dpi, 36, 600), WithAnnotations = true, WithFormFill = true };
+        var options = new PDFtoImage.RenderOptions
+        {
+            Dpi = Math.Clamp(dpi, 36, 600),
+            WithAnnotations = true,
+            WithFormFill = true,
+            BackgroundColor = SkiaSharp.SKColors.White,
+        };
 
         var outputs = new List<string>();
-        for (var i = 0; i < pages.Count; i++)
+        try
         {
-            ct.ThrowIfCancellationRequested();
-            var p = pages[i];
-            var path = outputFor("_p" + p.ToString().PadLeft(digits, '0'), ext);
-            if (format == RasterFormat.Png) PDFtoImage.Conversion.SavePng(path, bytes, p - 1, options: options);
-            else PDFtoImage.Conversion.SaveJpeg(path, bytes, p - 1, options: options);
-            outputs.Add(path);
-            progress?.Report((i + 1) / (double)pages.Count);
+            stream.Position = 0;
+            // Uma única abertura do PDF para todas as páginas (antes ele era relido a cada página).
+            using var images = PDFtoImage.Conversion.ToImages(stream, pages.Select(p => p - 1), leaveOpen: true, options: options)
+                .GetEnumerator();
+            for (var i = 0; i < pages.Count; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                SkiaSharp.SKBitmap bitmap;
+                try
+                {
+                    if (!images.MoveNext()) break;
+                    bitmap = images.Current;
+                }
+                catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
+                {
+                    throw RenderError(input, ex);
+                }
+
+                using (bitmap)
+                using (var data = bitmap.Encode(format == RasterFormat.Png ? SkiaSharp.SKEncodedImageFormat.Png
+                           : SkiaSharp.SKEncodedImageFormat.Jpeg, format == RasterFormat.Png ? 100 : 90))
+                {
+                    var path = outputFor("_p" + pages[i].ToString().PadLeft(digits, '0'), ext);
+                    WriteNew(path, data.ToArray());
+                    outputs.Add(path);
+                }
+                progress?.Report((i + 1) / (double)pages.Count);
+            }
+            return outputs;
         }
-        return outputs;
+        catch
+        {
+            // Cancelado ou com erro no meio: não deixa metade das imagens para trás.
+            foreach (var path in outputs) ToolWorkspace.TryDelete(path);
+            throw;
+        }
     }
 
     // ---- auxiliares ----
@@ -330,40 +406,155 @@ public static class PdfOps
         return doc;
     }
 
+    /// <summary>
+    /// Abre com o PDFsharp e traduz os problemas para mensagens claras. PDF com senha de abertura é recusado com a dica
+    /// de desbloquear; PDF danificado que o PDFsharp não lê passa antes por um reparo com o QPDF (que reconstrói a
+    /// tabela de objetos), quando o QPDF está disponível.
+    /// </summary>
     internal static PdfDocument Open(string path, PdfDocumentOpenMode mode)
     {
         if (!File.Exists(path)) throw new ConversionException("Arquivo não encontrado: " + Path.GetFileName(path));
+        var name = Path.GetFileName(path);
+        Exception error;
         try
         {
             return PdfReader.Open(path, mode);
         }
-        catch (Exception ex) when (ex is not ConversionException)
+        catch (Exception ex) when (ex is not (ConversionException or OutOfMemoryException))
         {
-            throw new ConversionException(IsPasswordError(ex)
-                ? $"{Path.GetFileName(path)} está protegido por senha. Use \"Desbloquear PDF\" antes."
-                : $"Não foi possível ler {Path.GetFileName(path)}: {ex.Message}", ex);
+            error = ex;
+        }
+
+        if (IsPasswordError(error)) throw new ConversionException(PasswordMessage(name), error);
+        if (error is IOException io && (io.HResult & 0xFFFF) is 32 or 33)
+        {
+            throw new ConversionException($"{name} está aberto em outro programa que impede a leitura. Feche-o e tente de novo.", io);
+        }
+        if (error is UnauthorizedAccessException)
+        {
+            throw new ConversionException($"Sem permissão para ler {name}.", error);
+        }
+        return OpenRepaired(path, mode) ?? throw new ConversionException(
+            $"Não foi possível ler {name}: o arquivo está danificado ou não é um PDF.", error);
+    }
+
+    /// <summary>
+    /// Abre para alterar no lugar (girar, numerar, marca d'água), mantendo marcadores e formulários. PDF que abre sem
+    /// senha mas tem restrições de dono (comum em extratos e documentos oficiais) o PDFsharp não altera; nesse caso
+    /// as páginas são copiadas para um documento novo, sem as restrições.
+    /// </summary>
+    internal static PdfDocument OpenForEditing(string path)
+    {
+        if (!File.Exists(path)) throw new ConversionException("Arquivo não encontrado: " + Path.GetFileName(path));
+        try
+        {
+            return PdfReader.Open(path, PdfDocumentOpenMode.Modify);
+        }
+        catch (Exception ex) when (ex.Message.Contains("owner password", StringComparison.OrdinalIgnoreCase))
+        {
+            using var source = Open(path, PdfDocumentOpenMode.Import);
+            var doc = NewDocument();
+            foreach (var page in source.Pages) doc.AddPage(page);
+            return doc;
+        }
+        catch (Exception ex) when (ex is not (ConversionException or OutOfMemoryException))
+        {
+            return Open(path, PdfDocumentOpenMode.Modify);
         }
     }
 
+    /// <summary>Repara com o QPDF numa pasta temporária e abre a cópia reparada (da memória). Nulo se não der.</summary>
+    private static PdfDocument? OpenRepaired(string path, PdfDocumentOpenMode mode)
+    {
+        if (PdfSecurity.LocateQpdf() is not { } qpdf) return null;
+        try
+        {
+            using var ws = ToolWorkspace.Create();
+            var name = ws.CopyInputAsync(path, CancellationToken.None).GetAwaiter().GetResult();
+            var r = ExternalTool.RunAsync(qpdf, ["--decrypt", "--object-streams=disable", name, ToolWorkspace.OutputName],
+                CancellationToken.None, ws.Options).GetAwaiter().GetResult();
+            var repaired = ws.PathOf(ToolWorkspace.OutputName);
+            if (r.ExitCode is not (0 or 3) || !File.Exists(repaired)) return null;
+            return PdfReader.Open(new MemoryStream(File.ReadAllBytes(repaired)), mode);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return null;
+        }
+    }
+
+    internal static string PasswordMessage(string name) =>
+        $"{name} pede senha para abrir. Use \"Desbloquear PDF\" antes.";
+
     internal static bool IsPasswordError(Exception ex) =>
-        ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase) ||
+        ex.GetType().Name.Contains("Password", StringComparison.Ordinal) ||
+        (ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase) &&
+         !ex.Message.Contains("owner password", StringComparison.OrdinalIgnoreCase)) ||
         ex.Message.Contains("encrypt", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Erro do PDFium (miniaturas, PDF → imagens, OCR) em português.</summary>
+    internal static ConversionException RenderError(string path, Exception ex) =>
+        new(IsPasswordError(ex)
+            ? PasswordMessage(Path.GetFileName(path))
+            : $"Não foi possível ler {Path.GetFileName(path)}: o arquivo está danificado ou não é um PDF.", ex);
+
+    /// <summary>Leitura que não briga com outro programa que esteja com o arquivo aberto.</summary>
+    internal static FileStream OpenShared(string path)
+    {
+        try
+        {
+            return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        }
+        catch (FileNotFoundException ex)
+        {
+            throw new ConversionException("Arquivo não encontrado: " + Path.GetFileName(path), ex);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new ConversionException($"Não foi possível ler {Path.GetFileName(path)}. Se ele estiver aberto em outro programa, feche-o e tente de novo.", ex);
+        }
+    }
 
     internal static void Save(PdfDocument doc, string output)
     {
         if (doc.PageCount == 0) throw new ConversionException("O resultado ficaria sem páginas.");
-        var dir = Path.GetDirectoryName(Path.GetFullPath(output));
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
         // Grava num temporário e renomeia: um erro no meio não deixa PDF corrompido com o nome final.
         var temp = output + ".tmp";
         try
         {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(output));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             doc.Save(temp);
             File.Move(temp, output, overwrite: false);
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw ToolWorkspace.WriteError(output, ex);
+        }
         finally
         {
-            if (File.Exists(temp)) File.Delete(temp);
+            ToolWorkspace.TryDelete(temp);
+        }
+    }
+
+    /// <summary>Grava bytes num arquivo novo, pelo mesmo caminho seguro (temporário + renomear).</summary>
+    private static void WriteNew(string output, byte[] bytes)
+    {
+        var temp = output + ".tmp";
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(output));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllBytes(temp, bytes);
+            File.Move(temp, output, overwrite: false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw ToolWorkspace.WriteError(output, ex);
+        }
+        finally
+        {
+            ToolWorkspace.TryDelete(temp);
         }
     }
 
@@ -387,44 +578,67 @@ public static class PdfOps
     }
 
     /// <summary>
-    /// Desenha em coordenadas "como a página aparece na tela", mesmo em páginas com /Rotate,
-    /// para que números e marcas d'água não saiam de lado.
+    /// Desenha em coordenadas "como a página aparece na tela": a origem é o canto superior esquerdo da área visível
+    /// (CropBox, ou MediaBox se não houver), já considerando /Rotate. Assim números e marcas d'água não saem de lado
+    /// nem caem fora da área visível em páginas recortadas ou com MediaBox que não começa em (0, 0).
     /// </summary>
     private static void DrawUpright(PdfPage page, Action<XGraphics, double, double> draw)
     {
         var rotate = Normalize(page.Rotate);
-        var box = page.MediaBox;
-        double w = box.Width, h = box.Height;
+        var media = page.MediaBox;
+        var (x1, y1, x2, y2) = Box(media);
+        if (page.Elements.ContainsKey("/CropBox"))
+        {
+            // A área visível é a interseção do CropBox com o MediaBox.
+            var (cx1, cy1, cx2, cy2) = Box(page.CropBox);
+            var (ix1, iy1, ix2, iy2) = (Math.Max(x1, cx1), Math.Max(y1, cy1), Math.Min(x2, cx2), Math.Min(y2, cy2));
+            if (ix2 - ix1 > 1 && iy2 - iy1 > 1) (x1, y1, x2, y2) = (ix1, iy1, ix2, iy2);
+        }
+
+        // O XGraphics do PDFsharp usa y para baixo a partir do topo do MediaBox, sem considerar a origem dele:
+        // ponto (gx, gy) → espaço do PDF (gx, altura - gy).
+        var height = media.Height;
+        double left = x1, top = height - y2, w = x2 - x1, h = y2 - y1;
         using var gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append);
         switch (rotate)
         {
             case 90:
-                gfx.MultiplyTransform(new XMatrix(0, -1, 1, 0, 0, h));
+                gfx.MultiplyTransform(new XMatrix(0, -1, 1, 0, left, top + h));
                 draw(gfx, h, w);
                 break;
             case 180:
-                gfx.MultiplyTransform(new XMatrix(-1, 0, 0, -1, w, h));
+                gfx.MultiplyTransform(new XMatrix(-1, 0, 0, -1, left + w, top + h));
                 draw(gfx, w, h);
                 break;
             case 270:
-                gfx.MultiplyTransform(new XMatrix(0, 1, -1, 0, w, 0));
+                gfx.MultiplyTransform(new XMatrix(0, 1, -1, 0, left + w, top));
                 draw(gfx, h, w);
                 break;
             default:
+                gfx.MultiplyTransform(new XMatrix(1, 0, 0, 1, left, top));
                 draw(gfx, w, h);
                 break;
         }
     }
 
-    private static void AddImagePage(PdfDocument doc, string imagePath, ImagePageSize size)
+    private static (double X1, double Y1, double X2, double Y2) Box(PdfRectangle r) =>
+        (Math.Min(r.X1, r.X2), Math.Min(r.Y1, r.Y2), Math.Max(r.X1, r.X2), Math.Max(r.Y1, r.Y2));
+
+    /// <summary>Uma página por imagem (ou por quadro, em TIFF de várias páginas).</summary>
+    private static void AddImagePages(PdfDocument doc, string imagePath, ImagePageSize size, CancellationToken ct)
     {
-        using var stream = PreparedImage(imagePath);
+        foreach (var stream in PreparedImages(imagePath))
+        {
+            ct.ThrowIfCancellationRequested();
+            using (stream) AddImagePage(doc, stream, size);
+        }
+    }
+
+    private static void AddImagePage(PdfDocument doc, MemoryStream stream, ImagePageSize size)
+    {
         using var image = XImage.FromStream(stream);
-        // Tamanho em pontos pelo DPI da imagem; sem DPI, 96 (como o Windows mostra).
-        var dpiX = image.HorizontalResolution > 1 ? image.HorizontalResolution : 96;
-        var dpiY = image.VerticalResolution > 1 ? image.VerticalResolution : 96;
-        var imgW = image.PixelWidth * 72.0 / dpiX;
-        var imgH = image.PixelHeight * 72.0 / dpiY;
+        var (imgW, imgH) = ImageSizeInPoints(image.PixelWidth, image.PixelHeight, image.HorizontalResolution,
+            image.VerticalResolution);
 
         var page = doc.AddPage();
         double pageW, pageH, x, y, w, h;
@@ -455,41 +669,76 @@ public static class PdfOps
     }
 
     /// <summary>
-    /// Entrega JPEG ou PNG que o PDFsharp entende. JPEG já de pé vai sem recomprimir;
-    /// o resto (HEIC, WebP, foto girada pelo EXIF...) passa pelo Magick.NET.
+    /// Tamanho da página "do tamanho da imagem", em pontos, pelo DPI da imagem (sem DPI, 96, como o Windows mostra).
+    /// Fotos de celular dizem 72 dpi (ou nada) e virariam páginas de mais de 1 metro; quando o DPI não é de
+    /// digitalização (menos de 100) e a página passaria do A4, ela é reduzida para o lado maior caber no A4.
     /// </summary>
-    private static MemoryStream PreparedImage(string path)
+    internal static (double Width, double Height) ImageSizeInPoints(int pixelWidth, int pixelHeight, double dpiX, double dpiY)
     {
+        var trusted = dpiX >= 100 && dpiY >= 100;
+        if (dpiX <= 1) dpiX = 96;
+        if (dpiY <= 1) dpiY = 96;
+        var w = pixelWidth * 72.0 / dpiX;
+        var h = pixelHeight * 72.0 / dpiY;
+        var longSide = Math.Max(w, h);
+        if (!trusted && longSide > A4Height)
+        {
+            var scale = A4Height / longSide;
+            w *= scale;
+            h *= scale;
+        }
+        return (w, h);
+    }
+
+    /// <summary>
+    /// Entrega JPEG ou PNG que o PDFsharp entende, um por página. JPEG já de pé vai sem recomprimir;
+    /// o resto (HEIC, WebP, foto girada pelo EXIF, TIFF de várias páginas...) passa pelo Magick.NET.
+    /// </summary>
+    private static List<MemoryStream> PreparedImages(string path)
+    {
+        var ext = Path.GetExtension(path).ToLowerInvariant();
         try
         {
+            if (ext is ".tif" or ".tiff")
+            {
+                using var frames = new MagickImageCollection(path);
+                var list = new List<MemoryStream>();
+                foreach (var frame in frames) list.Add(Encode(frame, ext));
+                if (list.Count == 0) throw new ConversionException($"A imagem {Path.GetFileName(path)} está vazia.");
+                return list;
+            }
+
             using var img = new MagickImage(path);
-            var ext = Path.GetExtension(path).ToLowerInvariant();
             var upright = img.Orientation is Orientation.Undefined or Orientation.TopLeft;
             if ((ext is ".jpg" or ".jpeg") && upright && img.ColorSpace != ColorSpace.CMYK)
             {
-                return new MemoryStream(File.ReadAllBytes(path));
+                return [new MemoryStream(File.ReadAllBytes(path))];
             }
-
-            img.AutoOrient();
-            img.Strip();
-            var ms = new MemoryStream();
-            if (img.HasAlpha || ext is ".png" or ".gif" or ".bmp")
-            {
-                img.Format = MagickFormat.Png;
-            }
-            else
-            {
-                if (img.ColorSpace == ColorSpace.CMYK) img.TransformColorSpace(ColorProfiles.SRGB);
-                img.Format = MagickFormat.Jpeg;
-                img.Quality = 90;
-            }
-            img.Write(ms);
-            ms.Position = 0;
-            return ms;
+            return [Encode(img, ext)];
         }
         catch (MagickException ex)
         {
             throw new ConversionException($"Não foi possível ler a imagem {Path.GetFileName(path)}.", ex);
         }
+    }
+
+    private static MemoryStream Encode(IMagickImage<byte> img, string ext)
+    {
+        img.AutoOrient();
+        img.Strip();
+        var ms = new MemoryStream();
+        if (img.HasAlpha || ext is ".png" or ".gif" or ".bmp")
+        {
+            img.Format = MagickFormat.Png;
+        }
+        else
+        {
+            if (img.ColorSpace == ColorSpace.CMYK) img.TransformColorSpace(ColorProfiles.SRGB);
+            img.Format = MagickFormat.Jpeg;
+            img.Quality = 90;
+        }
+        img.Write(ms);
+        ms.Position = 0;
+        return ms;
     }
 }

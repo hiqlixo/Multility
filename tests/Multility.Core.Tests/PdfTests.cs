@@ -13,6 +13,9 @@ public class PageRangesTests
     [InlineData("-2", 10, "1-2")]
     [InlineData("2 a 4; 7", 10, "2-4|7")]
     [InlineData(" 3 ", 3, "3")]
+    [InlineData("1 - 3", 10, "1-3")]          // antes virava "1", "todas" e "3"
+    [InlineData("2 -5, 8 -", 10, "2-5|8-10")]
+    [InlineData("2 até 4 e 7", 10, "2-4|7")]
     public void Parses_ranges(string text, int count, string expected) =>
         Assert.Equal(expected, string.Join("|", PageRanges.Parse(text, count)));
 
@@ -172,6 +175,96 @@ public sealed class PdfOpsTests : IDisposable
     }
 
     [Fact]
+    public void Page_numbers_stay_inside_the_crop_box()
+    {
+        // Página com MediaBox 600x800 recortada (CropBox) para 400x600 no meio: o número ia para fora da área visível.
+        var path = Out("crop.pdf");
+        using (var doc = new PdfDocument())
+        {
+            var page = doc.AddPage();
+            page.Width = PdfSharp.Drawing.XUnit.FromPoint(600);
+            page.Height = PdfSharp.Drawing.XUnit.FromPoint(800);
+            page.CropBox = new PdfRectangle(new PdfSharp.Drawing.XPoint(100, 100), new PdfSharp.Drawing.XPoint(500, 700));
+            doc.Save(path);
+        }
+        PdfOps.AddPageNumbers(path, Out("crop_n.pdf"), NumberPosition.BottomRight, "{n} de {total}");
+
+        var images = PdfOps.ToImages(Out("crop_n.pdf"), RasterFormat.Png, 72, null, (s, e) => Out("crop" + s + e));
+        using var image = new MagickImage(images[0]);
+        Assert.Equal(400u, image.Width); // o PDFium mostra só a área recortada
+        var (cx, cy) = DarkCentroid(image);
+        Assert.True(cx > image.Width * 0.7, $"x={cx}");
+        Assert.True(cy > image.Height * 0.8, $"y={cy}");
+    }
+
+    [Fact]
+    public void Split_and_to_images_leave_nothing_when_canceled()
+    {
+        var a = MakePdf("a.pdf", 4);
+        using var cts = new CancellationTokenSource();
+        var cancelAfterFirst = new SyncProgress(_ => cts.Cancel());
+        Assert.ThrowsAny<OperationCanceledException>(() =>
+            PdfOps.Split(a, SplitMode.EachPage, null, 0, s => Out("s" + s + ".pdf"), cancelAfterFirst, cts.Token));
+        Assert.Empty(Directory.GetFiles(_dir, "s_p*"));
+
+        using var cts2 = new CancellationTokenSource();
+        Assert.ThrowsAny<OperationCanceledException>(() => PdfOps.ToImages(a, RasterFormat.Png, 50, null,
+            (s, e) => Out("img" + s + e), new SyncProgress(_ => cts2.Cancel()), cts2.Token));
+        Assert.Empty(Directory.GetFiles(_dir, "img_p*"));
+    }
+
+    [Fact]
+    public void Garbage_pdf_has_clear_message_in_every_reader()
+    {
+        var bad = Out("ruim.pdf");
+        File.WriteAllText(bad, "%PDF-1.4\nnão é um PDF de verdade\n");
+        var ex1 = Assert.Throws<ConversionException>(() => PdfOps.PageCount(bad));
+        var ex2 = Assert.Throws<ConversionException>(() => PdfOps.ToImages(bad, RasterFormat.Png, 50, null, (s, e) => Out("x" + s + e)));
+        var ex3 = Assert.Throws<ConversionException>(() => PdfOps.Thumbnails(bad).ToList());
+        Assert.All([ex1, ex2, ex3], ex => Assert.Contains("danificado", ex.Message));
+    }
+
+    [Fact]
+    public void Thumbnails_come_one_per_page_and_fit_the_box()
+    {
+        var a = MakePdf("a.pdf", 3);
+        var thumbs = PdfOps.Thumbnails(a, 120).ToList();
+        Assert.Equal(3, thumbs.Count);
+        using var first = new MagickImage(thumbs[0]);
+        Assert.True(first.Width <= 120 && first.Height == 120);
+    }
+
+    [Theory]
+    [InlineData(4032, 3024, 72, 72, 842, 631)]    // foto de celular: seria uma página de 1,4 m
+    [InlineData(1920, 1080, 0, 0, 842, 474)]      // captura de tela sem DPI
+    [InlineData(2480, 3508, 300, 300, 595, 842)]  // A4 digitalizado a 300 dpi: tamanho real
+    [InlineData(96, 48, 0, 0, 72, 36)]            // imagem pequena: como antes (96 dpi)
+    public void Image_page_size_never_gets_absurdly_large(int w, int h, double dpiX, double dpiY, int expectedW, int expectedH)
+    {
+        var (pw, ph) = PdfOps.ImageSizeInPoints(w, h, dpiX, dpiY);
+        Assert.Equal(expectedW, (int)Math.Round(pw));
+        Assert.Equal(expectedH, (int)Math.Round(ph));
+    }
+
+    [Fact]
+    public void Multi_page_tiff_becomes_one_page_per_frame()
+    {
+        var tiff = Out("digitalizacao.tif");
+        using (var frames = new MagickImageCollection())
+        {
+            for (var i = 0; i < 3; i++) frames.Add(new MagickImage(MagickColors.White, 200, 280));
+            frames.Write(tiff);
+        }
+        PdfOps.ImagesToPdf([tiff], Out("tiff.pdf"), ImagePageSize.A4);
+        Assert.Equal(3, PdfOps.PageCount(Out("tiff.pdf")));
+    }
+
+    private sealed class SyncProgress(Action<double> report) : IProgress<double>
+    {
+        public void Report(double value) => report(value);
+    }
+
+    [Fact]
     public void Missing_file_gives_friendly_error()
     {
         var ex = Assert.Throws<ConversionException>(() => PdfOps.Rotate(Out("nao-existe.pdf"), 90, null, Out("x.pdf")));
@@ -323,6 +416,100 @@ public sealed class PdfExternalToolsTests : IDisposable
         var tiny = await PdfCompressor.CompressAsync(MakePdf("t.pdf", 1), Out("t_c.pdf"), CompressionLevel.Strong);
         Assert.False(tiny.Reduced);
         Assert.False(File.Exists(Out("t_c.pdf")));
+    }
+
+    /// <summary>PDF que abre sem senha, mas com restrições de dono (comum em extratos e documentos oficiais).</summary>
+    private async Task<string> RestrictedPdf(string name)
+    {
+        var plain = MakePdf("base_" + name, 2);
+        var r = await Multility.Core.External.ExternalTool.RunAsync(PdfSecurity.LocateQpdf()!,
+            ["--encrypt", "--user-password=", "--owner-password=dono", "--bits=256", "--print=none", "--", plain, Out(name)]);
+        Assert.Equal(0, r.ExitCode);
+        return Out(name);
+    }
+
+    [Fact]
+    public async Task Restricted_pdf_without_open_password_works_in_every_tool()
+    {
+        var pdf = await RestrictedPdf("restrito.pdf");
+        Assert.Equal(PdfProtection.RestrictionsOnly, await PdfSecurity.ProtectionAsync(pdf));
+
+        // Antes: girar, numerar e marca d'água diziam "protegido por senha", e o desbloqueio exigia uma senha.
+        foreach (var tool in new[] { "rotate-pdf", "page-numbers", "watermark-pdf", "split-pdf", "compress-pdf" })
+        {
+            await PdfToolRunner.RunPerFileAsync(tool, pdf, new PdfToolSettings());
+        }
+        Assert.Equal(2, PdfOps.PageCount(Out("restrito_girado.pdf")));
+
+        var unlocked = await PdfToolRunner.RunPerFileAsync("unlock-pdf", pdf, new PdfToolSettings { Password = "" });
+        Assert.Equal(PdfProtection.None, await PdfSecurity.ProtectionAsync(unlocked[0]));
+
+        await PdfSecurity.ProtectAsync(pdf, Out("novo.pdf"), "nova", true, true);
+        Assert.Equal(PdfProtection.OpenPassword, await PdfSecurity.ProtectionAsync(Out("novo.pdf")));
+    }
+
+    [Fact]
+    public async Task Open_password_is_explained_in_every_tool()
+    {
+        var a = MakePdf("a.pdf", 1);
+        await PdfSecurity.ProtectAsync(a, Out("p.pdf"), "segredo", true, true);
+        foreach (var tool in new[] { "rotate-pdf", "split-pdf", "pdf-to-images", "page-numbers", "watermark-pdf", "delete-pages", "compress-pdf" })
+        {
+            var ex = await Assert.ThrowsAsync<ConversionException>(() =>
+                PdfToolRunner.RunPerFileAsync(tool, Out("p.pdf"), new PdfToolSettings { Ranges = "1" }));
+            Assert.Contains("senha", ex.Message);
+        }
+        var empty = await Assert.ThrowsAsync<ConversionException>(() => PdfSecurity.UnlockAsync(Out("p.pdf"), Out("u.pdf"), ""));
+        Assert.Contains("Digite a senha", empty.Message);
+    }
+
+    [Fact]
+    public async Task External_tools_handle_accents_spaces_and_percent_in_paths()
+    {
+        var folder = Directory.CreateDirectory(Out("Relatórios 100% ação")).FullName;
+        var img = Path.Combine(folder, "scan.jpg");
+        using (var image = new MagickImage(MagickColors.Gray, 1240, 1754))
+        {
+            image.AddNoise(NoiseType.Gaussian);
+            image.Quality = 95;
+            image.Write(img);
+        }
+        var pdf = Path.Combine(folder, "exame de joão 50%.pdf");
+        PdfOps.ImagesToPdf([img], pdf, ImagePageSize.A4);
+
+        var compressed = await PdfToolRunner.RunPerFileAsync("compress-pdf", pdf, new PdfToolSettings { Compression = CompressionLevel.Strong });
+        Assert.Equal(Path.Combine(folder, "exame de joão 50%_comprimido.pdf"), Assert.Single(compressed));
+
+        var protectedPdf = await PdfToolRunner.RunPerFileAsync("protect-pdf", pdf, new PdfToolSettings { Password = "sênha çã" });
+        var unlocked = await PdfToolRunner.RunPerFileAsync("unlock-pdf", protectedPdf[0], new PdfToolSettings { Password = "sênha çã" });
+        Assert.Equal(1, PdfOps.PageCount(unlocked[0]));
+        Assert.Empty(Directory.GetFiles(folder, "*.tmp"));
+    }
+
+    [Fact]
+    public async Task Canceling_compression_leaves_nothing()
+    {
+        var a = MakePdf("a.pdf", 3);
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            PdfCompressor.CompressAsync(a, Out("a_c.pdf"), CompressionLevel.Recommended, cts.Token));
+        Assert.Equal(["a.pdf"], Directory.GetFiles(_dir).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public void Damaged_pdf_is_repaired_with_qpdf()
+    {
+        // Lixo no começo desloca todas as posições da tabela de objetos: o PDFsharp sozinho não abre.
+        var good = File.ReadAllBytes(MakePdf("bom.pdf", 3));
+        var header = Array.IndexOf(good, (byte)'\n') + 1;
+        var junk = System.Text.Encoding.ASCII.GetBytes("%lixo lixo lixo lixo\n%mais lixo\n");
+        File.WriteAllBytes(Out("danificado.pdf"), [.. good[..header], .. junk, .. good[header..]]);
+
+        Assert.ThrowsAny<Exception>(() => PdfReader.Open(Out("danificado.pdf"), PdfDocumentOpenMode.Import));
+        Assert.Equal(3, PdfOps.PageCount(Out("danificado.pdf")));
+        PdfOps.Rotate(Out("danificado.pdf"), 90, null, Out("d_girado.pdf"));
+        Assert.Equal(3, PdfOps.PageCount(Out("d_girado.pdf")));
     }
 
     [Fact]

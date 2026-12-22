@@ -85,26 +85,35 @@ public static class OcrEngine
             // 3) Saída ao lado do original (95–100%).
             var output = OutputPaths.WithSuffix(input, "_ocr", ".pdf", settings.OutputDirectory);
             var outputs = new List<string>();
-            if (prepared.KeptPages.Count == 0)
+            try
             {
-                MoveInto(ocrPdf, output);
-            }
-            else
-            {
-                await Task.Run(() => Assemble(input, ocrPdf, prepared.KeptPages, output), ct).ConfigureAwait(false);
-            }
-            outputs.Add(output);
+                if (prepared.KeptPages.Count == 0)
+                {
+                    ToolWorkspace.Deliver(ocrPdf, output);
+                }
+                else
+                {
+                    await Task.Run(() => Assemble(input, ocrPdf, prepared.KeptPages, output), ct).ConfigureAwait(false);
+                }
+                outputs.Add(output);
 
-            if (settings.SaveText)
+                if (settings.SaveText)
+                {
+                    var txt = Path.ChangeExtension(output, ".txt");
+                    if (File.Exists(txt)) txt = OutputPaths.WithSuffix(input, "_ocr", ".txt", settings.OutputDirectory);
+                    var pages = File.Exists(ocrTxt) ? await File.ReadAllTextAsync(ocrTxt, ct).ConfigureAwait(false) : "";
+                    var text = FormatText(pages, prepared.PageCount, prepared.KeptPages);
+                    var temp = Path.Combine(work, "texto.txt");
+                    await File.WriteAllTextAsync(temp, text, new UTF8Encoding(false), ct).ConfigureAwait(false);
+                    ToolWorkspace.Deliver(temp, txt);
+                    outputs.Add(txt);
+                }
+            }
+            catch
             {
-                var txt = Path.ChangeExtension(output, ".txt");
-                if (File.Exists(txt)) txt = OutputPaths.WithSuffix(input, "_ocr", ".txt", settings.OutputDirectory);
-                var pages = File.Exists(ocrTxt) ? await File.ReadAllTextAsync(ocrTxt, ct).ConfigureAwait(false) : "";
-                var text = FormatText(pages, prepared.PageCount, prepared.KeptPages);
-                var temp = txt + ".tmp";
-                await File.WriteAllTextAsync(temp, text, new UTF8Encoding(false), ct).ConfigureAwait(false);
-                File.Move(temp, txt, overwrite: false);
-                outputs.Add(txt);
+                // Cancelado ou com erro na reta final: não deixa um "_ocr.pdf" sem o .txt pedido, nem vice-versa.
+                foreach (var path in outputs) ToolWorkspace.TryDelete(path);
+                throw;
             }
 
             progress?.Report(1);
@@ -126,17 +135,15 @@ public static class OcrEngine
     private static Prepared PreparePdf(string input, OcrSettings settings, string work, IProgress<double> progress,
         CancellationToken ct)
     {
-        var bytes = File.ReadAllBytes(input);
+        using var stream = PdfOps.OpenShared(input);
         int count;
         try
         {
-            count = PDFtoImage.Conversion.GetPageCount(bytes);
+            count = PDFtoImage.Conversion.GetPageSizes(stream, leaveOpen: true).Count;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
         {
-            throw new ConversionException(PdfOps.IsPasswordError(ex)
-                ? "O PDF está protegido por senha. Use \"Desbloquear PDF\" antes."
-                : "Não foi possível ler o PDF: " + ex.Message, ex);
+            throw PdfOps.RenderError(input, ex);
         }
         if (count == 0) throw new ConversionException("O PDF não tem páginas.");
 
@@ -160,11 +167,27 @@ public static class OcrEngine
         };
         var images = new List<string>();
         var toRender = Enumerable.Range(1, count).Where(p => !kept.Contains(p)).ToList();
+        if (toRender.Count == 0) return new Prepared(images, dpi, count, kept);
+
+        // O PDF é aberto uma vez só para todas as páginas (e lido do disco aos poucos).
+        stream.Position = 0;
+        using var bitmaps = PDFtoImage.Conversion.ToImages(stream, toRender.Select(p => p - 1), leaveOpen: true, options: options)
+            .GetEnumerator();
         for (var i = 0; i < toRender.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
+            SKBitmap bitmap;
+            try
+            {
+                if (!bitmaps.MoveNext()) break;
+                bitmap = bitmaps.Current;
+            }
+            catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
+            {
+                throw PdfOps.RenderError(input, ex);
+            }
             var name = $"p{toRender[i]:D5}.jpg";
-            using (var bitmap = PDFtoImage.Conversion.ToImage(bytes, toRender[i] - 1, options: options))
+            using (bitmap)
             using (var data = bitmap.Encode(SKEncodedImageFormat.Jpeg, JpegQuality))
             using (var file = File.Create(Path.Combine(work, name)))
             {
@@ -382,23 +405,6 @@ public static class OcrEngine
             sb.Append(body).Append('\n');
         }
         return sb.ToString().Replace("\n", Environment.NewLine);
-    }
-
-    private static void MoveInto(string source, string output)
-    {
-        var dir = Path.GetDirectoryName(Path.GetFullPath(output));
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        // Copia para um temporário no destino e renomeia: um erro no meio não deixa um PDF pela metade com o nome final.
-        var temp = output + ".tmp";
-        try
-        {
-            File.Copy(source, temp, overwrite: true);
-            File.Move(temp, output, overwrite: false);
-        }
-        finally
-        {
-            try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { }
-        }
     }
 
     /// <summary>Repassa o progresso de uma etapa (0 a 1) para uma faixa do total.</summary>
