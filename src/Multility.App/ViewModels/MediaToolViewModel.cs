@@ -63,6 +63,7 @@ public sealed class MediaToolViewModel : FileToolViewModel
         ApplyPreset(_preset.Value);
 
         Jobs.CollectionChanged += (_, _) => _ = RefreshInfoAsync();
+        ImageToolViewModel.RequeryWhenIdle(this);
     }
 
     // ---- Ferramenta ----
@@ -111,29 +112,51 @@ public sealed class MediaToolViewModel : FileToolViewModel
     public string InfoText { get => _infoText; private set { if (Set(ref _infoText, value)) Raise(nameof(HasInfo)); } }
     public bool HasInfo => InfoText.Length > 0;
 
+    private string? _probedPath;
+    private MediaInfo? _probedInfo;
+
     private async Task RefreshInfoAsync()
     {
-        _probeCts?.Cancel();
         var first = Jobs.FirstOrDefault(j => j.IsSupported)?.Path;
+        var others = Jobs.Count(j => j.IsSupported) - 1;
+        string Text(MediaInfo info) =>
+            $"{Path.GetFileName(first)} · {info.Describe()}" + (others > 0 ? $" (e mais {others})" : "");
+
         if (first is null)
         {
+            _probeCts?.Cancel();
+            _probedPath = null;
             InfoText = "";
             return;
         }
+        // Mesmo primeiro arquivo (ex.: 50 arquivos soltos de uma vez): só atualiza a contagem, sem abrir o FFmpeg de novo.
+        if (string.Equals(first, _probedPath, StringComparison.OrdinalIgnoreCase))
+        {
+            if (_probedInfo is { } known) InfoText = Text(known);
+            return;
+        }
 
+        _probeCts?.Cancel();
+        _probeCts?.Dispose();
         var cts = _probeCts = new CancellationTokenSource();
+        _probedPath = first;
+        _probedInfo = null;
         try
         {
             var info = await MediaProbe.ProbeAsync(first, cts.Token);
             if (cts.IsCancellationRequested) return;
-            var others = Jobs.Count(j => j.IsSupported) - 1;
-            InfoText = $"{Path.GetFileName(first)} · {info.Describe()}" + (others > 0 ? $" (e mais {others})" : "");
+            _probedInfo = info;
+            others = Jobs.Count(j => j.IsSupported) - 1;
+            InfoText = Text(info);
         }
         catch (Exception) when (!cts.IsCancellationRequested)
         {
             InfoText = ""; // sem FFmpeg ou arquivo ilegível: o erro aparece ao executar
         }
         catch (OperationCanceledException)
+        {
+        }
+        catch (ObjectDisposedException)
         {
         }
     }
@@ -155,7 +178,7 @@ public sealed class MediaToolViewModel : FileToolViewModel
         }
     }
 
-    public string TrimEndLabel => TrimByDuration.Value ? "Duração" : "Fim (vazio = até o fim)";
+    public string TrimEndLabel => TrimByDuration.Value ? "Duração" : "Fim";
     public string TrimStartText { get => _trimStartText; set { if (Set(ref _trimStartText, value ?? "")) OptionsChanged(); } }
     public string TrimEndText { get => _trimEndText; set { if (Set(ref _trimEndText, value ?? "")) OptionsChanged(); } }
 
@@ -202,8 +225,8 @@ public sealed class MediaToolViewModel : FileToolViewModel
     }
 
     public string CodecHint => Codec.Value == VideoCodec.H264
-        ? "Abre em qualquer celular, computador e no WhatsApp."
-        : "Cerca de 30–50% menor com a mesma qualidade, porém mais lento; aparelhos antigos podem não abrir.";
+        ? "Abre em qualquer celular, PC e no WhatsApp."
+        : "30–50% menor na mesma qualidade, porém mais lento; aparelhos antigos podem não abrir.";
 
     public Choice<int> Resolution { get => _resolution; set => Set(ref _resolution, value); }
 
@@ -213,7 +236,14 @@ public sealed class MediaToolViewModel : FileToolViewModel
         set { if (Set(ref _crf, Math.Clamp(value, 18, 34))) Raise(nameof(CrfLabel)); }
     }
 
-    public string CrfLabel => $"CRF {Crf}";
+    /// <summary>Nome da faixa de qualidade, para quem não conhece CRF.</summary>
+    public string CrfLabel => Crf switch
+    {
+        <= 20 => $"Muito alta · CRF {Crf}",
+        <= 24 => $"Alta · CRF {Crf}",
+        <= 28 => $"Boa · CRF {Crf}",
+        _ => $"Baixa · CRF {Crf}",
+    };
 
     public Choice<int> AudioKbps { get => _audioKbps; set => Set(ref _audioKbps, value); }
 

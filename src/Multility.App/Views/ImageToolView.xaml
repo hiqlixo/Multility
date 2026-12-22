@@ -43,9 +43,11 @@
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding CompressTargets}" SelectedItem="{Binding CompressTarget}" />
                             </Border>
                             <TextBlock Text="Reduzir também o tamanho" Style="{StaticResource OptionLabel}" />
-                            <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding MaxSides}" SelectedItem="{Binding CompressMaxSide}" />
+                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                                <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding MaxSides}" SelectedItem="{Binding CompressMaxSide}" />
+                            </Border>
                             <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
-                                       Text="Remove também EXIF e GPS. PNG é otimizado sem perdas; abaixo de 90% usa paleta de 256 cores." />
+                                       Text="Remove também EXIF e GPS. PNG é otimizado sem perdas; abaixo de 90% usa paleta de 256 cores. GIF animado continua animado." />
                         </StackPanel>
 
                         <!-- Redimensionar -->
