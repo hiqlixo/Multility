@@ -82,6 +82,9 @@ public sealed class ShellViewModel : Observable
         Pdf = new PdfToolViewModel();
         PdfPages = new PdfPagesViewModel();
         Images = new ImageToolViewModel();
+        Text = new TextToolViewModel();
+        Diff = new DiffViewModel();
+        Markdown = new MarkdownViewModel();
         _prefsPath = prefsPath ?? UserPrefs.DefaultPath;
         Prefs = UserPrefs.Load(_prefsPath);
 
@@ -111,6 +114,9 @@ public sealed class ShellViewModel : Observable
     public PdfToolViewModel Pdf { get; }
     public PdfPagesViewModel PdfPages { get; }
     public ImageToolViewModel Images { get; }
+    public TextToolViewModel Text { get; }
+    public DiffViewModel Diff { get; }
+    public MarkdownViewModel Markdown { get; }
 
     public ObservableCollection<NavItemViewModel> Nav { get; } = [];
     public ObservableCollection<NavItemViewModel> Categories { get; } = [];
@@ -278,6 +284,11 @@ public sealed class ShellViewModel : Observable
             pages.AddPaths(files);
             return;
         }
+        if (CurrentTool is ITextFileTarget textTarget)
+        {
+            textTarget.LoadFiles(files);
+            return;
+        }
 
         _droppedPaths = files;
         var kinds = files.Select(FileKinds.Detect).ToList();
@@ -339,6 +350,21 @@ public sealed class ShellViewModel : Observable
             ClearDrop();
             CurrentToolName = tool.Name;
             CurrentTool = target;
+            return;
+        }
+
+        ITextFileTarget? textTool = TextToolViewModel.ToolIds.Contains(tool.Id) ? Text
+            : tool.Id == "diff-text" ? Diff
+            : tool.Id == "markdown" ? Markdown
+            : null;
+        if (textTool is not null)
+        {
+            if (textTool is TextToolViewModel t) t.Configure(tool);
+            var textFiles = _droppedPaths.Where(p => FileKinds.Detect(p) == FileKind.Text).ToList();
+            if (textFiles.Count > 0) textTool.LoadFiles(textFiles);
+            ClearDrop();
+            CurrentToolName = tool.Name;
+            CurrentTool = textTool;
             return;
         }
 

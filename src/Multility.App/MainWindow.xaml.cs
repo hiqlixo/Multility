@@ -104,9 +104,12 @@ public partial class MainWindow : Window
         OnDragOver(sender, e);
     }
 
+    // Arquivos são tratados no túnel (Preview*), antes das caixas de texto, que recusariam o arquivo.
+    // Outros arrastos (reordenar páginas) seguem para os elementos da tela.
     private void OnDragOver(object sender, DragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+        e.Effects = DragDropEffects.Copy;
         e.Handled = true;
     }
 
@@ -126,6 +129,7 @@ public partial class MainWindow : Window
         if (e.Data.GetData(DataFormats.FileDrop) is string[] paths)
         {
             ViewModel.HandleDrop(paths);
+            e.Handled = true;
         }
     }
 

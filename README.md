@@ -9,7 +9,7 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "senha"… e Enter abre a ferramenta. Busca sem acentos.
 - **Área de soltar universal**: solte qualquer arquivo na janela; o Multility detecta o tipo e sugere as ferramentas certas.
 - **Ctrl+V**: cola arquivos copiados no Explorer ou uma imagem (print, foto). Imagem colada é salva em `Downloads\Multility`.
-- Ferramentas prontas: Converter imagem, Converter áudio/vídeo, Extrair áudio, 13 ferramentas de PDF e 7 de imagem. As demais aparecem como "Em breve".
+- Ferramentas prontas: Converter imagem, Converter áudio/vídeo, Extrair áudio, 13 ferramentas de PDF, 7 de imagem e 6 de texto. As demais aparecem como "Em breve".
 - Favoritos e recentes ficam em `%APPDATA%\Multility\prefs.json`.
 
 ### Conversor
@@ -27,6 +27,12 @@ Nenhum arquivo sai do computador: imagens são processadas pelo ImageMagick embu
 - **Comprimir imagem** (qualidade, manter formato ou converter para JPG/WebP, reduzir o lado maior; PNG otimizado e com paleta abaixo de 90%). Se não reduzir, nada é criado.
 - **Redimensionar** (lado maior, largura ou porcentagem; nunca amplia por medida), **Recortar** em proporção fixa (1:1, 4:3, 3:4, 16:9, 9:16, 3:2, A4), **Girar e espelhar**.
 - **Remover metadados** (GPS, câmera, data; aplica a rotação do celular antes e mantém o perfil de cor), **Marca d'água** de texto (canto, centro ou repetida) e **Juntar imagens** lado a lado ou empilhadas.
+
+### Texto
+- **Contador de palavras** (caracteres, frases, parágrafos, tempo de leitura e de fala), **Limpar texto** (junta linhas quebradas de PDF, desfaz hifenização, espaços e linhas em branco), **Maiúsculas e minúsculas** (inclui Título com "da/de/dos" minúsculos) e **Ordenar linhas** (ordem natural, sem duplicadas ou vazias).
+- **Comparar textos**: diferenças por linha e por palavra, ignorando espaços ou maiúsculas se quiser.
+- **Editor Markdown** com prévia ao lado, Ctrl+S e exportação para HTML. Sem arquivo aberto, o texto fica como rascunho local.
+- Arquivos .txt/.md soltos na janela ou abertos pelo botão são lidos em UTF-8 ou ANSI.
 
 ### PDF
 - **Juntar PDF** (aceita imagens no meio), **Imagens → PDF** (A4 com margem ou tamanho da imagem; corrige a rotação das fotos) e **Juntar frente e verso** (intercala duas digitalizações). A ordem da fila define a ordem das páginas.
@@ -63,5 +69,5 @@ Para rodar localmente, coloque `ffmpeg.exe`, o QPDF e o Ghostscript nas subpasta
 
 ## Próximos passos
 
-- Restante da v1 (42 ferramentas): OCR com Tesseract, Mídia (aparar, comprimir vídeo, GIF, volume), Texto (contador, limpar, maiúsculas, ordenar linhas, comparar, Markdown), Utilidades (unidades, datas, QR Code, calculadora) e Segurança (senhas, hash, metadados, anonimizar).
+- Restante da v1 (42 ferramentas): OCR com Tesseract, Mídia (aparar, comprimir vídeo, GIF, volume), Utilidades (unidades, datas, QR Code, calculadora) e Segurança (senhas, hash, metadados, anonimizar).
 - Depois: roda radial ao arrastar com tecla, menu do Explorer, instalador, pastas monitoradas.

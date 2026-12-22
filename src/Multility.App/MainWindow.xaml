@@ -7,7 +7,7 @@
         Title="Multility" Width="1180" Height="760" MinWidth="900" MinHeight="580"
         WindowStartupLocation="CenterScreen" Background="Transparent" Icon="Assets/Multility.ico"
         FontFamily="{StaticResource UiFont}" Foreground="{StaticResource Text}"
-        AllowDrop="True" DragEnter="OnDragEnter" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
+        AllowDrop="True" DragEnter="OnDragEnter" PreviewDragOver="OnDragOver" DragLeave="OnDragLeave" PreviewDrop="OnDrop">
 
     <WindowChrome.WindowChrome>
         <!-- Vidro estendido só a partir da borda de baixo, cobrindo a janela toda. Não usar -1 ("folha de vidro"):
@@ -32,6 +32,15 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:ImageToolViewModel}">
             <views:ImageToolView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:TextToolViewModel}">
+            <views:TextToolView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DiffViewModel}">
+            <views:DiffView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:MarkdownViewModel}">
+            <views:MarkdownView />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:PdfPagesViewModel}">
             <views:PdfPagesView />

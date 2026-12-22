@@ -1,0 +1,4 @@
+Paciente em bom estado geral.
+Pressão arterial 140/90 mmHg.
+Iniciar losartana 50 mg ao dia.
+Retorno em 30 dias.

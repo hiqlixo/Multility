@@ -91,13 +91,13 @@ public static class ToolCatalog
 
         // Texto
         new("word-count", "Contador de palavras", "Palavras, caracteres e tempo de leitura", "text",
-            ["caracteres", "contar", "leitura"], Txt),
-        new("clean-text", "Limpar texto", "Espaços e quebras de linha de PDF colado", "text", ["formatar", "espaços", "quebras"], Txt),
-        new("change-case", "Maiúsculas e minúsculas", "MAIÚSCULAS, minúsculas, Título", "text", ["caixa", "caps", "título"], Txt),
+            ["caracteres", "contar", "leitura"], Txt, IsAvailable: true),
+        new("clean-text", "Limpar texto", "Espaços e quebras de linha de PDF colado", "text", ["formatar", "espaços", "quebras"], Txt, IsAvailable: true),
+        new("change-case", "Maiúsculas e minúsculas", "MAIÚSCULAS, minúsculas, Título", "text", ["caixa", "caps", "título"], Txt, IsAvailable: true),
         new("sort-lines", "Ordenar linhas", "Ordena e remove linhas duplicadas ou vazias", "text",
-            ["ordem", "duplicadas", "lista", "alfabética"], Txt),
-        new("diff-text", "Comparar textos", "Mostra o que mudou entre duas versões", "text", ["diferença", "diff", "versão"], Txt),
-        new("markdown", "Editor Markdown", "Com prévia lado a lado", "text", ["md", "editor", "notas"], Txt),
+            ["ordem", "duplicadas", "lista", "alfabética"], Txt, IsAvailable: true),
+        new("diff-text", "Comparar textos", "Mostra o que mudou entre duas versões", "text", ["diferença", "diff", "versão"], Txt, IsAvailable: true),
+        new("markdown", "Editor Markdown", "Com prévia lado a lado", "text", ["md", "editor", "notas"], Txt, IsAvailable: true),
 
         // Utilidades
         new("unit-converter", "Conversor de unidades", "Comprimento, massa, volume e mais", "utilities",
