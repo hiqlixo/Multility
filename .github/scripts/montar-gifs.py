@@ -1,33 +1,27 @@
-"""Monta o GIF do README a partir da gravação de gravar-roda.ps1 (pasta roda/ da branch ci-capturas).
+"""Transforma as gravações de gravar-readme.ps1 (branch ci-gravacoes) nos GIFs do README.
 
-Uso: python montar-gif-roda.py <pasta da gravação> <fonte.ttf> docs/imagens/roda.gif
-Precisa do Pillow e do ffmpeg. Acrescenta ao vídeo só o cursor, na posição registrada, e a tecla Shift quando é tocada.
+Uso: python montar-gifs.py <pasta das gravações> <fonte semibold.ttf> docs/imagens [cena ...]
+Precisa do Pillow e do ffmpeg. Põe a gravação numa moldura com a legenda de cada passo e desenha o cursor, que o
+Windows do runner não mostra, na posição registrada. O resto da imagem é a tela como foi gravada.
 """
 import bisect
+import pathlib
 import subprocess
 import sys
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-pasta, fonte, saida = sys.argv[1:4]
-W, H, FPS = 1024, 720, 25
-INICIO, FIM = 2.1, 11.0  # segundos do vídeo que entram no GIF
+FPS = 25
+MARGEM, RODAPE, RAIO = 28, 62, 10
+FUNDO = ((122, 48, 24), (158, 66, 32))  # laranja escuro do ícone, quase liso para não criar faixas em 256 cores
+TECLA, TEXTO_TECLA = "#ffb070", "#24160a"
 
-with open(f"{pasta}/eventos.txt", encoding="utf-8-sig") as f:
-    eventos = {nome: int(ms) / 1000 for ms, nome in (linha.split() for linha in f)}
-with open(f"{pasta}/cursor.csv", encoding="utf-8-sig") as f:
-    caminho = [tuple(int(v) for v in linha.split(";")) for linha in f]
-tempos = [ms / 1000 for ms, _, _ in caminho]
+origem, fonte, destino = pathlib.Path(sys.argv[1]), sys.argv[2], pathlib.Path(sys.argv[3])
+letra, letra_tecla = ImageFont.truetype(fonte, 23), ImageFont.truetype(fonte, 19)
 
 
-def posicao(t):
-    i = bisect.bisect(tempos, t)
-    if i in (0, len(tempos)):
-        return caminho[min(i, len(tempos) - 1)][1:]
-    (_, x0, y0), (_, x1, y1) = caminho[i - 1], caminho[i]
-    intervalo = tempos[i] - tempos[i - 1]
-    k = (t - tempos[i - 1]) / intervalo if 0 < intervalo < 0.1 else 0  # intervalo longo = mouse parado
-    return x0 + (x1 - x0) * k, y0 + (y1 - y0) * k
+def linhas(caminho):
+    return [linha.strip() for linha in caminho.read_text(encoding="utf-8-sig").splitlines() if linha.strip()]
 
 
 def desenhar_seta():
@@ -40,34 +34,84 @@ def desenhar_seta():
     return img.resize((24, 32), Image.LANCZOS)
 
 
-def desenhar_tecla():
-    img = Image.new("RGBA", (300, 152))
+def mascara(w, h):
+    m = Image.new("L", (w * 4, h * 4))
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, w * 4 - 1, h * 4 - 1), RAIO * 4, fill=255)
+    return m.resize((w, h), Image.LANCZOS)
+
+
+def desenhar_moldura(w, h):
+    W, H = w + 2 * MARGEM, h + MARGEM + RODAPE
+    img = Image.composite(Image.new("RGB", (W, H), FUNDO[1]), Image.new("RGB", (W, H), FUNDO[0]),
+                          Image.linear_gradient("L").resize((W, H)))
+    sombra = Image.new("L", (W, H))
+    ImageDraw.Draw(sombra).rounded_rectangle((MARGEM, MARGEM + 6, MARGEM + w, MARGEM + h + 6), RAIO, fill=120)
+    img.paste((30, 10, 4), (0, 0), sombra.filter(ImageFilter.GaussianBlur(12)))
+    return img
+
+
+def com_legenda(moldura, teclas, texto):
+    img = moldura.copy()
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((4, 12, 296, 148), 22, fill="#11151d")
-    d.rounded_rectangle((4, 4, 296, 134), 22, fill="#262d3a", outline="#ffa35c", width=4)
-    d.text((150, 69), "Shift", font=ImageFont.truetype(fonte, 52), fill="white", anchor="mm")
-    return img.resize((150, 76), Image.LANCZOS)
+    larguras = [max(34, round(d.textlength(t, font=letra_tecla)) + 22) for t in teclas]
+    total = sum(larguras) + 8 * len(teclas) + (6 if teclas else 0) + d.textlength(texto, font=letra)
+    x, y = (img.width - total) / 2, img.height - RODAPE / 2 + 2
+    for tecla, largura in zip(teclas, larguras):
+        d.rounded_rectangle((x, y - 16, x + largura, y + 16), 7, fill=TECLA)
+        d.text((x + largura / 2, y), tecla, font=letra_tecla, fill=TEXTO_TECLA, anchor="mm")
+        x += largura + 8
+    d.text((x + (6 if teclas else 0), y), texto, font=letra, fill="white", anchor="lm")
+    return img
 
 
-seta, tecla = desenhar_seta(), desenhar_tecla()
-bruto = ["-f", "rawvideo", "-pix_fmt", "rgb24"]
-video = subprocess.Popen(["ffmpeg", "-v", "error", "-i", f"{pasta}/roda.mkv", *bruto, "-"], stdout=subprocess.PIPE)
-gif = subprocess.Popen(
-    ["ffmpeg", "-v", "error", "-y", *bruto, "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-filter_complex",
-     "tpad=stop_mode=clone:stop_duration=1.2,split[a][b];[a]palettegen=stats_mode=full[p];"
-     "[b][p]paletteuse=dither=none:diff_mode=rectangle", "-loop", "0", saida], stdin=subprocess.PIPE)
-n = 0
-while len(quadro := video.stdout.read(W * H * 3)) == W * H * 3:
-    t = n / FPS
-    n += 1
-    if not INICIO <= t <= FIM:
-        continue
-    img = Image.frombytes("RGB", (W, H), quadro)
-    if eventos["shift"] - 0.15 < t < eventos["shift"] + 1.1:
-        img.paste(tecla, (205, 402), tecla)
-    x, y = posicao(t)
-    img.paste(seta, (round(x) - 2, round(y) - 2), seta)
-    gif.stdin.write(img.tobytes())
-gif.stdin.close()
-if video.wait() or gif.wait():
-    sys.exit("O ffmpeg falhou.")
+def montar(cena):
+    eventos = [(int(ms) / 1000, teclas, texto) for ms, teclas, texto in (l.split("|", 2) for l in linhas(origem / f"{cena}.txt"))]
+    inicio = next(t for t, k, x in eventos if (k, x) == ("#", "inicio"))
+    fim = next(t for t, k, x in eventos if (k, x) == ("#", "fim"))
+    legendas = [(t, k.split(",") if k else [], x) for t, k, x in eventos if k != "#"]
+    caminho = [tuple(int(v) for v in l.split(";")) for l in linhas(origem / f"{cena}.csv")]
+    tempos = [ms / 1000 for ms, _, _ in caminho]
+
+    def cursor(t):
+        i = bisect.bisect(tempos, t)
+        if i in (0, len(tempos)):
+            return caminho[min(i, len(tempos) - 1)][1:]
+        (_, x0, y0), (_, x1, y1) = caminho[i - 1], caminho[i]
+        intervalo = tempos[i] - tempos[i - 1]
+        k = (t - tempos[i - 1]) / intervalo if 0 < intervalo < 0.1 else 0  # intervalo longo = mouse parado
+        return x0 + (x1 - x0) * k, y0 + (y1 - y0) * k
+
+    video = origem / f"{cena}.mkv"
+    w, h = (int(v) for v in subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height", "-of", "csv=p=0", video],
+        capture_output=True, text=True, check=True).stdout.strip().split(","))
+    moldura, recorte, seta = desenhar_moldura(w, h), mascara(w, h), desenhar_seta()
+    fundos = [(t, com_legenda(moldura, k, x)) for t, k, x in legendas]
+
+    bruto = ["-f", "rawvideo", "-pix_fmt", "rgb24"]
+    leitor = subprocess.Popen(["ffmpeg", "-v", "error", "-i", video, *bruto, "-"], stdout=subprocess.PIPE)
+    saida = destino / f"{cena}.gif"
+    gif = subprocess.Popen(
+        ["ffmpeg", "-v", "error", "-y", *bruto, "-s", f"{moldura.width}x{moldura.height}", "-r", str(FPS), "-i", "-",
+         "-filter_complex", "split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
+         "-loop", "0", saida], stdin=subprocess.PIPE)
+    n = 0
+    while len(quadro := leitor.stdout.read(w * h * 3)) == w * h * 3:
+        t = n / FPS
+        n += 1
+        if not inicio <= t <= fim:
+            continue
+        tela = Image.frombytes("RGB", (w, h), quadro)
+        x, y = cursor(t)
+        tela.paste(seta, (round(x) - 2, round(y) - 2), seta)
+        img = next((f for quando, f in reversed(fundos) if quando <= t + 0.02), fundos[0][1]).copy()
+        img.paste(tela, (MARGEM, MARGEM), recorte)
+        gif.stdin.write(img.tobytes())
+    gif.stdin.close()
+    if leitor.wait() or gif.wait():
+        sys.exit(f"{cena}: o ffmpeg falhou.")
+    print(f"{saida}: {fim - inicio:.1f} s, {saida.stat().st_size // 1024} KB")
+
+
+for nome in sys.argv[4:] or sorted(p.stem for p in origem.glob("*.mkv")):
+    montar(nome)

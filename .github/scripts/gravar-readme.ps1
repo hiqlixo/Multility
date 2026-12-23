@@ -65,7 +65,7 @@ showpage
 (Roteiro) 0.42 0.33 0.68 pagina
 (Hotel) 0.80 0.55 0.15 pagina
 '@ | Set-Content "$mistos\p.ps" -Encoding ascii
-& "$Ferramentas\ghostscript\gswin64c.exe" -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite "-sOutputFile=$mistos\viagem.pdf" "$mistos\p.ps"
+& "$Ferramentas\ghostscript\gswin64c.exe" -q -dBATCH -dNOPAUSE -dAutoRotatePages=/None -sDEVICE=pdfwrite "-sOutputFile=$mistos\viagem.pdf" "$mistos\p.ps"
 Remove-Item "$mistos\p.ps"
 
 # ---------------------------------------------------------------- mouse, teclado e gravação
@@ -201,7 +201,7 @@ Tentar 'roda' {
     Deslizar ([int]($r.X + $r.Width / 2)) ([int]($r.Y + $r.Height / 3)) 900; Pausa 300
     Apertar
     Deslizar $cx $cy 1000; Pausa 300
-    Legenda 'Shift' 'Toque Shift, e a roda abre no cursor'
+    Legenda 'Shift' 'Um toque, e a roda abre no cursor'
     TocarShift
     if (-not (RodaVisivel)) { throw 'A roda não abriu.' }
     Pausa 500
@@ -228,7 +228,7 @@ Tentar 'busca' {
     Pausa 700
     Teclas '^k'; Pausa 700
     Digitar 'juntar pdf'; Pausa 900
-    Legenda 'Enter' 'Enter abre a ferramenta'
+    Legenda 'Enter' 'A ferramenta abre na hora'
     Pausa 400
     Teclas '{ENTER}'; Pausa 2000
     Legenda 'Ctrl,K' 'De qualquer tela'

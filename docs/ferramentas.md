@@ -1,6 +1,6 @@
-# Ferramentas em detalhe
+# Guia do Multility
 
-Referência completa do que cada ferramenta do Multility faz, com limites, padrões e nomes dos arquivos gerados. Visão geral com imagens no [README](../README.md).
+Tudo o que cada ferramenta faz, com limites, padrões e nomes dos arquivos gerados. Para começar, o [README](../README.md) basta.
 
 ## Interface e uso geral
 
