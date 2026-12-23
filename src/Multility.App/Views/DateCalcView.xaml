@@ -4,7 +4,6 @@
              xmlns:vm="clr-namespace:Multility.App.ViewModels"
              xmlns:views="clr-namespace:Multility.App.Views">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
         <!-- Campo de data: rótulo, dd/mm/aaaa + Hoje, e a data por extenso embaixo -->
         <DataTemplate DataType="{x:Type vm:DateFieldViewModel}">
@@ -28,8 +27,8 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="20,8,20,20" MaxWidth="760" HorizontalAlignment="Left">
-            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1" HorizontalAlignment="Left">
+        <StackPanel Margin="20,12,20,20" MaxWidth="760" HorizontalAlignment="Left">
+            <Border Style="{StaticResource SegmentTrack}" HorizontalAlignment="Left">
                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Width="480" />
             </Border>
 
@@ -57,7 +56,7 @@
                     <!-- Somar/subtrair -->
                     <StackPanel Visibility="{Binding IsAdd, Converter={StaticResource BoolToVis}}">
                         <ContentControl Content="{Binding AddBase}" Focusable="False" />
-                        <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1" Margin="0,14,0,0">
+                        <Border Style="{StaticResource SegmentTrack}" Margin="0,14,0,0">
                             <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding Operations}" SelectedItem="{Binding Operation}" />
                         </Border>
                         <TextBlock Text="Quantidade" Style="{StaticResource Muted}" Margin="0,14,0,6" />
@@ -78,8 +77,7 @@
                 </StackPanel>
 
                 <!-- Resultado -->
-                <Border Grid.Column="2" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
-                        CornerRadius="12" Padding="20,18" Margin="0,14,0,0" VerticalAlignment="Top"
+                <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="20,18" Margin="0,14,0,0" VerticalAlignment="Top"
                         Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <TextBlock x:Name="HeadlineText" Text="{Binding Headline}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap">

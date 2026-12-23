@@ -61,6 +61,7 @@ public static class Icons
         ["disc"] = G("M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M10,12 A2,2 0 1 0 14,12 A2,2 0 1 0 10,12 Z"),
         ["dots"] = G("M5,12 L5,12.01 M12,12 L12,12.01 M19,12 L19,12.01"),
         ["check"] = G("M20,6 L9,17 L4,12"),
+        ["info"] = G("M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M12,16 L12,12 M12,8 L12,8.01"),
         ["alert"] = G("M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M12,8 L12,12 M12,16 L12,16.01"),
     };
 
@@ -162,6 +163,11 @@ public static class Icons
 
     public static Geometry Search => Get("search");
     public static Geometry Upload => Get("upload");
+    public static Geometry Convert => Get("convert");
+    public static Geometry Check => Get("check");
+    public static Geometry Alert => Get("alert");
+    public static Geometry Info => Get("info");
+    public static Geometry Shield => Get("shield");
 
     public static Geometry Get(string key) => Cache.TryGetValue(key, out var g) ? g : Cache["grid"];
 

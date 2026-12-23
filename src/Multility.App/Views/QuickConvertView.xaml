@@ -1,106 +1,34 @@
 <UserControl x:Class="Multility.App.Views.QuickConvertView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="clr-namespace:Multility.App.ViewModels"
              xmlns:local="clr-namespace:Multility.App">
     <!-- DataContext: QuickConvertViewModel. -->
-    <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVis" />
-        <local:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
-    </UserControl.Resources>
-
-    <Grid Margin="20,8,20,20">
+    <Grid Margin="20,12,16,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <DockPanel Grid.Row="0" Margin="0,0,0,10">
-            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Limpar" Height="30"
-                    Command="{Binding ClearCommand}" Margin="12,0,0,0" />
-            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Cancelar" Height="30"
+        <DockPanel Grid.Row="0" Margin="2,0,0,10" Visibility="{Binding HasJobs, Converter={StaticResource BoolToVis}}">
+            <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Limpar"
+                    Command="{Binding ClearCommand}" Margin="8,0,0,0" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Cancelar"
                     Command="{Binding CancelCommand}" Margin="12,0,0,0"
                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="{Binding QueueTitle}" FontSize="14" FontWeight="SemiBold" />
-                <TextBlock Text="Feitas pelo menu do botão direito do Explorer. O resultado fica ao lado do original."
-                           Style="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
-            </StackPanel>
+            <TextBlock Text="{Binding QueueTitle}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
         </DockPanel>
 
-        <TextBlock Grid.Row="1" Text="Nenhuma conversão por enquanto." Style="{StaticResource Muted}" FontSize="13"
-                   HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0"
-                   Visibility="{Binding HasJobs, Converter={StaticResource InverseBoolToVis}}" />
+        <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360"
+                    Visibility="{Binding HasJobs, Converter={StaticResource InverseBoolToVis}}">
+            <Viewbox Width="30" Height="30" HorizontalAlignment="Center">
+                <Path Style="{StaticResource IconPath}" Data="{x:Static local:Icons.Convert}" Stroke="{StaticResource TextMuted}" />
+            </Viewbox>
+            <TextBlock Text="Nenhuma conversão por enquanto" FontSize="15" FontWeight="SemiBold" TextAlignment="Center" Margin="0,14,0,0" />
+            <TextBlock Text="Clique com o botão direito em um arquivo no Explorer e escolha o formato em Multility."
+                       Style="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0" />
+        </StackPanel>
 
-        <ListBox Grid.Row="1" ItemsSource="{Binding Jobs}" Background="Transparent" BorderThickness="0"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
-                 VirtualizingPanel.ScrollUnit="Pixel">
-            <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                    <Setter Property="Margin" Value="0,0,0,6" />
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="ListBoxItem">
-                                <ContentPresenter />
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-            </ListBox.ItemContainerStyle>
-            <ListBox.ItemTemplate>
-                <DataTemplate DataType="{x:Type vm:JobViewModel}">
-                    <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="12,10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" MinWidth="72" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Border Width="44" Height="26" CornerRadius="4" Background="{StaticResource Glass3}" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Badge}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Accent}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Target, StringFormat='para {0}'}" Style="{StaticResource Muted}"
-                                               FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
-                                </DockPanel>
-                                <DockPanel Margin="0,5,0,0">
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Style="{StaticResource Muted}" FontSize="11"
-                                               Margin="10,0,0,0" VerticalAlignment="Center" />
-                                    <ProgressBar Value="{Binding Progress}" Maximum="100" VerticalAlignment="Center" />
-                                </DockPanel>
-                                <TextBlock x:Name="ErrorText" Text="{Binding Error}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
-                                           Foreground="{StaticResource Danger}" Visibility="Collapsed" />
-                                <TextBlock Text="{Binding Warning}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
-                                           Foreground="{StaticResource TextMuted}"
-                                           Visibility="{Binding HasWarning, Converter={StaticResource BoolToVis}}" />
-                            </StackPanel>
-                            <TextBlock x:Name="StatusText" Grid.Column="2" Text="{Binding Status}" FontSize="12"
-                                       Foreground="{StaticResource TextMuted}" TextAlignment="Right" VerticalAlignment="Center" />
-                            <Button x:Name="RevealButton" Grid.Column="3" Margin="8,0,0,0" Style="{StaticResource IconButton}" Visibility="Collapsed"
-                                    ToolTip="Mostrar na pasta" Content="{StaticResource FolderIcon}"
-                                    Command="{Binding DataContext.RevealCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                    CommandParameter="{Binding}" />
-                        </Grid>
-                    </Border>
-                    <DataTemplate.Triggers>
-                        <DataTrigger Binding="{Binding State}" Value="Done">
-                            <Setter TargetName="StatusText" Property="Foreground" Value="{StaticResource Success}" />
-                            <Setter TargetName="RevealButton" Property="Visibility" Value="Visible" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding State}" Value="Running">
-                            <Setter TargetName="StatusText" Property="Foreground" Value="{StaticResource Accent}" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding State}" Value="Failed">
-                            <Setter TargetName="StatusText" Property="Foreground" Value="{StaticResource Danger}" />
-                            <Setter TargetName="ErrorText" Property="Visibility" Value="Visible" />
-                        </DataTrigger>
-                    </DataTemplate.Triggers>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+        <ListBox Grid.Row="1" Style="{StaticResource QueueList}" ItemsSource="{Binding Jobs}"
+                 Visibility="{Binding HasJobs, Converter={StaticResource BoolToVis}}" />
     </Grid>
 </UserControl>

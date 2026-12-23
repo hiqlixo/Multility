@@ -64,6 +64,16 @@ jobs:
             Select-Object -First 1
           if ($pv) { "WebView2 Runtime: $pv" } else { "::warning::WebView2 Runtime não encontrado no registro; conv-markdown-pdf deve falhar com mensagem." }
 
+      - name: Aumentar a resolução da tela
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          # O runner abre em 1024×768, menor que a janela normal do app.
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Start-Sleep 2
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+
       - name: Capturar
         shell: pwsh
         run: |
@@ -83,6 +93,15 @@ jobs:
           $runs = @(
             @{ name = 'janela'; args = @() },
             @{ name = 'janela-maximizada'; args = @('--maximize') },
+            @{ name = 'janela-pequena'; args = @('--size=900x580') },
+            @{ name = 'janela-soltou'; args = @("$am\foto1.png", "$am\foto2.png") },
+            @{ name = 'janela-arrastando'; args = @('--drag') },
+            @{ name = 'secao-pdf'; args = @('--nav=pdf') },
+            @{ name = 'secao-favoritos'; args = @('--nav=favorites') },
+            @{ name = 'busca'; args = @('--palette=pdf') },
+            @{ name = 'busca-vazia'; args = @('--palette=xyz') },
+            @{ name = 'conversor-vazio'; args = @('--open=converter') },
+            @{ name = 'pdf-comprimir-vazio'; args = @('--open=compress-pdf') },
             @{ name = 'sem-tinta'; args = @('--no-tint') },
             # Regressão da faixa no topo: com a barra nativa pintada de vermelho, não pode sobrar vermelho.
             @{ name = 'barra-vermelha'; args = @('--no-tint', '--caption-color=000000FF') },

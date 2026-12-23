@@ -3,11 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Multility.App">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <local:EmptyToVisibilityConverter x:Key="EmptyToVis" />
     </UserControl.Resources>
 
-    <Grid Margin="20,8,20,16">
+    <Grid Margin="20,12,20,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -15,8 +14,7 @@
         </Grid.RowDefinitions>
 
         <!-- Opções, em uma faixa acima das caixas -->
-        <Border Grid.Row="0" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
-                CornerRadius="10" Padding="14,10" Margin="0,0,0,12"
+        <Border Grid.Row="0" Style="{StaticResource Panel}" Padding="14,10" Margin="0,0,0,12"
                 Visibility="{Binding ShowOutput, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <!-- Limpar -->
@@ -138,8 +136,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
-                                    CornerRadius="10" Padding="16,12" Margin="0,0,10,10">
+                            <Border Style="{StaticResource Panel}" Padding="16,12" Margin="0,0,10,10">
                                 <StackPanel>
                                     <TextBlock Text="{Binding Value}" FontSize="24" FontWeight="SemiBold" />
                                     <TextBlock Text="{Binding Label}" Style="{StaticResource Muted}" Margin="0,2,0,0" />

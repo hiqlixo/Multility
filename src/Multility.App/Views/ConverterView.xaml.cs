@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using Multility.App.ViewModels;
 using Microsoft.Win32;
 
@@ -9,22 +8,9 @@ namespace Multility.App.Views;
 /// <summary>Aba Conversor: fila mista (imagens, áudio, vídeo e PDF), com os formatos de cada tipo.</summary>
 public partial class ConverterView : UserControl
 {
-    private Brush? _idleStroke;
-
-    public ConverterView()
-    {
-        InitializeComponent();
-        Loaded += (_, _) => _idleStroke ??= DropOutline.Stroke;
-    }
+    public ConverterView() => InitializeComponent();
 
     private ConverterViewModel? ViewModel => DataContext as ConverterViewModel;
-
-    /// <summary>Destaca a área de soltar enquanto um arquivo é arrastado sobre a janela.</summary>
-    public void SetDropHighlight(bool on)
-    {
-        _idleStroke ??= DropOutline.Stroke;
-        DropOutline.Stroke = on ? (Brush)FindResource("Accent") : _idleStroke;
-    }
 
     private void OnBrowse(object sender, RoutedEventArgs e)
     {

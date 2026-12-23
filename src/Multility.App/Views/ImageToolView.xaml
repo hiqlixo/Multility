@@ -2,21 +2,17 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:Multility.App.Views">
-    <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVis" />
-    </UserControl.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="316" />
         </Grid.ColumnDefinitions>
 
         <views:FileQueueView Grid.Column="0" />
 
-        <Border Grid.Column="1" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
-                CornerRadius="10" Margin="0,8,10,10">
-            <DockPanel Margin="20">
+        <Border Grid.Column="1" Style="{StaticResource SidePanel}">
+            <DockPanel Margin="18,16,18,18">
                 <StackPanel DockPanel.Dock="Bottom">
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
                                Text="Salva ao lado do original, com sufixo no nome. Nada é sobrescrito." />
@@ -26,8 +22,8 @@
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-14,0">
+                    <StackPanel Margin="0,0,14,0">
                         <TextBlock Text="Opções" FontSize="14" FontWeight="SemiBold" />
 
                         <!-- Comprimir -->
@@ -39,21 +35,21 @@
                             <Slider Minimum="10" Maximum="100" SmallChange="5" LargeChange="10" IsSnapToTickEnabled="True"
                                     TickFrequency="5" Value="{Binding Quality}" />
                             <TextBlock Text="Formato" Style="{StaticResource OptionLabel}" />
-                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                            <Border Style="{StaticResource SegmentTrack}">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding CompressTargets}" SelectedItem="{Binding CompressTarget}" />
                             </Border>
                             <TextBlock Text="Reduzir também o tamanho" Style="{StaticResource OptionLabel}" />
-                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                            <Border Style="{StaticResource SegmentTrack}">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding MaxSides}" SelectedItem="{Binding CompressMaxSide}" />
                             </Border>
-                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                            <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0" TextWrapping="Wrap"
                                        Text="Remove também EXIF e GPS. PNG é otimizado sem perdas; abaixo de 90% usa paleta de 256 cores. GIF animado continua animado." />
                         </StackPanel>
 
                         <!-- Redimensionar -->
                         <StackPanel Visibility="{Binding ShowResize, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="Medida" Style="{StaticResource OptionLabel}" />
-                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                            <Border Style="{StaticResource SegmentTrack}">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding ResizeModes}" SelectedItem="{Binding ResizeMode}" />
                             </Border>
                             <DockPanel Margin="0,12,0,0">
@@ -61,7 +57,7 @@
                                            VerticalAlignment="Center" Margin="8,0,0,0" />
                                 <TextBox Style="{StaticResource Field}" Text="{Binding ResizeValue, UpdateSourceTrigger=PropertyChanged}" />
                             </DockPanel>
-                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                            <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0" TextWrapping="Wrap"
                                        Text="Por lado maior ou largura, imagens menores que o tamanho pedido ficam como estão." />
                         </StackPanel>
 
@@ -70,10 +66,10 @@
                             <TextBlock Text="Proporção" Style="{StaticResource OptionLabel}" />
                             <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Ratios}" SelectedItem="{Binding Ratio}" />
                             <TextBlock Text="Manter" Style="{StaticResource OptionLabel}" />
-                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                            <Border Style="{StaticResource SegmentTrack}">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding Anchors}" SelectedItem="{Binding Anchor}" />
                             </Border>
-                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                            <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0" TextWrapping="Wrap"
                                        Text="Corta o excesso e mantém a maior área possível na proporção escolhida." />
                         </StackPanel>
 
@@ -95,7 +91,7 @@
                             <TextBlock Text="Texto" Style="{StaticResource OptionLabel}" />
                             <TextBox Style="{StaticResource Field}" Text="{Binding WatermarkText, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock Text="Posição" Style="{StaticResource OptionLabel}" />
-                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                            <Border Style="{StaticResource SegmentTrack}">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding WatermarkPlaces}" SelectedItem="{Binding WatermarkPlace}" />
                             </Border>
                             <DockPanel Margin="0,18,0,6">
@@ -114,7 +110,7 @@
                             <TextBox Style="{StaticResource Field}" Width="90" HorizontalAlignment="Left"
                                      Text="{Binding CombineSpacing, UpdateSourceTrigger=PropertyChanged}" />
                             <CheckBox Content="Fundo branco (desmarcado: preto)" IsChecked="{Binding CombineWhite}" Margin="0,12,0,0" />
-                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"
+                            <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Margin="0,8,0,0" TextWrapping="Wrap"
                                        Text="As imagens são igualadas pela menor largura (ou altura); nenhuma é ampliada." />
                         </StackPanel>
                     </StackPanel>

@@ -3,11 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Multility.App">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <local:EmptyToVisibilityConverter x:Key="EmptyToVis" />
     </UserControl.Resources>
 
-    <Grid Margin="20,8,20,16">
+    <Grid Margin="20,12,20,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="2*" />
             <RowDefinition Height="Auto" />
@@ -64,7 +63,7 @@
             </WrapPanel>
         </DockPanel>
 
-        <Border Grid.Row="2" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="10">
+        <Border Grid.Row="2" Style="{StaticResource Panel}">
             <Grid>
                 <ListBox ItemsSource="{Binding Lines}" Background="Transparent" BorderThickness="0" Margin="0,6"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"

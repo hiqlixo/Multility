@@ -3,8 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Multility.App">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVis" />
-        <local:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
         <local:EmptyToVisibilityConverter x:Key="EmptyToVis" />
 
         <!-- Teclas: não pegam o foco, para o teclado continuar no campo -->
@@ -33,21 +31,21 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="20,8,20,16">
+    <Grid Margin="20,12,20,16">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" MaxWidth="600" />
             <ColumnDefinition Width="20" />
             <ColumnDefinition Width="280" />
         </Grid.ColumnDefinitions>
 
-        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
-            <StackPanel>
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,-14,0">
+            <StackPanel Margin="0,0,14,0">
                 <!-- Visor -->
-                <Border Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="12"
+                <Border Style="{StaticResource Panel}"
                         Padding="16,12,16,14">
                     <StackPanel>
                         <DockPanel Margin="0,0,0,8">
-                            <Border DockPanel.Dock="Right" Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                            <Border DockPanel.Dock="Right" Style="{StaticResource SegmentTrack}">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding Angles}" SelectedItem="{Binding Angle}"
                                          Width="180" Focusable="False" SelectionChanged="OnAngleChanged" />
                             </Border>
@@ -158,8 +156,7 @@
         </ScrollViewer>
 
         <!-- Histórico -->
-        <Border Grid.Column="2" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
-                CornerRadius="12" Padding="8,12,8,8">
+        <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="8,12,8,8">
             <DockPanel>
                 <DockPanel DockPanel.Dock="Top" Margin="8,0,4,8">
                     <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Limpar" Focusable="False"

@@ -119,7 +119,7 @@ public sealed class PdfToolViewModel : FileToolViewModel
     };
 
     public override string DropHint => Tool.AcceptsKind(FileKind.Image) && Tool.AcceptsKind(FileKind.Pdf)
-        ? "Solte PDFs ou imagens · ou "
+        ? "Solte PDFs ou imagens aqui"
         : base.DropHint;
 
     public override string BrowseFilter => (Tool.AcceptsKind(FileKind.Image), Tool.AcceptsKind(FileKind.Pdf)) switch
