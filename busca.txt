@@ -1,0 +1,6 @@
+1510|#|inicio
+1510|Ctrl,K|Busque o que você quer fazer
+5413|Enter|A ferramenta abre na hora
+7830|Ctrl,K|De qualquer tela
+10245|Enter|Gerador de senhas
+12755|#|fim

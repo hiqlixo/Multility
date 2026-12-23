@@ -1,0 +1,6 @@
+1504|#|inicio
+1506||Gire a página que veio deitada
+5768||Exclua a que está em branco
+9247||Arraste para mudar a ordem
+12652||Salve uma cópia: o original não muda
+16694|#|fim

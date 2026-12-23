@@ -1,0 +1,6 @@
+1503|#|inicio
+1504||Uma foto, um vídeo e um PDF na mesma fila
+3005||Escolha o formato de cada tipo
+6863||Converta tudo de uma vez
+9641||Os originais continuam no lugar
+11846|#|fim
