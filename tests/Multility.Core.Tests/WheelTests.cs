@@ -72,10 +72,21 @@ public class WheelTests
                 {
                     Assert.True(AutoConvert.CanConvert(AutoConvert.Detect(path), AutoConvert.FindFormat(o.FormatId)!), $"{name} → {o.FormatId}");
                     Assert.InRange(o.Label.Length, 1, 6);
+                    Assert.NotEqual("Converter", o.Hint); // toda fatia diz para que serve
                 }
             }
             finally { TestFiles.DeleteDir(dir); }
         }
+    }
+
+    [Fact]
+    public void NomeComprido_MantemAExtensao()
+    {
+        Assert.Equal("foto.png", WheelMenu.ShortName("foto.png", 16));
+        var name = WheelMenu.ShortName("WhatsApp Image 2026-12-22 at 10.32.45.jpeg", 16);
+        Assert.InRange(name.Length, 10, 16);
+        Assert.EndsWith(".jpeg", name);
+        Assert.StartsWith("Whats", name);
     }
 
     [Theory]

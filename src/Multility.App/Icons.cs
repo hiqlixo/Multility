@@ -48,6 +48,59 @@ public static class Icons
         ["calendar"] = G("M5,4 L19,4 A2,2 0 0 1 21,6 L21,20 A2,2 0 0 1 19,22 L5,22 A2,2 0 0 1 3,20 L3,6 A2,2 0 0 1 5,4 Z M16,2 L16,6 M8,2 L8,6 M3,10 L21,10"),
         ["convert"] = G("M3,12 A9,9 0 0 1 12,3 A9.75,9.75 0 0 1 18.74,5.74 L21,8 M21,3 L21,8 L16,8 M21,12 A9,9 0 0 1 12,21 A9.75,9.75 0 0 1 5.26,18.26 L3,16 M8,16 L3,16 L3,21"),
         ["upload"] = G("M21,15 L21,19 A2,2 0 0 1 19,21 L5,21 A2,2 0 0 1 3,19 L3,15 M17,8 L12,3 L7,8 M12,3 L12,15"),
+        ["globe"] = G("M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M2,12 L22,12 M12,2 C14.5,4.74 16,8.2 16,12 C16,15.8 14.5,19.26 12,22 C9.5,19.26 8,15.8 8,12 C8,8.2 9.5,4.74 12,2 Z"),
+        ["printer"] = G("M6,18 L4,18 A2,2 0 0 1 2,16 L2,11 A2,2 0 0 1 4,9 L20,9 A2,2 0 0 1 22,11 L22,16 A2,2 0 0 1 20,18 L18,18 M6,9 L6,3 A1,1 0 0 1 7,2 L17,2 A1,1 0 0 1 18,3 L18,9 M7,14 L17,14 A1,1 0 0 1 18,15 L18,21 A1,1 0 0 1 17,22 L7,22 A1,1 0 0 1 6,21 L6,15 A1,1 0 0 1 7,14 Z"),
+        ["app-window"] = G("M4,4 L20,4 A2,2 0 0 1 22,6 L22,18 A2,2 0 0 1 20,20 L4,20 A2,2 0 0 1 2,18 L2,6 A2,2 0 0 1 4,4 Z M2,9.5 L22,9.5 M6,6.8 L6,6.81 M9.5,6.8 L9.5,6.81"),
+        ["archive"] = G("M3,3 L21,3 A1,1 0 0 1 22,4 L22,7 A1,1 0 0 1 21,8 L3,8 A1,1 0 0 1 2,7 L2,4 A1,1 0 0 1 3,3 Z M4,8 L4,19 A2,2 0 0 0 6,21 L18,21 A2,2 0 0 0 20,19 L20,8 M10,12 L14,12"),
+        ["bell"] = G("M10.27,21 A2,2 0 0 0 13.73,21 M3.26,15.33 A1,1 0 0 0 4,17 L20,17 A1,1 0 0 0 20.74,15.33 C19.41,13.96 18,12.5 18,8 A6,6 0 0 0 6,8 C6,12.5 4.59,13.96 3.26,15.33 Z"),
+        ["contrast"] = G("M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M12,18 A6,6 0 0 0 12,6 Z"),
+        ["braces"] = G("M8,3 L7,3 A2,2 0 0 0 5,5 L5,10 A2,2 0 0 1 3,12 A2,2 0 0 1 5,14 L5,19 A2,2 0 0 0 7,21 L8,21 M16,21 L17,21 A2,2 0 0 0 19,19 L19,14 A2,2 0 0 1 21,12 A2,2 0 0 1 19,10 L19,5 A2,2 0 0 0 17,3 L16,3"),
+        ["table"] = G("M5,3 L19,3 A2,2 0 0 1 21,5 L21,19 A2,2 0 0 1 19,21 L5,21 A2,2 0 0 1 3,19 L3,5 A2,2 0 0 1 5,3 Z M3,9 L21,9 M3,15 L21,15 M12,3 L12,21"),
+        ["code"] = G("M16,18 L22,12 L16,6 M8,6 L2,12 L8,18"),
+        ["captions"] = G("M5,5 L19,5 A2,2 0 0 1 21,7 L21,17 A2,2 0 0 1 19,19 L5,19 A2,2 0 0 1 3,17 L3,7 A2,2 0 0 1 5,5 Z M7,15 L11,15 M15,15 L17,15 M7,11 L9,11 M13,11 L17,11"),
+        ["disc"] = G("M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M10,12 A2,2 0 1 0 14,12 A2,2 0 1 0 10,12 Z"),
+        ["dots"] = G("M5,12 L5,12.01 M12,12 L12,12.01 M19,12 L19,12.01"),
+        ["check"] = G("M20,6 L9,17 L4,12"),
+        ["alert"] = G("M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M12,8 L12,12 M12,16 L12,16.01"),
+    };
+
+    /// <summary>Fatias da roda: ícone pelo uso do formato e categoria que dá a cor (as mesmas da barra lateral).</summary>
+    private static readonly Dictionary<string, (string Icon, string Category)> FormatIcons = new()
+    {
+        ["jpg"] = ("image", "images"),
+        ["png"] = ("layers", "images"),
+        ["webp"] = ("globe", "images"),
+        ["avif"] = ("shrink", "images"),
+        ["tiff"] = ("printer", "images"),
+        ["ico"] = ("app-window", "images"),
+        ["gif"] = ("grid", "images"),
+        ["bmp"] = ("image", "images"),
+        ["pdf"] = ("file-text", "pdf"),
+        ["mp4"] = ("film", "media"),
+        ["mp4-hevc"] = ("shrink", "media"),
+        ["mov"] = ("play", "media"),
+        ["webm"] = ("globe", "media"),
+        ["gif-anim"] = ("image", "images"),
+        ["mp3"] = ("music", "media"),
+        ["wav"] = ("activity", "media"),
+        ["m4a"] = ("volume", "media"),
+        ["flac"] = ("disc", "media"),
+        ["ogg"] = ("unlock", "media"),
+        ["opus"] = ("volume", "media"),
+        ["m4r"] = ("bell", "media"),
+        ["mp4-cover"] = ("film", "media"),
+        ["pdf-txt"] = ("type", "text"),
+        ["pdf-pdfa"] = ("archive", "pdf"),
+        ["pdf-gray"] = ("contrast", "pdf"),
+        ["sub-srt"] = ("captions", "text"),
+        ["sub-vtt"] = ("globe", "text"),
+        ["sub-ass"] = ("pen", "text"),
+        ["txt-utf8"] = ("type", "text"),
+        ["txt-ansi"] = ("history", "text"),
+        ["data-json"] = ("braces", "utilities"),
+        ["data-csv"] = ("table", "utilities"),
+        ["markup-pdf"] = ("file-text", "pdf"),
+        ["markup-html"] = ("code", "text"),
     };
 
     private static readonly Dictionary<string, string> CategoryIcons = new()
@@ -117,6 +170,9 @@ public static class Icons
 
     public static Geometry ForTool(string toolId, string categoryId) =>
         ToolIcons.TryGetValue(toolId, out var key) ? Get(key) : ForCategory(categoryId);
+
+    public static (Geometry Icon, string CategoryId) ForFormat(string formatId) =>
+        FormatIcons.TryGetValue(formatId, out var f) ? (Get(f.Icon), f.Category) : (Get("convert"), "utilities");
 
     private static Geometry G(string data)
     {
