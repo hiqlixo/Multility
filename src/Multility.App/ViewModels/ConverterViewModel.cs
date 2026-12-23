@@ -324,7 +324,7 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
         }
     }
 
-    private async Task ConvertAllAsync()
+    internal async Task ConvertAllAsync()
     {
         var plan = Blocks.ToDictionary(b => b.Kind, b => b.Selected);
         var options = new ConversionOptions
