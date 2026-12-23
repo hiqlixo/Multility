@@ -1,0 +1,20 @@
+[
+  {
+    "Nome": "João da Silva",
+    "Idade": "71",
+    "Diagnóstico": "Pneumonia à direita",
+    "Observação": "Alérgico a dipirona; usa\noxigênio em casa"
+  },
+  {
+    "Nome": "Maria Conceição",
+    "Idade": "58",
+    "Diagnóstico": "Hipertensão",
+    "Observação": "Pressão \"controlada\""
+  },
+  {
+    "Nome": "José Antônio",
+    "Idade": "45",
+    "Diagnóstico": "Diabetes tipo 2",
+    "Observação": ""
+  }
+]
