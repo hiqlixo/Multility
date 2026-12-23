@@ -290,9 +290,11 @@ public partial class App : Application
         e.Handled = true; // mantém o app aberto; o trabalho em andamento já tratou os próprios erros
         try
         {
-            MessageBox.Show(_window is { IsVisible: true } ? _window : null!,
-                "Algo deu errado, mas o Multility continua aberto.\n\n" + e.Exception.Message +
-                $"\n\nDetalhes em {ErrorLog.FilePath}", "Multility", MessageBoxButton.OK, MessageBoxImage.Warning);
+            var text = "Algo deu errado, mas o Multility continua aberto.\n\n" + e.Exception.Message +
+                       $"\n\nDetalhes em {ErrorLog.FilePath}";
+            // Com a janela na bandeja não há "dona" para a mensagem (passar null lançaria outra exceção).
+            if (_window is { IsVisible: true }) MessageBox.Show(_window, text, "Multility", MessageBoxButton.OK, MessageBoxImage.Warning);
+            else MessageBox.Show(text, "Multility", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         catch (Exception)
         {

@@ -29,14 +29,7 @@ public sealed class WheelToastItem : Observable
         CloseCommand = new RelayCommand(_ => close(this));
         RevealCommand = new RelayCommand(_ =>
         {
-            try
-            {
-                if (File.Exists(_output)) Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{_output}\"") { UseShellExecute = true });
-            }
-            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-            {
-                // Sem Explorador de Arquivos: nada a mostrar.
-            }
+            ExplorerWindow.Reveal(_output);
             close(this);
         });
     }

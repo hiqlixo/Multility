@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Multility.Core;
 using Multility.Core.Ocr;
 using Multility.Core.Tools;
 
@@ -37,8 +38,7 @@ public sealed class OcrToolViewModel : FileToolViewModel
     public override string QueueHint => "Cada arquivo vira um PDF pesquisável, com sufixo _ocr.";
     public override string DropHint => "Solte PDFs escaneados ou fotos · ou ";
 
-    public override string BrowseFilter =>
-        "PDFs e imagens|*.pdf;*.jpg;*.jpeg;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.bmp;*.gif;*.avif|Todos os arquivos|*.*";
+    public override string BrowseFilter => FileKinds.BrowseFilter("PDFs e imagens", FileKind.Pdf, FileKind.Image);
 
     // ---- Opções ----
 

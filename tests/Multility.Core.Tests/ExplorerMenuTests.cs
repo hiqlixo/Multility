@@ -84,5 +84,8 @@ public sealed class ExplorerMenuTests
         var show = LaunchRequest.FromLine(LaunchRequest.FromArgs([]).ToLine());
         Assert.Null(show.ConvertTo);
         Assert.Empty(show.Files);
+
+        // Argumento vazio (atalho com "" no fim) não é arquivo: Path.GetFullPath("") derrubaria a abertura do app.
+        Assert.Empty(LaunchRequest.FromArgs(["", " "]).Files);
     }
 }

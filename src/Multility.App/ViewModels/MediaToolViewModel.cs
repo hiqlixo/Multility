@@ -83,12 +83,9 @@ public sealed class MediaToolViewModel : FileToolViewModel
         _ => "Executar",
     };
 
-    private const string VideoPatterns = "*.mp4;*.mov;*.mkv;*.webm;*.avi;*.wmv;*.m4v;*.mpg;*.mpeg;*.3gp;*.flv;*.ts";
-    private const string AudioPatterns = "*.mp3;*.m4a;*.aac;*.wav;*.flac;*.ogg;*.oga;*.opus;*.aiff;*.aif;*.wma;*.amr";
-
     public override string BrowseFilter => VideoOnly
-        ? $"Vídeos|{VideoPatterns}|Todos os arquivos|*.*"
-        : $"Áudio e vídeo|{VideoPatterns};{AudioPatterns}|Todos os arquivos|*.*";
+        ? FileKinds.BrowseFilter("Vídeos", FileKind.Video)
+        : FileKinds.BrowseFilter("Áudio e vídeo", FileKind.Video, FileKind.Audio);
 
     public override string QueueHint => Tool.Id switch
     {
