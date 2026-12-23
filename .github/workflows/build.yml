@@ -118,7 +118,13 @@ jobs:
         with:
           name: Multility-instalador
           path: saida
-      - run: .github/scripts/reunir-fontes.sh saida/versoes.json fontes
+      # Baixar as ~80 bibliotecas do FFmpeg leva uns 20 minutos; de uma versão para a outra, poucas mudam.
+      - uses: actions/cache@v6
+        with:
+          path: ~/fontes-ffmpeg
+          key: fontes-ffmpeg-${{ hashFiles('saida/versoes.json') }}
+          restore-keys: fontes-ffmpeg-
+      - run: .github/scripts/reunir-fontes.sh saida/versoes.json fontes ~/fontes-ffmpeg
       - uses: actions/upload-artifact@v7
         with:
           name: codigo-fonte
