@@ -8,7 +8,7 @@ O pacote inclui os programas abaixo, sem modificação. O Multility os executa c
 CÓDIGO-FONTE CORRESPONDENTE
 Cada versão publicada em https://github.com/hiqlixo/Multility/releases traz, na mesma página do instalador, o
 código-fonte dos programas GPL, AGPL e LGPL das versões incluídas nela:
-  codigo-fonte-ffmpeg.tar                          FFmpeg, scripts de compilação e bibliotecas embutidas
+  codigo-fonte-ffmpeg-parte1.tar, parte2...        FFmpeg, scripts de compilação e bibliotecas embutidas
   codigo-fonte-ghostscript-tesseract-qpdf.tar      Ghostscript, Tesseract (com as DLLs GPL/LGPL) e QPDF
   versoes.json                                     versão exata de cada um
 

@@ -2,12 +2,13 @@
 # Reúne o código-fonte dos programas GPL/AGPL/LGPL que vão no pacote, nas versões exatas de versoes.json
 # (gerado por baixar-ferramentas.ps1). Vira anexo da Release, ao lado do instalador: é o que a GPLv3 e a AGPLv3 pedem
 # na seção 6. Precisa de docker (o script do BtbN baixa as ~80 bibliotecas do FFmpeg dentro da imagem dele).
-# Uso: reunir-fontes.sh versoes.json pasta-de-saida
+# Uso: reunir-fontes.sh versoes.json pasta-de-saida [pasta-de-cache das bibliotecas do FFmpeg]
 set -euo pipefail
 versoes="$(realpath "$1")"
 mkdir -p "$2"
 saida="$(realpath "$2")"
 work="$(mktemp -d)"
+LIMITE_PARTE="${LIMITE_PARTE:-1500000000}"
 v() { jq -re --arg k "$1" '.[$k]' "$versoes"; }
 get() { curl -fsSL --retry 5 --retry-all-errors -o "$2" "$1"; }
 
@@ -22,14 +23,30 @@ builds="$(v FFmpeg-Builds)"
 get "https://github.com/BtbN/FFmpeg-Builds/archive/$builds.tar.gz" "$ff/FFmpeg-Builds-$builds.tar.gz"
 mkdir "$work/builds"
 tar xzf "$ff/FFmpeg-Builds-$builds.tar.gz" -C "$work/builds" --strip-components=1
+# O download.sh não baixa de novo o que já está na pasta com o mesmo hash.
+if [[ -n "${3:-}" ]]; then
+  mkdir -p "$3" "$work/builds/.cache"
+  ln -s "$(realpath "$3")" "$work/builds/.cache/downloads"
+fi
 (cd "$work/builds" && GITHUB_REPOSITORY=ffmpeg-builds/ffmpeg-builds ./download.sh > "$work/download.log" 2>&1) \
   || { tail -50 "$work/download.log"; exit 1; }
 mkdir "$ff/bibliotecas"
-find "$work/builds/.cache/downloads" -type f -name '*.tar.xz' -exec mv {} "$ff/bibliotecas/" \;
+# Só o que esta versão usa: os links sem hash apontam para os arquivos atuais (o cache pode ter antigos).
+for link in "$work"/builds/.cache/downloads/*.tar.xz; do
+  if [[ -L "$link" ]]; then cp "$(realpath "$link")" "$ff/bibliotecas/"; fi
+done
 n="$(find "$ff/bibliotecas" -type f | wc -l)"
 echo "FFmpeg $versao ($ref): $n bibliotecas"
 [[ "$n" -ge 50 ]] || { echo "::error::Poucas bibliotecas do FFmpeg ($n)"; exit 1; }
-tar -C "$work" -cf "$saida/codigo-fonte-ffmpeg.tar" ffmpeg
+# O GitHub aceita até 2 GB por anexo e o conjunto passa disso: cada parte é um .tar completo, que abre sozinho.
+parte=1; soma=0; lista=()
+fechar() { tar -C "$work" -cf "$saida/codigo-fonte-ffmpeg-parte$parte.tar" "${lista[@]}"; parte=$((parte + 1)); soma=0; lista=(); }
+while IFS= read -r arq; do
+  tam="$(stat -c %s "$work/$arq")"
+  if (( soma > 0 && soma + tam > LIMITE_PARTE )); then fechar; fi
+  soma=$((soma + tam)); lista+=("$arq")
+done < <(cd "$work" && find ffmpeg -type f | sort)
+fechar
 
 # ---- Ghostscript, Tesseract e QPDF ----
 o="$work/outros"
