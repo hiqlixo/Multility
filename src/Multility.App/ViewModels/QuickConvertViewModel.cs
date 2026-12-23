@@ -40,6 +40,12 @@ public sealed class QuickConvertViewModel : Observable
             foreach (var job in Jobs.Where(j => j.IsFinished).ToList()) Jobs.Remove(job);
             RaiseQueue();
         }, _ => Jobs.Any(j => j.IsFinished));
+        RemoveCommand = new RelayCommand(p =>
+        {
+            if (p is not JobViewModel { IsFinished: true } job) return;
+            Jobs.Remove(job);
+            RaiseQueue();
+        }, p => p is JobViewModel { IsFinished: true });
         RevealCommand = new RelayCommand(p => ExplorerWindow.Reveal((p as JobViewModel)?.OutputPath));
     }
 
@@ -52,6 +58,7 @@ public sealed class QuickConvertViewModel : Observable
 
     public RelayCommand CancelCommand { get; }
     public RelayCommand ClearCommand { get; }
+    public RelayCommand RemoveCommand { get; }
     public RelayCommand RevealCommand { get; }
 
     /// <summary>Todas as conversões pendentes terminaram (várias chamadas seguidas contam como um lote só).</summary>

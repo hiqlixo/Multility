@@ -4,6 +4,7 @@
         xmlns:vm="clr-namespace:Multility.App.ViewModels"
         xmlns:views="clr-namespace:Multility.App.Views"
         xmlns:local="clr-namespace:Multility.App"
+        xmlns:controls="clr-namespace:Multility.App.Controls"
         Title="Multility" Width="1180" Height="760" MinWidth="900" MinHeight="580"
         WindowStartupLocation="CenterScreen" Background="Transparent" Icon="Assets/Multility.ico"
         FontFamily="{StaticResource UiFont}" Foreground="{StaticResource Text}"
@@ -21,9 +22,6 @@
     </Window.InputBindings>
 
     <Window.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVis" />
-        <local:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
-
         <DataTemplate DataType="{x:Type vm:ConverterViewModel}">
             <views:ConverterView />
         </DataTemplate>
@@ -77,9 +75,9 @@
             <views:CalculatorView />
         </DataTemplate>
 
-        <!-- Item da barra lateral -->
+        <!-- Item da barra lateral: o marcado ganha um traço laranja, além do fundo -->
         <Style x:Key="NavButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
             <Setter Property="Height" Value="38" />
             <Setter Property="Margin" Value="0,0,0,2" />
             <Setter Property="Cursor" Value="Hand" />
@@ -88,15 +86,23 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="7" Padding="10,0">
-                            <ContentPresenter VerticalAlignment="Center" />
-                        </Border>
+                        <Grid>
+                            <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="13,0,10,0">
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </Border>
+                            <Border x:Name="Mark" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                    Background="{StaticResource Accent}" Visibility="Collapsed" />
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Glass2}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Glass1}" />
+                                <Setter Property="Foreground" Value="{StaticResource Text}" />
                             </Trigger>
                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Glass3}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Glass2}" />
+                                <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                                <Setter Property="Foreground" Value="{StaticResource Text}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
                             </DataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -112,7 +118,7 @@
                     <Viewbox DockPanel.Dock="Left" Width="18" Height="18" VerticalAlignment="Center">
                         <Path Style="{StaticResource IconPath}" Data="{Binding Icon}" Stroke="{Binding Tint}" />
                     </Viewbox>
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Style="{StaticResource Muted}" FontWeight="Normal" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Label}" FontSize="13" Margin="12,0,0,0" VerticalAlignment="Center" />
                 </DockPanel>
             </Button>
@@ -121,7 +127,6 @@
         <!-- Cartão de ferramenta: é um botão (Tab + Enter/Espaço abrem; leitor de tela lê o nome). -->
         <Style x:Key="CardButton" TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource Text}" />
-            <Setter Property="Margin" Value="0,0,12,12" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="VerticalContentAlignment" Value="Stretch" />
@@ -129,14 +134,17 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Card" Background="{StaticResource Glass2}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
-                                CornerRadius="10" Padding="14" MinHeight="78">
-                            <ContentPresenter />
+                        <Border x:Name="Card" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
+                                CornerRadius="12" Padding="12" MinHeight="66">
+                            <ContentPresenter VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Card" Property="Background" Value="{StaticResource Glass3}" />
+                                <Setter TargetName="Card" Property="Background" Value="{StaticResource Glass2}" />
                                 <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource StrokeStrong}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Card" Property="Background" Value="{StaticResource Glass1}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -153,30 +161,37 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="38" Height="38" CornerRadius="10" Background="{Binding TintSoft}" VerticalAlignment="Top">
+                    <Border Width="40" Height="40" CornerRadius="10" Background="{Binding TintSoft}" VerticalAlignment="Center">
                         <Viewbox Width="20" Height="20">
                             <Path Style="{StaticResource IconPath}" Data="{Binding Icon}" Stroke="{Binding Tint}" />
                         </Viewbox>
                     </Border>
-                    <!-- Nome quebra em duas linhas: com três colunas a 960 px ele era cortado no meio ("Converter imag"). -->
-                    <StackPanel Grid.Column="1" Margin="12,0,4,0">
-                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <StackPanel Grid.Column="1" Margin="12,0,2,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" />
                         <Border x:Name="SoonBadge" Visibility="Collapsed" Margin="0,3,0,0" Padding="6,1" CornerRadius="4"
                                 Background="{StaticResource Glass3}" HorizontalAlignment="Left">
-                            <TextBlock Text="Em breve" FontSize="10" Foreground="{StaticResource TextMuted}" />
+                            <TextBlock Text="Em breve" FontSize="11" Foreground="{StaticResource TextMuted}" />
                         </Border>
-                        <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
                     </StackPanel>
-                    <Button x:Name="StarButton" Grid.Column="2" Style="{StaticResource IconButton}" VerticalAlignment="Top" Margin="0,-6,-6,0"
-                            Command="{Binding ToggleFavoriteCommand}" ToolTip="Adicionar aos favoritos"
+                    <!-- A estrela vazia só aparece com o mouse ou o teclado no cartão: 43 estrelas eram ruído. -->
+                    <Button x:Name="StarButton" Grid.Column="2" Style="{StaticResource IconButton}" VerticalAlignment="Center" Margin="0,0,-4,0"
+                            Opacity="0" Command="{Binding ToggleFavoriteCommand}" ToolTip="Adicionar aos favoritos"
                             AutomationProperties.Name="Adicionar aos favoritos">
-                        <Path x:Name="Star" Data="{StaticResource GeoStar}" Width="16" Height="16" Stretch="Uniform"
+                        <Path x:Name="Star" Data="{StaticResource GeoStar}" Width="15" Height="15" Stretch="Uniform"
                               Stroke="{StaticResource TextMuted}" StrokeThickness="1.4" Fill="Transparent" />
                     </Button>
                 </Grid>
             </Button>
             <DataTemplate.Triggers>
+                <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="StarButton" Property="Opacity" Value="1" />
+                </Trigger>
+                <Trigger SourceName="Card" Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter TargetName="StarButton" Property="Opacity" Value="1" />
+                </Trigger>
                 <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                    <Setter TargetName="StarButton" Property="Opacity" Value="1" />
                     <Setter TargetName="Star" Property="Fill" Value="{StaticResource Accent}" />
                     <Setter TargetName="Star" Property="Stroke" Value="{StaticResource Accent}" />
                     <Setter TargetName="StarButton" Property="ToolTip" Value="Tirar dos favoritos" />
@@ -189,17 +204,27 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
-        <!-- Ação sugerida após soltar arquivos -->
+        <!-- Ação sugerida após soltar arquivos: ícone na cor da categoria e nome -->
         <DataTemplate x:Key="SuggestionTemplate" DataType="{x:Type vm:ToolCardViewModel}">
-            <Button x:Name="Chip" Style="{StaticResource GhostButton}" Height="34" Padding="14,0" Margin="0,0,8,8"
-                    Command="{Binding OpenCommand}" Content="{Binding Name}" ToolTip="{Binding Description}" />
-            <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding IsAvailable}" Value="True">
-                    <Setter TargetName="Chip" Property="Style" Value="{StaticResource AccentButton}" />
-                    <Setter TargetName="Chip" Property="Height" Value="34" />
-                </DataTrigger>
-            </DataTemplate.Triggers>
+            <Button Style="{StaticResource GhostButton}" Height="38" Padding="12,0,14,0" Margin="0,0,8,8"
+                    Command="{Binding OpenCommand}" ToolTip="{Binding Description}" AutomationProperties.Name="{Binding Name}">
+                <StackPanel Orientation="Horizontal">
+                    <Viewbox Width="17" Height="17" VerticalAlignment="Center">
+                        <Path Style="{StaticResource IconPath}" Data="{Binding Icon}" Stroke="{Binding Tint}" />
+                    </Viewbox>
+                    <TextBlock Text="{Binding Name}" Margin="9,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
         </DataTemplate>
+
+        <!-- Tecla mostrada como dica -->
+        <Style x:Key="KeyCap" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{StaticResource StrokeStrong}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
     </Window.Resources>
 
     <Grid x:Name="Root" Background="{StaticResource WindowTint}">
@@ -209,27 +234,30 @@
         </Grid.RowDefinitions>
 
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="228" />
+            <ColumnDefinition Width="224" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- Barra lateral: ocupa a altura toda, sem linhas separadoras -->
         <DockPanel Grid.RowSpan="2">
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="52" Margin="20,0,0,0">
-<ContentControl Content="{StaticResource AppLogo}" Width="28" Height="28" VerticalAlignment="Center" />
-                <TextBlock Text="Multility" Margin="11,0,0,0" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ContentControl Content="{StaticResource AppLogo}" Width="26" Height="26" VerticalAlignment="Center" Focusable="False" />
+                <TextBlock Text="Multility" Margin="11,0,0,0" FontSize="15" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}"
+                           VerticalAlignment="Center" />
             </StackPanel>
 
-            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="24,8,0,18"
-                        ToolTip="Todo o processamento acontece no seu computador">
-                <Ellipse Width="7" Height="7" Fill="{StaticResource Success}" VerticalAlignment="Center" />
-                <TextBlock Text="Offline · nada sai do PC" FontSize="12" Foreground="{StaticResource Success}" Margin="8,0,0,0" />
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="25,8,0,20" Background="Transparent"
+                        ToolTip="Todo o processamento acontece no seu computador; o app não usa a internet">
+                <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+                    <Path Style="{StaticResource IconPath}" Data="{x:Static local:Icons.Shield}" Stroke="{StaticResource Success}" />
+                </Viewbox>
+                <TextBlock Text="Offline: nada sai do PC" Style="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
 
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="12,6,12,14">
+                <StackPanel Margin="12,8,12,14">
                     <ItemsControl ItemsSource="{Binding Nav}" ItemTemplate="{StaticResource NavItemTemplate}" />
-                    <TextBlock Text="CATEGORIAS" Style="{StaticResource Muted}" FontSize="11" FontWeight="SemiBold" Margin="10,18,0,6" />
+                    <TextBlock Text="Categorias" Style="{StaticResource Muted}" Margin="13,18,0,6" />
                     <ItemsControl ItemsSource="{Binding Categories}" ItemTemplate="{StaticResource NavItemTemplate}" />
                 </StackPanel>
             </ScrollViewer>
@@ -245,8 +273,7 @@
                     <Viewbox DockPanel.Dock="Left" Width="15" Height="15" VerticalAlignment="Center">
                         <Path Style="{StaticResource IconPath}" Data="{x:Static local:Icons.Search}" Stroke="{StaticResource TextMuted}" />
                     </Viewbox>
-                    <Border DockPanel.Dock="Right" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1" CornerRadius="4"
-                            Padding="6,1" VerticalAlignment="Center">
+                    <Border DockPanel.Dock="Right" Style="{StaticResource KeyCap}">
                         <TextBlock Text="Ctrl K" FontSize="11" Foreground="{StaticResource TextMuted}" />
                     </Border>
                     <TextBlock Text="Buscar ferramentas…" Style="{StaticResource Muted}" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center" />
@@ -270,37 +297,49 @@
         </Grid>
 
         <!-- Painel principal: cartão com os quatro cantos arredondados -->
-        <Border Grid.Row="1" Grid.Column="1" Margin="0,0,10,10" CornerRadius="12"
+        <Border Grid.Row="1" Grid.Column="1" Margin="0,0,10,10" CornerRadius="14"
                 Background="{StaticResource ContentSurface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1">
-            <!-- Conteúdo -->
             <Grid>
                 <!-- Seção (Início, Favoritos, categoria...) -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                <ScrollViewer x:Name="SectionScroll" VerticalScrollBarVisibility="Auto" Padding="0"
                               Visibility="{Binding IsToolOpen, Converter={StaticResource InverseBoolToVis}}">
-                    <StackPanel Margin="26,22,14,22">
+                    <StackPanel x:Name="SectionPanel" Margin="24,22,24,24">
                         <!-- Área de soltar universal -->
-                        <Border x:Name="DropZone" Visibility="{Binding ShowDropZone, Converter={StaticResource BoolToVis}}"
-                                Background="{StaticResource Glass1}" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1.5"
-                                CornerRadius="12" Padding="20,16" Margin="0,0,12,22">
-                            <StackPanel>
+                        <Grid x:Name="DropZone" Visibility="{Binding ShowDropZone, Converter={StaticResource BoolToVis}}">
+                            <Rectangle RadiusX="14" RadiusY="14" StrokeThickness="1.5" StrokeDashArray="4 4" StrokeDashCap="Round"
+                                       Stroke="{StaticResource AccentStroke}">
+                                <!-- Luz suave da marca vinda da esquerda, onde está o convite -->
+                                <Rectangle.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Offset="0" Color="#1FFFB070" />
+                                        <GradientStop Offset="0.7" Color="#0AFFB070" />
+                                        <GradientStop Offset="1" Color="#05FFB070" />
+                                    </LinearGradientBrush>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <StackPanel Margin="20,20">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Left" Width="44" Height="44" CornerRadius="12" Background="{StaticResource Glass3}" VerticalAlignment="Center">
-                                        <Viewbox Width="20" Height="20">
+                                    <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="14" Background="{StaticResource AccentSoft}" VerticalAlignment="Center">
+                                        <Viewbox Width="24" Height="24">
                                             <Path Style="{StaticResource IconPath}" Data="{x:Static local:Icons.Upload}" Stroke="{StaticResource Accent}" />
                                         </Viewbox>
                                     </Border>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Escolher arquivos…"
-                                            Height="32" Click="OnBrowse" />
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Limpar" Height="32"
-                                            Margin="0,0,8,0" Command="{Binding ClearDropCommand}"
-                                            Visibility="{Binding HasDrop, Converter={StaticResource BoolToVis}}" />
-                                    <StackPanel Margin="18,0,12,0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding DropTitle}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding DropSubtitle}" Style="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource AccentButton}" Content="Escolher arquivos…" Height="38" FontSize="13" Padding="18,0"
+                                                Click="OnBrowse" Visibility="{Binding HasDrop, Converter={StaticResource InverseBoolToVis}}" />
+                                        <Button Style="{StaticResource GhostButton}" Content="Limpar" Command="{Binding ClearDropCommand}"
+                                                Visibility="{Binding HasDrop, Converter={StaticResource BoolToVis}}" />
+                                        <Button Style="{StaticResource GhostButton}" Content="Trocar arquivos…" Margin="8,0,0,0" Click="OnBrowse"
+                                                Visibility="{Binding HasDrop, Converter={StaticResource BoolToVis}}" />
+                                    </StackPanel>
+                                    <StackPanel Margin="18,0,16,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DropTitle}" FontSize="17" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding DropSubtitle}" Style="{StaticResource Muted}" Margin="0,3,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </DockPanel>
-                                <ItemsControl ItemsSource="{Binding Suggestions}" ItemTemplate="{StaticResource SuggestionTemplate}"
-                                              Margin="42,14,0,-8" Visibility="{Binding HasDrop, Converter={StaticResource BoolToVis}}">
+                                <ItemsControl ItemsSource="{Binding Suggestions}" ItemTemplate="{StaticResource SuggestionTemplate}" Focusable="False"
+                                              Margin="0,18,-8,-8" Visibility="{Binding HasDrop, Converter={StaticResource BoolToVis}}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <WrapPanel />
@@ -308,51 +347,104 @@
                                     </ItemsControl.ItemsPanel>
                                 </ItemsControl>
                             </StackPanel>
-                        </Border>
+                        </Grid>
 
-                        <DockPanel Margin="0,0,12,14">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding SectionSubtitle}" Style="{StaticResource Muted}" VerticalAlignment="Bottom" />
-                            <TextBlock Text="{Binding SectionTitle}" FontSize="22" FontWeight="SemiBold" />
+                        <!-- Título das outras seções -->
+                        <DockPanel Margin="0,0,0,18" Visibility="{Binding ShowDropZone, Converter={StaticResource InverseBoolToVis}}">
+                            <Viewbox DockPanel.Dock="Left" Width="24" Height="24" VerticalAlignment="Center" Margin="0,2,12,0">
+                                <Path Style="{StaticResource IconPath}" Data="{Binding SectionIcon}" Stroke="{Binding SectionTint}" />
+                            </Viewbox>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding SectionSubtitle}" Style="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="12,0,0,4" />
+                            <TextBlock Text="{Binding SectionTitle}" FontSize="22" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" />
                         </DockPanel>
 
-                        <TextBlock Text="Nada aqui ainda." Style="{StaticResource Muted}" FontSize="13" Margin="0,8,0,0"
-                                   Visibility="{Binding IsSectionEmpty, Converter={StaticResource BoolToVis}}" />
+                        <StackPanel Margin="0,90,0,0" HorizontalAlignment="Center" MaxWidth="340"
+                                    Visibility="{Binding IsSectionEmpty, Converter={StaticResource BoolToVis}}">
+                            <Viewbox Width="32" Height="32" HorizontalAlignment="Center">
+                                <Path Style="{StaticResource IconPath}" Data="{Binding SectionIcon}" Stroke="{StaticResource TextMuted}" />
+                            </Viewbox>
+                            <TextBlock Text="{Binding EmptyTitle}" FontSize="15" FontWeight="SemiBold" TextAlignment="Center" Margin="0,14,0,0" />
+                            <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
 
-                        <ItemsControl ItemsSource="{Binding Tools}" ItemTemplate="{StaticResource ToolCardTemplate}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Columns="3" VerticalAlignment="Top" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
+                        <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:ToolGroupViewModel}">
+                                    <StackPanel x:Name="Group">
+                                        <StackPanel x:Name="Header" Orientation="Horizontal" Margin="2,26,0,12">
+                                            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+                                                <Path Style="{StaticResource IconPath}" Data="{Binding Icon}" Stroke="{Binding Tint}" />
+                                            </Viewbox>
+                                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Margin="9,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <ItemsControl ItemsSource="{Binding Tools}" ItemTemplate="{StaticResource ToolCardTemplate}" Focusable="False">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <controls:CardPanel MinItemWidth="236" Gap="10" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding HasTitle}" Value="False">
+                                            <Setter TargetName="Header" Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding HasTools}" Value="False">
+                                            <Setter TargetName="Group" Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
                 </ScrollViewer>
 
                 <!-- Ferramenta aberta -->
-                <DockPanel Visibility="{Binding IsToolOpen, Converter={StaticResource BoolToVis}}">
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="16,12,0,0">
-                        <Button Style="{StaticResource IconButton}" Width="34" Height="34" Command="{Binding CloseToolCommand}"
+                <DockPanel x:Name="ToolPanel" Visibility="{Binding IsToolOpen, Converter={StaticResource BoolToVis}}">
+                    <DockPanel DockPanel.Dock="Top" Margin="14,16,20,6">
+                        <Button DockPanel.Dock="Left" Style="{StaticResource IconButton}" Width="34" Height="34" Command="{Binding CloseToolCommand}"
                                 ToolTip="Voltar (Esc)" AutomationProperties.Name="Voltar">
                             <Path Data="{StaticResource GeoBack}" Width="14" Height="14" Stretch="Uniform" StrokeThickness="1.8"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                         </Button>
-                        <TextBlock Text="{Binding CurrentToolName}" FontSize="18" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    </StackPanel>
-                    <ContentControl Content="{Binding CurrentTool}" />
+                        <Border DockPanel.Dock="Left" Width="38" Height="38" CornerRadius="10" Background="{Binding CurrentTintSoft}" Margin="6,0,0,0">
+                            <Viewbox Width="20" Height="20">
+                                <Path Style="{StaticResource IconPath}" Data="{Binding CurrentIcon}" Stroke="{Binding CurrentTint}" />
+                            </Viewbox>
+                        </Border>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CurrentToolName}" FontSize="17" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding CurrentToolDescription}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </DockPanel>
+                    <ContentControl Content="{Binding CurrentTool}" Focusable="False" />
                 </DockPanel>
 
                 <!-- Destaque ao arrastar arquivos sobre a janela -->
-                <Border x:Name="DragOverlay" Visibility="Collapsed" Margin="12" CornerRadius="12" IsHitTestVisible="False"
-                        Background="{StaticResource AccentSoft}" BorderBrush="{StaticResource Accent}" BorderThickness="2">
-                    <TextBlock x:Name="DragOverlayText" Text="Solte para ver o que dá para fazer" FontSize="18" FontWeight="SemiBold"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border x:Name="DragOverlay" Visibility="Collapsed" Margin="8" CornerRadius="12" IsHitTestVisible="False"
+                        Background="{StaticResource DropScrim}" BorderBrush="{StaticResource Accent}" BorderThickness="2">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Border Width="64" Height="64" CornerRadius="18" Background="{StaticResource AccentSoft}" HorizontalAlignment="Center">
+                            <Viewbox Width="30" Height="30">
+                                <Path Style="{StaticResource IconPath}" Data="{x:Static local:Icons.Upload}" Stroke="{StaticResource Accent}" />
+                            </Viewbox>
+                        </Border>
+                        <TextBlock x:Name="DragOverlayText" Text="Solte para ver o que dá para fazer" FontSize="18" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" Margin="0,18,0,0" />
+                    </StackPanel>
                 </Border>
 
                 <!-- Aviso curto (ex.: "Em breve") -->
-                <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,20" Padding="16,10" CornerRadius="10"
-                        Background="{StaticResource PaletteBackground}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
+                <Border x:Name="NoticeBar" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="20,0,20,20" Padding="14,10" CornerRadius="10"
+                        Background="{StaticResource PaletteBackground}" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1"
                         Visibility="{Binding HasNotice, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="{Binding Notice}" FontSize="13" />
+                    <DockPanel>
+                        <Viewbox DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,10,0">
+                            <Path Style="{StaticResource IconPath}" Data="{x:Static local:Icons.Info}" Stroke="{StaticResource Accent}" />
+                        </Viewbox>
+                        <TextBlock Text="{Binding Notice}" FontSize="13" TextWrapping="Wrap" />
+                    </DockPanel>
                 </Border>
             </Grid>
         </Border>
@@ -360,22 +452,26 @@
         <!-- Paleta Ctrl+K -->
         <Grid Grid.RowSpan="2" Grid.ColumnSpan="2" Visibility="{Binding IsPaletteOpen, Converter={StaticResource BoolToVis}}">
             <Border Background="{StaticResource OverlayScrim}" MouseLeftButtonDown="OnScrimClick" />
-            <Border Width="600" VerticalAlignment="Top" Margin="0,90,0,0" CornerRadius="14"
-                    Background="{StaticResource PaletteBackground}" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1">
+            <!-- Centralizada sob o campo de busca (a barra lateral tem 224).
+                 Sombra num elemento à parte: o texto não passa pelo efeito e continua nítido. -->
+            <Border Width="600" VerticalAlignment="Top" Margin="224,56,0,0" CornerRadius="14" Height="{Binding ActualHeight, ElementName=PaletteCard}"
+                    Background="#1E2331" IsHitTestVisible="False">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="40" ShadowDepth="10" Opacity="0.5" Color="Black" />
+                    <DropShadowEffect BlurRadius="40" ShadowDepth="10" Direction="270" Opacity="0.55" Color="#05070D" />
                 </Border.Effect>
+            </Border>
+            <Border x:Name="PaletteCard" Width="600" VerticalAlignment="Top" Margin="224,56,0,0" CornerRadius="14"
+                    Background="{StaticResource PaletteBackground}" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1">
                 <StackPanel>
                     <DockPanel Height="56" Margin="16,0">
                         <Viewbox DockPanel.Dock="Left" Width="18" Height="18" VerticalAlignment="Center">
                             <Path Style="{StaticResource IconPath}" Data="{x:Static local:Icons.Search}" Stroke="{StaticResource Accent}" />
                         </Viewbox>
-                        <Border DockPanel.Dock="Right" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1" CornerRadius="4"
-                                Padding="6,1" VerticalAlignment="Center">
+                        <Border DockPanel.Dock="Right" Style="{StaticResource KeyCap}">
                             <TextBlock Text="Esc" FontSize="11" Foreground="{StaticResource TextMuted}" />
                         </Border>
                         <Grid Margin="12,0">
-                            <TextBlock Text="Buscar ferramentas: comprimir, pdf, senha…" Style="{StaticResource Muted}" FontSize="16"
+                            <TextBlock Text="O que você quer fazer? comprimir, pdf, senha…" Style="{StaticResource Muted}" FontSize="16"
                                        VerticalAlignment="Center" IsHitTestVisible="False" x:Name="PalettePlaceholder" />
                             <TextBox x:Name="PaletteBox" Text="{Binding PaletteQuery, UpdateSourceTrigger=PropertyChanged}"
                                      Background="Transparent" BorderThickness="0" Foreground="{StaticResource Text}"
@@ -385,7 +481,7 @@
                     </DockPanel>
                     <Border Height="1" Background="{StaticResource Stroke}" />
                     <ListBox x:Name="PaletteList" ItemsSource="{Binding PaletteResults}" SelectedItem="{Binding PaletteSelection}"
-                             Background="Transparent" BorderThickness="0" Margin="8" MaxHeight="380"
+                             Background="Transparent" BorderThickness="0" Margin="8" MaxHeight="374"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
                              MouseLeftButtonUp="OnPaletteClick">
                         <ListBox.ItemContainerStyle>
@@ -394,7 +490,7 @@
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
-                                            <Border x:Name="Bd" CornerRadius="8" Padding="12,0" Height="44" Background="Transparent">
+                                            <Border x:Name="Bd" CornerRadius="8" Padding="10,0" Height="52" Background="Transparent">
                                                 <ContentPresenter VerticalAlignment="Center" />
                                             </Border>
                                             <ControlTemplate.Triggers>
@@ -413,15 +509,18 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:ToolCardViewModel}">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Left" Width="28" Height="28" CornerRadius="7" Background="{Binding TintSoft}">
-                                        <Viewbox Width="16" Height="16">
+                                    <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{Binding TintSoft}">
+                                        <Viewbox Width="18" Height="18">
                                             <Path Style="{StaticResource IconPath}" Data="{Binding Icon}" Stroke="{Binding Tint}" />
                                         </Viewbox>
                                     </Border>
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding CategoryName}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="Soon" DockPanel.Dock="Right" Text="Em breve · " Style="{StaticResource Muted}"
+                                    <TextBlock x:Name="Soon" DockPanel.Dock="Right" Text="Em breve" Margin="0,0,10,0" Style="{StaticResource Muted}"
                                                VerticalAlignment="Center" Visibility="Collapsed" />
-                                    <TextBlock Text="{Binding Name}" FontSize="14" Margin="12,0,0,0" VerticalAlignment="Center" />
+                                    <StackPanel Margin="12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
                                 </DockPanel>
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding IsAvailable}" Value="False">
@@ -431,11 +530,15 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+                    <TextBlock Text="Nenhuma ferramenta com esse nome. Tente outra palavra, como “foto”, “senha” ou “legenda”."
+                               Style="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" Margin="40,16,40,28"
+                               Visibility="{Binding IsPaletteEmpty, Converter={StaticResource BoolToVis}}" />
                     <Border Height="1" Background="{StaticResource Stroke}" />
-                    <StackPanel Orientation="Horizontal" Height="34" Margin="16,0">
-                        <TextBlock Text="↑↓ navegar" Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" />
-                        <TextBlock Text="Enter abrir" Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" Margin="16,0,0,0" />
-                        <TextBlock Text="Esc fechar" Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" Margin="16,0,0,0" />
+                    <StackPanel Orientation="Horizontal" Height="38" Margin="16,0">
+                        <Border Style="{StaticResource KeyCap}"><TextBlock Text="↑ ↓" FontSize="11" Foreground="{StaticResource TextMuted}" /></Border>
+                        <TextBlock Text="navegar" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="7,0,18,0" />
+                        <Border Style="{StaticResource KeyCap}"><TextBlock Text="Enter" FontSize="11" Foreground="{StaticResource TextMuted}" /></Border>
+                        <TextBlock Text="abrir" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="7,0,18,0" />
                     </StackPanel>
                 </StackPanel>
             </Border>

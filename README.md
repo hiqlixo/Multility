@@ -12,7 +12,7 @@
 
 [Ferramentas](#ferramentas) · [Formatos](#formatos-do-conversor) · [Instalar](#instalar) · [Privacidade](#privacidade) · [Desenvolvimento](#desenvolvimento)
 
-<img src="docs/imagens/inicio.png" width="860" alt="Tela inicial do Multility: barra lateral com as categorias, área para soltar arquivos e cartões das ferramentas">
+<img src="docs/imagens/inicio.png" width="860" alt="Tela inicial do Multility: barra lateral com as categorias, área para soltar arquivos e ferramentas agrupadas por categoria">
 
 </div>
 
@@ -63,7 +63,7 @@ O comportamento de cada uma, com limites e opções, está em [Ferramentas em de
   </tr>
   <tr>
     <td><img src="docs/imagens/imagem-marca-dagua.png" alt="Marca d'água em imagem com texto, posição e opacidade"></td>
-    <td><img src="docs/imagens/video-comprimir.png" alt="Comprimir vídeo com predefinições e um vídeo 81% menor"></td>
+    <td><img src="docs/imagens/video-comprimir.png" alt="Comprimir vídeo com predefinições e um vídeo 80% menor"></td>
   </tr>
   <tr>
     <td><b>Marca d'água</b>: texto no canto, no centro ou repetido.</td>

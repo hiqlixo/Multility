@@ -3,7 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:Multility.App.Views">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <!-- Rótulos e dicas um pouco mais juntos que o padrão: os painéis de mídia têm muitas opções e a janela pode ter 640 px. -->
         <Style x:Key="OptLabel" TargetType="TextBlock" BasedOn="{StaticResource OptionLabel}">
             <Setter Property="Margin" Value="0,14,0,6" />
@@ -18,19 +17,18 @@
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="316" />
         </Grid.ColumnDefinitions>
 
         <views:FileQueueView Grid.Column="0" />
 
-        <Border Grid.Column="1" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
-                CornerRadius="10" Margin="0,8,10,10">
-            <DockPanel Margin="20">
-                <StackPanel DockPanel.Dock="Bottom">
-                    <TextBlock Text="{Binding OptionsError}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10"
+        <Border Grid.Column="1" Style="{StaticResource SidePanel}">
+            <DockPanel Margin="18,16,18,18">
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                    <TextBlock Text="{Binding OptionsError}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,10"
                                Visibility="{Binding HasOptionsError, Converter={StaticResource BoolToVis}}">
                         <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                            <Style TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="{StaticResource Danger}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding OptionsErrorIsHint}" Value="True">
@@ -48,8 +46,8 @@
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-14,0">
+                    <StackPanel Margin="0,0,14,0">
                         <TextBlock Text="Opções" FontSize="14" FontWeight="SemiBold" />
 
                         <!-- Duração do primeiro arquivo da fila -->
@@ -61,7 +59,7 @@
                         <!-- Aparar -->
                         <StackPanel Visibility="{Binding ShowTrim, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="Trecho" Style="{StaticResource OptLabel}" />
-                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                            <Border Style="{StaticResource SegmentTrack}">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding TrimRangeModes}" SelectedItem="{Binding TrimByDuration}" />
                             </Border>
                             <Grid>
@@ -82,7 +80,7 @@
                             <TextBlock Style="{StaticResource Hint}"
                                        Text="Aceita 1:23, 01:02:03 ou segundos (83,5). Vazio = até o fim." />
                             <TextBlock Text="Corte" Style="{StaticResource OptLabel}" />
-                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                            <Border Style="{StaticResource SegmentTrack}">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding TrimModes}" SelectedItem="{Binding TrimMode}" />
                             </Border>
                             <TextBlock Style="{StaticResource Hint}" Text="{Binding TrimModeHint}" />
@@ -93,12 +91,12 @@
                             <TextBlock Text="Predefinição" Style="{StaticResource OptLabel}" />
                             <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Presets}" SelectedItem="{Binding Preset}" />
                             <TextBlock Text="Codificador" Style="{StaticResource OptLabel}" />
-                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                            <Border Style="{StaticResource SegmentTrack}">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding Codecs}" SelectedItem="{Binding Codec}" />
                             </Border>
                             <TextBlock Style="{StaticResource Hint}" Text="{Binding CodecHint}" />
                             <TextBlock Text="Resolução máxima" Style="{StaticResource OptLabel}" />
-                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                            <Border Style="{StaticResource SegmentTrack}">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding Resolutions}" SelectedItem="{Binding Resolution}" />
                             </Border>
                             <StackPanel Visibility="{Binding UseCrf, Converter={StaticResource BoolToVis}}">
@@ -116,7 +114,7 @@
                                 <TextBox Style="{StaticResource Field}" Text="{Binding TargetText, UpdateSourceTrigger=PropertyChanged}" />
                             </DockPanel>
                             <TextBlock Text="Áudio (AAC)" Style="{StaticResource OptLabel}" />
-                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                            <Border Style="{StaticResource SegmentTrack}">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding AudioRates}" SelectedItem="{Binding AudioKbps}" />
                             </Border>
                             <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
@@ -147,7 +145,7 @@
                             <TextBlock Text="Largura" Style="{StaticResource OptLabel}" />
                             <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding GifWidths}" SelectedItem="{Binding GifWidth}" />
                             <TextBlock Text="Formato" Style="{StaticResource OptLabel}" />
-                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                            <Border Style="{StaticResource SegmentTrack}">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding GifFormats}" SelectedItem="{Binding GifFormat}" />
                             </Border>
                             <TextBlock Style="{StaticResource Hint}" Text="{Binding GifFormatHint}" />
@@ -157,7 +155,7 @@
                         <!-- Volume -->
                         <StackPanel Visibility="{Binding ShowVolume, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="Modo" Style="{StaticResource OptLabel}" />
-                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="1">
+                            <Border Style="{StaticResource SegmentTrack}">
                                 <ListBox Style="{StaticResource SegmentList}" ItemsSource="{Binding VolumeModes}" SelectedItem="{Binding VolumeMode}" />
                             </Border>
                             <StackPanel Visibility="{Binding IsNormalize, Converter={StaticResource BoolToVis}}">
@@ -176,7 +174,7 @@
                                 <TextBlock Style="{StaticResource Hint}"
                                            Text="Ao aumentar, um limitador segura os picos para o som não distorcer." />
                             </StackPanel>
-                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap"
+                            <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Margin="0,10,0,0" TextWrapping="Wrap"
                                        Text="Em vídeos, a imagem é copiada sem recodificar; só o áudio muda." />
                         </StackPanel>
                     </StackPanel>

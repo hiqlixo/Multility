@@ -2,138 +2,37 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Multility.App.ViewModels"
-             xmlns:local="clr-namespace:Multility.App">
-    <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVis" />
-        <local:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
-    </UserControl.Resources>
-
+             xmlns:views="clr-namespace:Multility.App.Views">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="316" />
         </Grid.ColumnDefinitions>
 
         <!-- Coluna esquerda: área de soltar + fila -->
-        <Grid Grid.Column="0" Margin="20,8,20,20">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+        <Grid Grid.Column="0" Margin="20,12,16,16">
+            <views:DropArea Title="Solte arquivos para converter"
+                            Hint="Imagem, áudio, vídeo, PDF, legenda, texto, CSV/JSON ou Markdown. Pode misturar tudo na mesma fila."
+                            Browse="OnBrowse" Visibility="{Binding HasJobs, Converter={StaticResource InverseBoolToVis}}" />
 
-            <Grid Grid.Row="0" Height="96">
-                <Rectangle x:Name="DropOutline" RadiusX="10" RadiusY="10" StrokeThickness="1.5"
-                           StrokeDashArray="5 4" Stroke="{StaticResource StrokeStrong}" Fill="{StaticResource Glass1}" />
-                <!-- DockPanel (e não StackPanel) para o texto quebrar linha em janelas estreitas, como na fila das outras ferramentas. -->
-                <DockPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,0">
-                    <Path DockPanel.Dock="Left" Data="{StaticResource GeoUpload}" Stroke="{StaticResource Accent}"
-                          StrokeThickness="2" Width="24" Height="24" Stretch="None" VerticalAlignment="Center" />
-                    <TextBlock x:Name="DropText" Margin="12,0,0,0" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap"
-                               Foreground="{StaticResource TextMuted}">
-                        <Run Text="Solte qualquer arquivo: imagem, áudio, vídeo, PDF, legenda, texto, CSV/JSON ou Markdown · ou " />
-                        <Hyperlink Click="OnBrowse" Foreground="{StaticResource Accent}">procure no computador</Hyperlink>
-                    </TextBlock>
+            <DockPanel Visibility="{Binding HasJobs, Converter={StaticResource BoolToVis}}">
+                <views:DropArea DockPanel.Dock="Top" IsCompact="True" Browse="OnBrowse" />
+                <DockPanel DockPanel.Dock="Top" Margin="2,14,0,10">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Limpar"
+                            Command="{Binding ClearCommand}" Margin="12,0,0,0" />
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding QueueTitle}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" Margin="12,0,0,0" />
                 </DockPanel>
-            </Grid>
-
-            <DockPanel Grid.Row="1" Margin="0,16,0,10">
-                <TextBlock DockPanel.Dock="Left" Text="{Binding QueueTitle}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Limpar" Height="30"
-                        Command="{Binding ClearCommand}" Margin="12,0,0,0" />
-                <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                <ListBox Style="{StaticResource QueueList}" ItemsSource="{Binding Jobs}" />
             </DockPanel>
-
-            <Grid Grid.Row="2">
-                <TextBlock Text="Nenhum arquivo na fila." Style="{StaticResource Muted}" FontSize="13"
-                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0"
-                           Visibility="{Binding HasJobs, Converter={StaticResource InverseBoolToVis}}" />
-
-                <ListBox ItemsSource="{Binding Jobs}" Background="Transparent" BorderThickness="0"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
-                         VirtualizingPanel.ScrollUnit="Pixel">
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Margin" Value="0,0,0,6" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListBoxItem">
-                                        <ContentPresenter />
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:JobViewModel}">
-                            <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="12,10" ToolTip="{Binding Error}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" MinWidth="72" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Width="44" Height="26" CornerRadius="4" Background="{StaticResource Glass3}" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Badge}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Accent}"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Border>
-                                    <!-- Nome em largura total; tamanho ao lado da barra, para o nome não ser cortado cedo. -->
-                                    <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
-                                        <DockPanel Margin="0,5,0,0">
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Style="{StaticResource Muted}" FontSize="11"
-                                                       Margin="10,0,0,0" VerticalAlignment="Center" />
-                                            <ProgressBar Value="{Binding Progress}" Maximum="100" VerticalAlignment="Center" />
-                                        </DockPanel>
-                                        <!-- O conversor não tem barra de resultado: o motivo do erro aparece no próprio item. -->
-                                        <TextBlock x:Name="ErrorText" Text="{Binding Error}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
-                                                   Foreground="{StaticResource Danger}" Visibility="Collapsed" />
-                                        <!-- Aviso de uma conversão que deu certo (ex.: caracteres trocados por "?" no ANSI). -->
-                                        <TextBlock x:Name="WarningText" Text="{Binding Warning}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
-                                                   Foreground="{StaticResource TextMuted}" Visibility="Collapsed" />
-                                    </StackPanel>
-                                    <TextBlock x:Name="StatusText" Grid.Column="2" Text="{Binding Status}" FontSize="12"
-                                               Foreground="{StaticResource TextMuted}" TextAlignment="Right" VerticalAlignment="Center" />
-                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="8,0,0,0">
-                                        <Button x:Name="RevealButton" Style="{StaticResource IconButton}" Visibility="Collapsed"
-                                                ToolTip="Mostrar na pasta" Content="{StaticResource FolderIcon}"
-                                                Command="{Binding DataContext.RevealCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                CommandParameter="{Binding}" />
-                                        <Button Style="{StaticResource IconButton}" ToolTip="Remover da fila" Content="{StaticResource RemoveIcon}"
-                                                Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                CommandParameter="{Binding}" />
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                            <DataTemplate.Triggers>
-                                <DataTrigger Binding="{Binding State}" Value="Done">
-                                    <Setter TargetName="StatusText" Property="Foreground" Value="{StaticResource Success}" />
-                                    <Setter TargetName="RevealButton" Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding State}" Value="Running">
-                                    <Setter TargetName="StatusText" Property="Foreground" Value="{StaticResource Accent}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding HasWarning}" Value="True">
-                                    <Setter TargetName="WarningText" Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding State}" Value="Failed">
-                                    <Setter TargetName="StatusText" Property="Foreground" Value="{StaticResource Danger}" />
-                                    <Setter TargetName="ErrorText" Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </DataTemplate.Triggers>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </Grid>
         </Grid>
 
         <!-- Coluna direita: um bloco de formatos por tipo presente na fila + opções gerais -->
-        <Border Grid.Column="1" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
-                CornerRadius="10" Margin="0,8,10,10">
-            <DockPanel Margin="20">
+        <Border Grid.Column="1" Style="{StaticResource SidePanel}">
+            <DockPanel Margin="18,16,18,18">
                 <!-- Botão principal fora da rolagem: com três blocos o painel rola, mas o botão continua visível. -->
-                <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
                     <Button Style="{StaticResource AccentButton}" Content="{Binding ConvertLabel}" Command="{Binding ConvertCommand}" />
                     <Button Style="{StaticResource GhostButton}" Content="Cancelar" Margin="0,8,0,0"
                             Command="{Binding CancelCommand}"
@@ -141,57 +40,61 @@
                 </StackPanel>
 
                 <ScrollViewer x:Name="OptionsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                              PreviewMouseWheel="OnOptionsWheel">
-                <StackPanel>
-                    <TextBlock Text="Saída" FontSize="14" FontWeight="SemiBold" />
+                              PreviewMouseWheel="OnOptionsWheel" Margin="0,0,-12,0">
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="Converter para" FontSize="14" FontWeight="SemiBold" />
 
-                    <TextBlock Text="Solte arquivos para ver os formatos possíveis. O tipo de cada um é reconhecido sozinho."
-                               Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,0"
+                    <TextBlock Text="Os formatos aparecem aqui quando houver arquivos na fila."
+                               Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
                                Visibility="{Binding HasBlocks, Converter={StaticResource InverseBoolToVis}}" />
 
-                    <ItemsControl ItemsSource="{Binding Blocks}" Margin="0,6,0,0" Focusable="False">
+                    <ItemsControl ItemsSource="{Binding Blocks}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:ConvertBlockViewModel}">
-                                <Border Background="{StaticResource Glass2}" CornerRadius="8" Padding="12,10,6,6" Margin="0,8,0,0">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
-                                        <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate DataType="{x:Type vm:FormatGroupViewModel}">
-                                                    <StackPanel Margin="0,0,0,6">
-                                                        <StackPanel Visibility="{Binding ShowLabel, Converter={StaticResource BoolToVis}}" Margin="0,2,0,6">
-                                                            <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold"
-                                                                       Foreground="{StaticResource TextMuted}" />
-                                                            <TextBlock Text="{Binding Hint}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap"
-                                                                       Visibility="{Binding HasHint, Converter={StaticResource BoolToVis}}" />
-                                                        </StackPanel>
-                                                        <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Formats}"
-                                                                 SelectedItem="{Binding Selected}" DisplayMemberPath="Label"
-                                                                 AutomationProperties.Name="{Binding Label}" />
+                                <StackPanel Margin="0,14,-6,0">
+                                    <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}"
+                                               Margin="0,0,0,8" />
+                                    <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:FormatGroupViewModel}">
+                                                <StackPanel Margin="0,0,0,4">
+                                                    <StackPanel Visibility="{Binding ShowLabel, Converter={StaticResource BoolToVis}}" Margin="0,2,6,6">
+                                                        <TextBlock Text="{Binding Label}" FontSize="12" />
+                                                        <TextBlock Text="{Binding Hint}" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap"
+                                                                   Margin="0,1,0,0"
+                                                                   Visibility="{Binding HasHint, Converter={StaticResource BoolToVis}}" />
                                                     </StackPanel>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </Border>
+                                                    <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Formats}"
+                                                             SelectedItem="{Binding Selected}" DisplayMemberPath="Label"
+                                                             AutomationProperties.Name="{Binding Label}" />
+                                                    <Button Style="{StaticResource LinkButton}" Content="{Binding MoreLabel}" HorizontalAlignment="Left"
+                                                            Margin="-4,-2,0,4" Command="{Binding ShowMoreCommand}"
+                                                            Visibility="{Binding HasMore, Converter={StaticResource BoolToVis}}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <StackPanel Margin="0,18,0,0" Visibility="{Binding ShowQuality, Converter={StaticResource BoolToVis}}">
-                        <DockPanel Margin="0,0,0,6">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Quality, StringFormat={}{0}%}" FontSize="12" />
+                    <Border Height="1" Background="{StaticResource Stroke}" Margin="0,14,0,0" />
+
+                    <StackPanel Margin="0,14,0,0" Visibility="{Binding ShowQuality, Converter={StaticResource BoolToVis}}">
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Quality, StringFormat={}{0}%}" FontSize="12" FontWeight="SemiBold" />
                             <TextBlock Text="Qualidade" Style="{StaticResource Muted}" />
                         </DockPanel>
                         <Slider Minimum="10" Maximum="100" SmallChange="5" LargeChange="10" IsSnapToTickEnabled="True"
                                 TickFrequency="5" Value="{Binding Quality}" />
                     </StackPanel>
 
-                    <CheckBox Content="Remover metadados (GPS, câmera)" IsChecked="{Binding StripMetadata}" Margin="0,18,0,0" />
+                    <CheckBox Content="Remover metadados (GPS, câmera)" IsChecked="{Binding StripMetadata}" Margin="0,14,0,0" />
                     <CheckBox Content="Salvar ao lado do original" IsChecked="{Binding KeepBesideOriginal}" Margin="0,12,0,0" />
                     <DockPanel Margin="28,8,0,0">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Escolher…" Height="28"
-                                Padding="10,0" Click="OnChooseFolder" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Escolher…" Click="OnChooseFolder"
+                                AutomationProperties.Name="Escolher a pasta de saída" />
                         <TextBlock Text="{Binding OutputFolderText}" Style="{StaticResource Muted}" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" ToolTip="{Binding OutputFolderText}" Margin="0,0,8,0" />
                     </DockPanel>

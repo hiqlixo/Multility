@@ -38,7 +38,7 @@ public sealed class ToolCardViewModel : Observable
         Icon = Icons.ForTool(tool.Id, tool.CategoryId);
         CategoryName = category.Name;
         Tint = ShellViewModel.BrushFrom(category.Accent);
-        TintSoft = ShellViewModel.BrushFrom(category.Accent, 0x2E);
+        TintSoft = ShellViewModel.BrushFrom(category.Accent, 0x26);
         OpenCommand = new RelayCommand(_ => _shell.OpenTool(Tool));
         ToggleFavoriteCommand = new RelayCommand(_ => _shell.ToggleFavorite(Tool.Id));
     }
@@ -59,6 +59,24 @@ public sealed class ToolCardViewModel : Observable
     public void RefreshFavorite() => Raise(nameof(IsFavorite));
 }
 
+/// <summary>Grupo de cartões de uma seção: "Favoritos", uma categoria... Sem título, só a grade.</summary>
+public sealed class ToolGroupViewModel(string title, Geometry? icon, Brush? tint) : Observable
+{
+    public string Title { get; } = title;
+    public bool HasTitle => Title.Length > 0;
+    public Geometry? Icon { get; } = icon;
+    public Brush? Tint { get; } = tint;
+    public ObservableCollection<ToolCardViewModel> Tools { get; } = [];
+    public bool HasTools => Tools.Count > 0;
+
+    public void Fill(IEnumerable<ToolCardViewModel> tools)
+    {
+        Tools.Clear();
+        foreach (var t in tools) Tools.Add(t);
+        Raise(nameof(HasTools));
+    }
+}
+
 /// <summary>Estado do painel: navegação, busca Ctrl+K, área de soltar universal e ferramenta aberta.</summary>
 public sealed class ShellViewModel : Observable
 {
@@ -68,11 +86,15 @@ public sealed class ShellViewModel : Observable
     private string _sectionSubtitle = "";
     private object? _currentTool;
     private string _currentToolName = "";
+    private string _currentToolDescription = "";
+    private Geometry _currentIcon = Icons.Get("grid");
+    private Brush _currentTint = BrushFrom("#FFB070");
+    private Brush _currentTintSoft = BrushFrom("#FFB070", 0x26);
     private bool _isPaletteOpen;
     private string _paletteQuery = "";
     private ToolCardViewModel? _paletteSelection;
     private string[] _droppedPaths = [];
-    private string _dropTitle = "Solte qualquer arquivo aqui";
+    private string _dropTitle = DefaultDropTitle;
     private string _dropSubtitle = "";
     private string? _notice;
 
@@ -104,7 +126,7 @@ public sealed class ShellViewModel : Observable
         Converter.RememberedFormats = Prefs.ConverterFormats;
         Converter.RememberedFormatsChanged += (_, _) => SavePrefs();
 
-        var neutral = BrushFrom("#F2F3F5");
+        var neutral = BrushFrom("#D5DBE8");
         Nav.Add(new NavItemViewModel("home", "Início", Icons.Get("home"), neutral, () => ""));
         // Conversor: abre direto a tela de conversão (não uma grade de cartões).
         Nav.Add(new NavItemViewModel(ToolCatalog.ConverterId, "Conversor", Icons.Get("convert"), BrushFrom(ToolCatalog.Category("utilities").Accent), () => ""));
@@ -158,7 +180,8 @@ public sealed class ShellViewModel : Observable
 
     public ObservableCollection<NavItemViewModel> Nav { get; } = [];
     public ObservableCollection<NavItemViewModel> Categories { get; } = [];
-    public ObservableCollection<ToolCardViewModel> Tools { get; } = [];
+    /// <summary>Cartões da seção selecionada: no Início, um grupo por categoria; nas outras, um só.</summary>
+    public ObservableCollection<ToolGroupViewModel> Groups { get; } = [];
     public ObservableCollection<ToolCardViewModel> Suggestions { get; } = [];
     public ObservableCollection<ToolCardViewModel> PaletteResults { get; } = [];
 
@@ -170,7 +193,13 @@ public sealed class ShellViewModel : Observable
 
     public string SectionTitle { get => _sectionTitle; private set => Set(ref _sectionTitle, value); }
     public string SectionSubtitle { get => _sectionSubtitle; private set => Set(ref _sectionSubtitle, value); }
-    public bool IsSectionEmpty => Tools.Count == 0;
+    public string EmptyTitle => _selectedNav.Id == "favorites" ? "Nenhum favorito ainda" : "Nenhuma ferramenta aberta ainda";
+    public string EmptyText => _selectedNav.Id == "favorites"
+        ? "Passe o mouse sobre uma ferramenta e clique na estrela para fixá-la aqui."
+        : "As ferramentas que você abrir aparecem aqui, da mais recente para a mais antiga.";
+    public Geometry SectionIcon => _selectedNav.Icon;
+    public Brush SectionTint => _selectedNav.Tint;
+    public bool IsSectionEmpty => _selectedNav.Id != "home" && Groups.All(g => g.Tools.Count == 0);
     public bool ShowDropZone => _selectedNav.Id == "home";
 
     /// <summary>Conteúdo da ferramenta aberta; null mostra a seção selecionada.</summary>
@@ -184,7 +213,12 @@ public sealed class ShellViewModel : Observable
     }
 
     public bool IsToolOpen => CurrentTool is not null;
+    // Cabeçalho da ferramenta aberta: ícone na cor da categoria, nome e descrição.
     public string CurrentToolName { get => _currentToolName; private set => Set(ref _currentToolName, value); }
+    public string CurrentToolDescription { get => _currentToolDescription; private set => Set(ref _currentToolDescription, value); }
+    public Geometry CurrentIcon { get => _currentIcon; private set => Set(ref _currentIcon, value); }
+    public Brush CurrentTint { get => _currentTint; private set => Set(ref _currentTint, value); }
+    public Brush CurrentTintSoft { get => _currentTintSoft; private set => Set(ref _currentTintSoft, value); }
 
     public string DropTitle { get => _dropTitle; private set => Set(ref _dropTitle, value); }
     public string DropSubtitle { get => _dropSubtitle; private set => Set(ref _dropSubtitle, value); }
@@ -250,7 +284,10 @@ public sealed class ShellViewModel : Observable
         PaletteResults.Clear();
         foreach (var t in ToolCatalog.Search(PaletteQuery)) PaletteResults.Add(new ToolCardViewModel(t, this));
         PaletteSelection = PaletteResults.FirstOrDefault();
+        Raise(nameof(IsPaletteEmpty));
     }
+
+    public bool IsPaletteEmpty => PaletteResults.Count == 0;
 
     public void Select(NavItemViewModel item)
     {
@@ -258,47 +295,59 @@ public sealed class ShellViewModel : Observable
         _selectedNav = item;
         CurrentTool = null;
 
-        IEnumerable<ToolInfo> tools;
+        Groups.Clear();
         switch (item.Id)
         {
             case "home":
-                var favorites = Prefs.Favorites.Select(ToolCatalog.ById).OfType<ToolInfo>().ToList();
-                var available = ToolCatalog.All.Where(t => t.IsAvailable && !favorites.Contains(t));
-                tools = favorites.Concat(available);
+                AddGroup("Favoritos", Icons.Get("star"), Nav.First(n => n.Id == "favorites").Tint, FavoriteTools());
+                foreach (var c in Categories) AddGroup(c.Label, c.Icon, c.Tint, ToolCatalog.InCategory(c.Id));
                 SectionTitle = "Início";
-                SectionSubtitle = "Favoritos e ferramentas prontas para usar";
+                SectionSubtitle = "";
                 break;
             case "favorites":
-                tools = Prefs.Favorites.Select(ToolCatalog.ById).OfType<ToolInfo>();
+                AddGroup("", null, null, FavoriteTools());
                 SectionTitle = "Favoritos";
-                SectionSubtitle = "Clique na estrela de uma ferramenta para fixá-la aqui";
+                SectionSubtitle = "Clique na estrela de uma ferramenta para pôr ou tirar daqui";
                 break;
             case "recents":
-                tools = Prefs.Recents.Select(ToolCatalog.ById).OfType<ToolInfo>();
+                AddGroup("", null, null, Prefs.Recents.Select(ToolCatalog.ById).OfType<ToolInfo>());
                 SectionTitle = "Recentes";
                 SectionSubtitle = "Últimas ferramentas abertas";
                 break;
             default:
-                tools = ToolCatalog.InCategory(item.Id);
-                var all = ToolCatalog.InCategory(item.Id);
+                var tools = ToolCatalog.InCategory(item.Id);
+                AddGroup("", null, null, tools);
                 SectionTitle = item.Label;
-                SectionSubtitle = $"{all.Count(t => t.IsAvailable)} de {all.Count} prontas · tudo offline";
+                SectionSubtitle = $"{tools.Count} ferramentas";
                 break;
         }
-
-        Tools.Clear();
-        foreach (var t in tools) Tools.Add(new ToolCardViewModel(t, this));
         Raise(nameof(IsSectionEmpty));
+        Raise(nameof(EmptyTitle));
+        Raise(nameof(EmptyText));
+        Raise(nameof(SectionIcon));
+        Raise(nameof(SectionTint));
         Raise(nameof(ShowDropZone));
     }
+
+    private void AddGroup(string title, Geometry? icon, Brush? tint, IEnumerable<ToolInfo> tools)
+    {
+        var group = new ToolGroupViewModel(title, icon, tint);
+        group.Fill(tools.Select(t => new ToolCardViewModel(t, this)));
+        Groups.Add(group);
+    }
+
+    private IEnumerable<ToolInfo> FavoriteTools() => Prefs.Favorites.Select(ToolCatalog.ById).OfType<ToolInfo>();
 
     public void ToggleFavorite(string toolId)
     {
         Prefs.ToggleFavorite(toolId);
         Prefs.Save(_prefsPath);
-        foreach (var card in Tools.Concat(Suggestions).Concat(PaletteResults).Where(c => c.Tool.Id == toolId)) card.RefreshFavorite();
+        foreach (var card in Groups.SelectMany(g => g.Tools).Concat(Suggestions).Concat(PaletteResults).Where(c => c.Tool.Id == toolId))
+            card.RefreshFavorite();
         Nav.First(n => n.Id == "favorites").RefreshCount();
-        if (_selectedNav.Id == "favorites") Select(_selectedNav);
+        // Só o grupo de favoritos muda; o resto da tela (e a rolagem) fica no lugar.
+        if (_selectedNav.Id is "home" or "favorites") Groups[0].Fill(FavoriteTools().Select(t => new ToolCardViewModel(t, this)));
+        Raise(nameof(IsSectionEmpty));
     }
 
     /// <summary>Arquivos soltos na janela fora de uma ferramenta: mostra sugestões no Início.</summary>
@@ -372,8 +421,10 @@ public sealed class ShellViewModel : Observable
         CurrentTool = null;
     }
 
+    private const string DefaultDropTitle = "Solte arquivos para começar";
+
     private string DefaultDropSubtitle =>
-        "O Multility detecta o tipo e sugere as ferramentas certas. Nada sai do seu computador."
+        "O Multility reconhece o tipo e mostra o que dá para fazer."
         + (Prefs.WheelKey == "off" ? "" : $" No Explorer, toque {Wheel.WheelController.KeyLabel(Prefs.WheelKey)} enquanto arrasta para abrir a roda de formatos.");
 
     /// <summary>Troca (e salva) a tecla da roda; atualiza a dica do Início.</summary>
@@ -395,7 +446,7 @@ public sealed class ShellViewModel : Observable
     {
         _droppedPaths = [];
         Suggestions.Clear();
-        DropTitle = "Solte qualquer arquivo aqui";
+        DropTitle = DefaultDropTitle;
         DropSubtitle = DefaultDropSubtitle;
         Raise(nameof(HasDrop));
     }
@@ -409,7 +460,6 @@ public sealed class ShellViewModel : Observable
         }
 
         Notice = null;
-        HighlightNav(_selectedNav.Id);
         Prefs.Touch(tool.Id);
         Prefs.Save(_prefsPath);
 
@@ -417,8 +467,7 @@ public sealed class ShellViewModel : Observable
         {
             PdfPages.AddPaths(_droppedPaths);
             ClearDrop();
-            CurrentToolName = tool.Name;
-            CurrentTool = PdfPages;
+            Show(tool, PdfPages);
             return;
         }
 
@@ -434,16 +483,14 @@ public sealed class ShellViewModel : Observable
             if (target.IsBusy && target.Tool.Id != tool.Id)
             {
                 Notice = $"{target.Tool.Name} ainda está processando. Abra {tool.Name} quando terminar.";
-                CurrentToolName = target.Tool.Name;
-                CurrentTool = target;
+                Show(target.Tool, target);
                 return;
             }
             target.Configure(tool);
             var files = _droppedPaths.Where(target.Accepts).ToList();
             if (files.Count > 0) target.AddPaths(files);
             ClearDrop();
-            CurrentToolName = tool.Name;
-            CurrentTool = target;
+            Show(tool, target);
             return;
         }
 
@@ -457,24 +504,21 @@ public sealed class ShellViewModel : Observable
             var textFiles = _droppedPaths.Where(p => FileKinds.Detect(p) == FileKind.Text).ToList();
             if (textFiles.Count > 0) textTool.LoadFiles(textFiles);
             ClearDrop();
-            CurrentToolName = tool.Name;
-            CurrentTool = textTool;
+            Show(tool, textTool);
             return;
         }
 
         if (tool.Id == "password")
         {
             ClearDrop();
-            CurrentToolName = tool.Name;
-            CurrentTool = Passwords;
+            Show(tool, Passwords);
             return;
         }
         if (tool.Id == "file-hash")
         {
             if (_droppedPaths.Length > 0) Hashes.AddPaths(_droppedPaths);
             ClearDrop();
-            CurrentToolName = tool.Name;
-            CurrentTool = Hashes;
+            Show(tool, Hashes);
             return;
         }
 
@@ -492,8 +536,7 @@ public sealed class ShellViewModel : Observable
             var images = _droppedPaths.Where(p => FileKinds.Detect(p) == FileKind.Image).ToList();
             if (utility == Qr && images.Count > 0) Qr.LoadFiles(images);
             ClearDrop();
-            CurrentToolName = tool.Name;
-            CurrentTool = utility;
+            Show(tool, utility);
             return;
         }
 
@@ -521,10 +564,20 @@ public sealed class ShellViewModel : Observable
         if (accepted.Count > 0 && Converter.AddPaths(accepted) is { } message) Notice = message;
         ClearDrop();
 
+        Show(tool, Converter);
+    }
+
+    /// <summary>Mostra a tela da ferramenta, com o cabeçalho dela e a categoria marcada na barra lateral.</summary>
+    private void Show(ToolInfo tool, object screen)
+    {
+        var category = ToolCatalog.Category(tool.CategoryId);
         CurrentToolName = tool.Name;
-        CurrentTool = Converter;
-        // A aba Conversor fica marcada na barra lateral enquanto está aberta.
-        if (tool.Id == ToolCatalog.ConverterId) HighlightNav(ToolCatalog.ConverterId);
+        CurrentToolDescription = tool.Description;
+        CurrentIcon = Icons.ForTool(tool.Id, tool.CategoryId);
+        CurrentTint = BrushFrom(category.Accent);
+        CurrentTintSoft = BrushFrom(category.Accent, 0x26);
+        CurrentTool = screen;
+        HighlightNav(tool.Id == ToolCatalog.ConverterId ? tool.Id : tool.CategoryId);
     }
 
     /// <summary>Tela das conversões pedidas pelo menu do Explorer (não é uma ferramenta do catálogo).</summary>
@@ -532,7 +585,12 @@ public sealed class ShellViewModel : Observable
     {
         IsPaletteOpen = false;
         HighlightNav(_selectedNav.Id);
+        var accent = ToolCatalog.Category("utilities").Accent;
         CurrentToolName = "Conversões rápidas";
+        CurrentToolDescription = "Pedidas pelo menu do botão direito do Explorer. O resultado fica ao lado do original.";
+        CurrentIcon = Icons.Convert;
+        CurrentTint = BrushFrom(accent);
+        CurrentTintSoft = BrushFrom(accent, 0x26);
         CurrentTool = Quick;
     }
 

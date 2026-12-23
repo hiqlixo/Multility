@@ -93,7 +93,20 @@ public partial class MainWindow : Window
                     Keyboard.Focus(PaletteBox);
                 }, DispatcherPriority.Input);
                 break;
+            // Troca de tela: entra subindo de leve. A seção também volta ao topo.
+            case nameof(ShellViewModel.CurrentTool) when ViewModel.IsToolOpen:
+                Controls.Motion.Enter(ToolPanel);
+                break;
+            case nameof(ShellViewModel.SectionTitle):
+                SectionScroll.ScrollToTop();
+                Controls.Motion.Enter(SectionPanel);
+                break;
+            // Arquivos soltos com o Início rolado: as sugestões ficam no topo.
+            case nameof(ShellViewModel.HasDrop) when ViewModel.HasDrop:
+                SectionScroll.ScrollToTop();
+                break;
             case nameof(ShellViewModel.Notice) when ViewModel.HasNotice:
+                Controls.Motion.Enter(NoticeBar, offset: 6, milliseconds: 140);
                 _noticeTimer.Stop();
                 _noticeTimer.Start();
                 break;

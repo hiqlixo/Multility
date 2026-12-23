@@ -1,0 +1,52 @@
+<UserControl x:Class="Multility.App.Views.ResultBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Multility.App" Focusable="False"
+             Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+    <!-- DataContext com ResultText, ResultIsError, HasResult, HasResultPath e RevealCommand.
+         Verde = saiu arquivo; vermelho = erro; neutro = só um aviso (cancelado, já otimizado). -->
+    <Border Padding="14,10" CornerRadius="10" BorderThickness="1">
+        <Border.Style>
+            <Style TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource Glass2}" />
+                <Setter Property="BorderBrush" Value="{StaticResource Stroke}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding HasResultPath}" Value="True">
+                        <Setter Property="Background" Value="{StaticResource SuccessSoft}" />
+                        <Setter Property="BorderBrush" Value="{StaticResource SuccessStroke}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding ResultIsError}" Value="True">
+                        <Setter Property="Background" Value="{StaticResource DangerSoft}" />
+                        <Setter Property="BorderBrush" Value="{StaticResource DangerStroke}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+        <DockPanel>
+            <Viewbox DockPanel.Dock="Left" Width="17" Height="17" Margin="0,0,12,0">
+                <Path>
+                    <Path.Style>
+                        <Style TargetType="Path" BasedOn="{StaticResource IconPath}">
+                            <Setter Property="Data" Value="{x:Static local:Icons.Info}" />
+                            <Setter Property="Stroke" Value="{StaticResource TextMuted}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasResultPath}" Value="True">
+                                    <Setter Property="Data" Value="{x:Static local:Icons.Check}" />
+                                    <Setter Property="Stroke" Value="{StaticResource Success}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ResultIsError}" Value="True">
+                                    <Setter Property="Data" Value="{x:Static local:Icons.Alert}" />
+                                    <Setter Property="Stroke" Value="{StaticResource Danger}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Path.Style>
+                </Path>
+            </Viewbox>
+            <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Mostrar na pasta"
+                    Command="{Binding RevealCommand}" Margin="12,0,0,0"
+                    Visibility="{Binding HasResultPath, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Text="{Binding ResultText}" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap" />
+        </DockPanel>
+    </Border>
+</UserControl>

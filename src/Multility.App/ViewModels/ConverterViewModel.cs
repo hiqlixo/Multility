@@ -13,14 +13,23 @@ namespace Multility.App.ViewModels;
 public sealed class FormatGroupViewModel : Observable
 {
     private readonly ConvertBlockViewModel _block;
+    private readonly IReadOnlyList<OutputFormat> _all;
     private OutputFormat? _selected;
+
+    /// <summary>Os mais usados: em grupos longos só eles aparecem até "Mais formatos".</summary>
+    private static readonly HashSet<string> Common =
+        ["jpg", "png", "webp", "pdf", "avif", "tiff", "mp3", "m4a", "wav", "flac", "ogg", "mp4", "webm", "mov", "mkv", "gif-anim"];
+
+    private const int LongGroup = 7;
 
     public FormatGroupViewModel(ConvertBlockViewModel block, TargetGroup group, bool showLabel)
     {
         _block = block;
         Label = group.Label;
         Hint = group.Hint;
-        Formats = group.Formats;
+        _all = group.Formats;
+        Formats = new(_all.Count > LongGroup ? _all.Where(f => Common.Contains(f.Id)) : _all);
+        ShowMoreCommand = new RelayCommand(_ => ShowAll());
         ShowLabel = showLabel;
     }
 
@@ -28,7 +37,18 @@ public sealed class FormatGroupViewModel : Observable
     public string? Hint { get; }
     public bool HasHint => !string.IsNullOrEmpty(Hint);
     public bool ShowLabel { get; }
-    public IReadOnlyList<OutputFormat> Formats { get; }
+    public ObservableCollection<OutputFormat> Formats { get; }
+    public bool HasMore => Formats.Count < _all.Count;
+    public string MoreLabel => $"Mais {_all.Count - Formats.Count} formatos";
+    public RelayCommand ShowMoreCommand { get; }
+
+    /// <summary>Inclui os formatos que faltam, na ordem do catálogo. Só acrescenta: a escolha marcada não se perde.</summary>
+    private void ShowAll()
+    {
+        for (var i = 0; i < _all.Count; i++)
+            if (i >= Formats.Count || !Equals(Formats[i], _all[i])) Formats.Insert(i, _all[i]);
+        Raise(nameof(HasMore));
+    }
 
     public OutputFormat? Selected
     {
@@ -42,7 +62,8 @@ public sealed class FormatGroupViewModel : Observable
 
     internal void Sync(OutputFormat format)
     {
-        var mine = Formats.Contains(format) ? format : null;
+        var mine = _all.Contains(format) ? format : null;
+        if (mine is not null && !Formats.Contains(mine)) ShowAll(); // formato lembrado que não está entre os comuns
         if (!Equals(_selected, mine))
         {
             _selected = mine;

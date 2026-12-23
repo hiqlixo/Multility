@@ -3,11 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Multility.App">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <local:EmptyToVisibilityConverter x:Key="EmptyToVis" />
     </UserControl.Resources>
 
-    <Grid Margin="20,8,20,16">
+    <Grid Margin="20,12,20,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -36,12 +35,11 @@
             <Grid Grid.Column="0">
                 <TextBox x:Name="Editor" Style="{StaticResource TextArea}" FontFamily="Cascadia Mono, Consolas" FontSize="13"
                          Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" TextChanged="OnTextChanged" />
-                <TextBlock Style="{StaticResource Muted}" Margin="18,16,0,0" IsHitTestVisible="False" FontFamily="Cascadia Mono, Consolas"
+                <TextBlock Style="{StaticResource Muted}" Margin="15,11,0,0" IsHitTestVisible="False" FontFamily="Cascadia Mono, Consolas"
                            Visibility="{Binding Text, ElementName=Editor, Converter={StaticResource EmptyToVis}}"
                            Text="# Título&#10;&#10;Texto com **negrito**, *itálico* e [links](https://…).&#10;&#10;- itens&#10;- [ ] tarefas&#10;&#10;| tabela | simples |&#10;|---|---|" />
             </Grid>
-            <Border Grid.Column="2" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
-                    CornerRadius="10">
+            <Border Grid.Column="2" Style="{StaticResource Panel}">
                 <FlowDocumentScrollViewer x:Name="Preview" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                           IsToolBarVisible="False" Focusable="False" />
             </Border>

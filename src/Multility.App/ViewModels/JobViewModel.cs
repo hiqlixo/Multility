@@ -1,4 +1,6 @@
 using System.IO;
+using System.Collections.Generic;
+using System.Windows.Media;
 using Multility.Core;
 
 namespace Multility.App.ViewModels;
@@ -23,6 +25,23 @@ public sealed class JobViewModel : Observable
     private string? _error;
     private string? _warning;
 
+    private static readonly Dictionary<string, (Brush, Brush)> Tints = [];
+
+    private static (Brush, Brush) TintFor(FileKind kind)
+    {
+        var category = kind switch
+        {
+            FileKind.Image => "images",
+            FileKind.Pdf => "pdf",
+            FileKind.Audio or FileKind.Video => "media",
+            FileKind.Text => "text",
+            _ => "utilities",
+        };
+        if (Tints.TryGetValue(category, out var tint)) return tint;
+        var accent = Core.Tools.ToolCatalog.Category(category).Accent;
+        return Tints[category] = (ShellViewModel.BrushFrom(accent), ShellViewModel.BrushFrom(accent, 0x26));
+    }
+
     /// <summary>Item de fila de ferramenta que não usa <see cref="MediaKind"/> (ex.: PDF).</summary>
     public JobViewModel(string path, bool supported, string unsupportedText = "Não suportado") : this(path)
     {
@@ -39,6 +58,7 @@ public sealed class JobViewModel : Observable
         Kind = Formats.KindOf(path);
         InputBytes = File.Exists(path) ? new FileInfo(path).Length : 0;
         _sizeText = ConversionService.FormatSize(InputBytes);
+        (Tint, TintSoft) = TintFor(FileKinds.Detect(path));
         IsSupported = Kind != MediaKind.Unknown;
         if (Kind == MediaKind.Unknown)
         {
@@ -51,6 +71,10 @@ public sealed class JobViewModel : Observable
     public string Name { get; }
     public string Badge { get; }
     public MediaKind Kind { get; }
+
+    /// <summary>Cor do selo da extensão: a da categoria do tipo do arquivo, como na barra lateral.</summary>
+    public Brush Tint { get; }
+    public Brush TintSoft { get; }
     public long InputBytes { get; }
     public bool IsSupported { get; }
 

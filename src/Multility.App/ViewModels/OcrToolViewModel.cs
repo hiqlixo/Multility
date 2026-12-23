@@ -36,7 +36,7 @@ public sealed class OcrToolViewModel : FileToolViewModel
     protected override (string One, string Many) Noun => ("arquivo", "arquivos");
 
     public override string QueueHint => "Cada arquivo vira um PDF pesquisável, com sufixo _ocr.";
-    public override string DropHint => "Solte PDFs escaneados ou fotos · ou ";
+    public override string DropHint => "Solte PDFs escaneados ou fotos aqui";
 
     public override string BrowseFilter => FileKinds.BrowseFilter("PDFs e imagens", FileKind.Pdf, FileKind.Image);
 

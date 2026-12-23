@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
@@ -41,11 +42,19 @@ internal static class FrameDiagnostics
         Directory.CreateDirectory(dir);
         window.Left = 40;
         window.Top = 40;
-        window.Width = 960;
-        window.Height = 640;
+        window.Width = FrameExperiment.Size.Width;
+        window.Height = FrameExperiment.Size.Height;
         var hwnd = new WindowInteropHelper(window).Handle;
         SetForegroundWindow(hwnd);
         if (FrameExperiment.Maximize) window.WindowState = WindowState.Maximized;
+        var shell = window.ViewModel;
+        if (FrameExperiment.Nav is { } nav && shell.Nav.Concat(shell.Categories).FirstOrDefault(n => n.Id == nav) is { } item) shell.Select(item);
+        if (FrameExperiment.Palette is { } query)
+        {
+            shell.OpenPalette();
+            shell.PaletteQuery = query;
+        }
+        if (FrameExperiment.Drag) window.DragOverlay.Visibility = Visibility.Visible;
         await Task.Delay(3000);
 
         var sb = new StringBuilder();

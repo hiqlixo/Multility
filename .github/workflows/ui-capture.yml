@@ -64,6 +64,16 @@ jobs:
             Select-Object -First 1
           if ($pv) { "WebView2 Runtime: $pv" } else { "::warning::WebView2 Runtime não encontrado no registro; conv-markdown-pdf deve falhar com mensagem." }
 
+      - name: Aumentar a resolução da tela
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          # O runner abre em 1024×768, menor que a janela normal do app.
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Start-Sleep 2
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+
       - name: Capturar
         shell: pwsh
         run: |
@@ -75,6 +85,7 @@ jobs:
           Copy-Item assets\Multility-256.png "$am\foto1.png"
           Copy-Item assets\Multility-256.png "$am\foto2.png"
           Copy-Item .github\amostras\* "$am\"
+          'isto não é uma imagem' | Out-File "$am\corrompida.png"
           # Amostras de mídia geradas na hora com o ffmpeg baixado (vídeo de 4 s quase sem compressão e um tom baixo).
           $ff = if ($env:MULTILITY_FFMPEG) { $env:MULTILITY_FFMPEG } else { "$PWD\tools\ffmpeg\ffmpeg.exe" }
           & $ff -hide_banner -loglevel error -y -f lavfi -i 'testsrc2=size=640x360:rate=25:duration=4' -f lavfi -i 'sine=frequency=440:duration=4' `
@@ -83,6 +94,15 @@ jobs:
           $runs = @(
             @{ name = 'janela'; args = @() },
             @{ name = 'janela-maximizada'; args = @('--maximize') },
+            @{ name = 'janela-pequena'; args = @('--size=900x580') },
+            @{ name = 'janela-soltou'; args = @("$am\foto1.png", "$am\foto2.png") },
+            @{ name = 'janela-arrastando'; args = @('--drag') },
+            @{ name = 'secao-pdf'; args = @('--nav=pdf') },
+            @{ name = 'secao-favoritos'; args = @('--nav=favorites') },
+            @{ name = 'busca'; args = @('--palette=pdf') },
+            @{ name = 'busca-vazia'; args = @('--palette=xyz') },
+            @{ name = 'conversor-vazio'; args = @('--open=converter') },
+            @{ name = 'pdf-comprimir-vazio'; args = @('--open=compress-pdf') },
             @{ name = 'sem-tinta'; args = @('--no-tint') },
             # Regressão da faixa no topo: com a barra nativa pintada de vermelho, não pode sobrar vermelho.
             @{ name = 'barra-vermelha'; args = @('--no-tint', '--caption-color=000000FF') },
@@ -105,6 +125,8 @@ jobs:
             @{ name = 'img-girar'; args = @('--open=rotate-image', '--run', "$am\foto1.png") },
             @{ name = 'img-metadados'; args = @('--open=strip-exif', '--run', "$am\foto1.png") },
             @{ name = 'img-marca-dagua'; args = @('--open=watermark-image', '--run', '--text=Multility', "$am\foto1.png") },
+            # Um arquivo corrompido na fila: o motivo aparece no item.
+            @{ name = 'fila-erro'; args = @('--open=resize-image', '--run', "$am\foto2.png", "$am\corrompida.png") },
             @{ name = 'img-juntar'; args = @('--open=combine-images', '--run', "$am\foto1.png", "$am\foto2.png") },
             # Conversor: --mode= escolhe o formato pelo id e --run converte.
             @{ name = 'conv-imagem-webp'; args = @('--open=convert-image', '--mode=webp', '--run', "$am\foto1.png") },
@@ -132,6 +154,7 @@ jobs:
             # Mídia (FFmpeg): cada execução precisa terminar nos ~3 s antes da captura.
             @{ name = 'mid-aparar'; args = @('--open=trim-media', '--run', '--start=1', '--end=3', "$am\video.mp4") },
             @{ name = 'mid-comprimir'; args = @('--open=compress-video', '--run', "$am\video.mp4") },
+            @{ name = 'mid-comprimir-pequena'; args = @('--open=compress-video', '--size=900x580', "$am\video.mp4") },
             @{ name = 'mid-gif'; args = @('--open=video-to-gif', '--run', "$am\video.mp4") },
             @{ name = 'mid-volume'; args = @('--open=audio-volume', '--run', "$am\voz.wav") },
             @{ name = 'conv-extrair-audio'; args = @('--open=extract-audio', '--run', "$am\video.mp4") },

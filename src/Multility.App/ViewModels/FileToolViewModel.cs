@@ -100,7 +100,8 @@ public abstract class FileToolViewModel : Observable
         ? "Na ordem da lista. Use as setas para reordenar."
         : "Cada arquivo da fila é processado separadamente.";
 
-    public virtual string DropHint => $"Solte {Noun.Many} aqui · ou ";
+    /// <summary>Convite da área de soltar.</summary>
+    public virtual string DropHint => $"Solte {Noun.Many} aqui";
 
     public abstract string BrowseFilter { get; }
 
@@ -286,11 +287,16 @@ public abstract class FileToolViewModel : Observable
                     }
                 }
 
-                if (all.Count > 0) ShowResult(all);
+                if (all.Count > 0)
+                {
+                    ShowResult(all);
+                    if (failed > 0) ResultText += failed == 1 ? ". 1 arquivo com erro." : $". {failed} arquivos com erro.";
+                }
                 else if (failed > 0)
                 {
                     var first = jobs.First(j => j.State == JobState.Failed);
-                    ShowError(jobs.Count == 1 ? first.Error! : $"{failed} com erro. {first.Name}: {first.Error}");
+                    // O motivo de cada um está no próprio item da fila.
+                    ShowError(jobs.Count == 1 ? $"Não foi possível concluir {first.Name}." : (failed == 1 ? "1 arquivo com erro." : $"{failed} arquivos com erro.") + " O motivo aparece na fila.");
                 }
                 else if (skipped > 0) ShowInfo($"{SkippedStatus}: {SkippedDetail}");
                 else if (ct.IsCancellationRequested) ShowInfo("Cancelado.");

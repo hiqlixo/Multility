@@ -3,11 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Multility.App">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <local:EmptyToVisibilityConverter x:Key="EmptyToVis" />
     </UserControl.Resources>
 
-    <Grid Margin="20,8,20,16">
+    <Grid Margin="20,12,20,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -15,8 +14,7 @@
         </Grid.RowDefinitions>
 
         <!-- Opções, em uma faixa acima das caixas -->
-        <Border Grid.Row="0" Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
-                CornerRadius="10" Padding="14,10" Margin="0,0,0,12"
+        <Border Grid.Row="0" Style="{StaticResource Panel}" Padding="14,10" Margin="0,0,0,12"
                 Visibility="{Binding ShowOutput, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <!-- Limpar -->
@@ -55,7 +53,7 @@
                             <TextBox x:Name="ExtraBox" Style="{StaticResource Field}" Height="30"
                                      Text="{Binding AnExtra, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
                             <TextBlock Text="termos separados por vírgula: hospital, nº do prontuário, cidade…" Style="{StaticResource Muted}"
-                                       Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" FontSize="12"
+                                       Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" FontSize="12"
                                        Visibility="{Binding Text, ElementName=ExtraBox, Converter={StaticResource EmptyToVis}}" />
                         </Grid>
                     </DockPanel>
@@ -95,7 +93,7 @@
                 <Grid>
                     <TextBox x:Name="InputBox" Style="{StaticResource TextArea}"
                              Text="{Binding Input, UpdateSourceTrigger=PropertyChanged, Delay=120}" />
-                    <TextBlock Text="{Binding InputPlaceholder}" Style="{StaticResource Muted}" Margin="18,16,0,0" IsHitTestVisible="False"
+                    <TextBlock Text="{Binding InputPlaceholder}" Style="{StaticResource Muted}" Margin="15,11,0,0" IsHitTestVisible="False"
                                Visibility="{Binding Text, ElementName=InputBox, Converter={StaticResource EmptyToVis}}" />
                 </Grid>
             </DockPanel>
@@ -138,8 +136,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="{StaticResource Glass1}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
-                                    CornerRadius="10" Padding="16,12" Margin="0,0,10,10">
+                            <Border Style="{StaticResource Panel}" Padding="16,12" Margin="0,0,10,10">
                                 <StackPanel>
                                     <TextBlock Text="{Binding Value}" FontSize="24" FontWeight="SemiBold" />
                                     <TextBlock Text="{Binding Label}" Style="{StaticResource Muted}" Margin="0,2,0,0" />

@@ -15,26 +15,9 @@ public partial class PdfPagesView : UserControl
     private Point _dragStart;
     private PdfPageItem? _dragItem;
 
-    public PdfPagesView()
-    {
-        InitializeComponent();
-        DataContextChanged += (_, _) =>
-        {
-            if (ViewModel is { } vm)
-            {
-                vm.PropertyChanged += (_, e) =>
-                {
-                    if (e.PropertyName == nameof(PdfPagesViewModel.ResultIsError)) UpdateResultBar();
-                };
-                UpdateResultBar();
-            }
-        };
-    }
+    public PdfPagesView() => InitializeComponent();
 
     private PdfPagesViewModel? ViewModel => DataContext as PdfPagesViewModel;
-
-    private void UpdateResultBar() =>
-        ResultBar.BorderBrush = (Brush)FindResource(ViewModel?.ResultIsError == true ? "Danger" : "Success");
 
     private void OnBrowse(object sender, RoutedEventArgs e)
     {

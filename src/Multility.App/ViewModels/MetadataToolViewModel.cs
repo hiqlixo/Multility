@@ -16,7 +16,7 @@ public sealed class MetadataToolViewModel() : FileToolViewModel(ToolCatalog.ById
     protected override string Verb => "Remover metadados";
     protected override (string One, string Many) Noun => ("arquivo", "arquivos");
 
-    public override string DropHint => "Solte fotos, PDFs ou documentos · ou ";
+    public override string DropHint => "Solte fotos, PDFs ou documentos aqui";
 
     public override string BrowseFilter => FileKinds.BrowseFilter("Imagens, PDF e Office",
         [.. FileKinds.ExtensionsOf(FileKind.Image), ".pdf", .. MetadataStripper.OfficeExtensions]);

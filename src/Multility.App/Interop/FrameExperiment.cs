@@ -11,6 +11,14 @@ internal static class FrameExperiment
     /// <summary>--maximize: captura com a janela maximizada.</summary>
     public static bool Maximize;
 
+    /// <summary>--size=LxA: tamanho da janela na captura.</summary>
+    public static (double Width, double Height) Size = (1080, 700);
+
+    /// <summary>--nav=pdf: seção da barra lateral; --palette=texto: busca aberta; --drag: véu de arrastar arquivos.</summary>
+    public static string? Nav;
+    public static string? Palette;
+    public static bool Drag;
+
     public static void Parse(string[] args)
     {
         foreach (var a in args)
@@ -20,6 +28,12 @@ internal static class FrameExperiment
             {
                 case "--caption-color": CaptionColor = uint.Parse(v, NumberStyles.HexNumber); break;
                 case "--maximize": Maximize = true; break;
+                case "--size" when v.Split('x') is [var w, var h]:
+                    Size = (double.Parse(w, CultureInfo.InvariantCulture), double.Parse(h, CultureInfo.InvariantCulture));
+                    break;
+                case "--nav": Nav = v; break;
+                case "--palette": Palette = v; break;
+                case "--drag": Drag = true; break;
             }
         }
     }
