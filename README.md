@@ -10,24 +10,40 @@
 
 **[Baixar o instalador](https://github.com/hiqlixo/Multility/releases/latest/download/Multility-Setup.exe)** · Windows 11 (64 bits) · gratuito, licença AGPL-3.0
 
-[Ferramentas](#ferramentas) · [Formatos](#formatos-do-conversor) · [Instalar](#instalar) · [Privacidade](#privacidade) · [Desenvolvimento](#desenvolvimento)
+[Roda de formatos](#roda-de-formatos) · [Ferramentas](#ferramentas) · [Formatos](#formatos-do-conversor) · [Instalar](#instalar) · [Privacidade](#privacidade) · [Desenvolvimento](#desenvolvimento)
 
 <img src="docs/imagens/inicio.png" width="860" alt="Tela inicial do Multility: barra lateral com as categorias, área para soltar arquivos e ferramentas agrupadas por categoria">
 
 </div>
 
-Converte, comprime e organiza imagens, PDFs, áudio, vídeo e textos sem enviar nada para a internet: todo o processamento é feito no próprio computador. É um projeto pessoal, inspirado no [JellyKit](https://jellykit.site/) e, na interação de arrastar, no [Tangerine](https://tangerineformac.com/) para macOS.
+Converte, comprime e organiza imagens, PDFs, áudio, vídeo e textos sem enviar nada para a internet: todo o processamento é feito no próprio computador.
 
 ## Destaques
 
 - **Solte qualquer arquivo**: o app reconhece o tipo e sugere as ferramentas certas.
-- **Roda de formatos**: ao arrastar arquivos no Explorer, toque Shift e solte no formato desejado. Converte sem abrir a janela.
+- **[Roda de formatos](#roda-de-formatos)**: arraste, toque Shift e solte no formato desejado, sem abrir a janela.
 - **Busca universal com Ctrl+K**: digite "comprimir", "senha" ou "juntar pdf" e tecle Enter.
 - **Ctrl+V** cola arquivos copiados no Explorer ou um print direto no app.
-- **Nunca sobrescreve**: o resultado sai ao lado do original, com sufixo (`exame_juntado.pdf`, `foto_comprimida.png`).
+- **Nunca sobrescreve**: o resultado sai ao lado do original, com sufixo (`contrato_juntado.pdf`, `foto_comprimida.png`).
 - **Processamento em lote**, com fila e progresso por arquivo.
 - **Botão direito no Explorer**: converta sem abrir o app, em **Converter com o Multility** ([como ligar](docs/ferramentas.md#menu-do-botão-direito-do-explorer)).
 - **Favoritos, recentes e ícone na bandeja** para deixar o app sempre à mão.
+
+## Roda de formatos
+
+Com o Multility aberto ou na bandeja, arraste arquivos no Explorer, toque **Shift** e solte no formato desejado.
+
+<div align="center">
+<img src="docs/imagens/roda.gif" width="860" alt="Uma foto PNG é arrastada no Explorer; ao tocar Shift, a roda de formatos aparece no cursor; a foto é solta em JPG e o arquivo novo surge ao lado do original">
+</div>
+
+- O arquivo convertido sai ao lado do original, que não muda, e um aviso no canto da tela mostra o resultado.
+- Os formatos mudam conforme o tipo: imagem, vídeo, áudio, PDF, legenda ou texto.
+- **Mais** abre o app com todas as ferramentas que servem para os arquivos.
+- Para desistir, solte no centro da roda ou tecle Esc.
+- A tecla pode ser Shift, Ctrl ou Alt: clique com o botão direito no ícone da bandeja → **Roda ao arrastar arquivos**.
+
+Mais em [Ferramentas em detalhe](docs/ferramentas.md#roda-de-formatos-ao-arrastar).
 
 ## Conversor
 
@@ -156,7 +172,7 @@ dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -p:
 - **Instalador**: `installer/Multility.iss` ([Inno Setup](https://jrsoftware.org/isinfo.php)), compilado a partir da pasta `publish`.
 - **Workflow `build`**: testa, monta o pacote e o instalador, e no Windows instala, usa, atualiza e desinstala o app com auditoria de conexões.
 - **Nova versão**: mude `<Version>` em `src/Multility.App/Multility.App.csproj`, escreva `docs/versoes/<versão>.md` e rode o workflow `build` na `main` com **publicar** marcado. Ele cria o rascunho da Release com o instalador e os códigos-fonte; confira e publique.
-- **Workflow `ui-capture`**: abre as telas no Windows e publica as capturas na branch `ci-capturas`. O job `roda` arrasta um arquivo no Explorer e solta na roda. As imagens deste README vêm de lá, recortadas na janela e com dados fictícios.
+- **Workflow `ui-capture`**: abre as telas no Windows e publica as capturas na branch `ci-capturas`. O job `roda` arrasta um arquivo no Explorer, solta na roda e grava o vídeo que `montar-gif-roda.py` transforma no GIF acima. As imagens deste README vêm de lá, recortadas na janela e com dados fictícios.
 
 ### Feito com
 
@@ -165,7 +181,3 @@ dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -p:
 ## Licença
 
 [GNU AGPL 3.0](LICENSE): use, copie, modifique e distribua, desde que o código das versões distribuídas continue aberto sob a mesma licença. Os programas incluídos têm licenças próprias, listadas em [licencas/AVISOS.txt](licencas/AVISOS.txt); o código-fonte deles acompanha cada versão publicada.
-
-### Próximos passos
-
-Pastas monitoradas.

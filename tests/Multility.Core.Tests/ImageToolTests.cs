@@ -133,7 +133,7 @@ public sealed class ImageToolTests : IDisposable
         foreach (var place in Enum.GetValues<WatermarkPlace>())
         {
             var w = await ImageToolRunner.RunPerFileAsync("watermark-image", a,
-                new ImageToolSettings { WatermarkText = "Henrique 100%", WatermarkPlace = place });
+                new ImageToolSettings { WatermarkText = "Multility 100%", WatermarkPlace = place });
             Assert.Equal((800u, 600u), Size(w[0]));
         }
 
@@ -190,7 +190,7 @@ public sealed class ImageToolTests : IDisposable
     public async Task Animated_gif_keeps_every_frame(string toolId)
     {
         var gif = MakeGif("anim.gif");
-        var s = new ImageToolSettings { ResizeMode = ResizeMode.MaxSide, ResizeValue = 60, Rotation = 90, WatermarkText = "@henrique" };
+        var s = new ImageToolSettings { ResizeMode = ResizeMode.MaxSide, ResizeValue = 60, Rotation = 90, WatermarkText = "@multility" };
         var output = Assert.Single(await ImageToolRunner.RunPerFileAsync(toolId, gif, s));
         Assert.EndsWith(".gif", output);
         Assert.Equal(4, Frames(output));

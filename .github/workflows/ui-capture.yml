@@ -271,6 +271,22 @@ jobs:
         shell: pwsh
         run: ./.github/scripts/testar-roda.ps1 -Exe app\Multility.exe -Saida capturas-roda
 
+      # Fonte do GIF do README (docs/imagens/roda.gif). Não faz parte do teste: se falhar, o job segue.
+      - name: Baixar o FFmpeg para gravar
+        shell: pwsh
+        continue-on-error: true
+        run: ./.github/scripts/baixar-ferramentas.ps1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Gravar a roda em vídeo
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          (New-Object -ComObject Shell.Application).Windows() | ForEach-Object { $_.Quit() }
+          Start-Sleep 2
+          ./.github/scripts/gravar-roda.ps1 -Exe app\Multility.exe -Ffmpeg tools\ffmpeg\ffmpeg.exe -Saida capturas-roda
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:

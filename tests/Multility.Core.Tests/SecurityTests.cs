@@ -88,7 +88,7 @@ public class SecurityTests
         {
             var core = zip.CreateEntry("docProps/core.xml");
             using (var w = new StreamWriter(core.Open()))
-                w.Write("""<?xml version="1.0"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Henrique</dc:creator><cp:lastModifiedBy>Henrique</cp:lastModifiedBy></cp:coreProperties>""");
+                w.Write("""<?xml version="1.0"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Fulano</dc:creator><cp:lastModifiedBy>Fulano</cp:lastModifiedBy></cp:coreProperties>""");
             var app = zip.CreateEntry("docProps/app.xml");
             using (var w = new StreamWriter(app.Open()))
                 w.Write("""<?xml version="1.0"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Company>Hospital X</Company><Pages>1</Pages></Properties>""");
@@ -100,7 +100,7 @@ public class SecurityTests
         MetadataStripper.Strip(input, output);
         using var result = ZipFile.OpenRead(output);
         string Read(string name) { using var r = new StreamReader(result.GetEntry(name)!.Open()); return r.ReadToEnd(); }
-        Assert.DoesNotContain("Henrique", Read("docProps/core.xml"));
+        Assert.DoesNotContain("Fulano", Read("docProps/core.xml"));
         Assert.DoesNotContain("Hospital X", Read("docProps/app.xml"));
         Assert.Contains("<Pages>1</Pages>", Read("docProps/app.xml"));
         Assert.Equal("<doc/>", Read("word/document.xml"));
@@ -116,7 +116,7 @@ public class SecurityTests
             void Put(string name, string xml) { using var w = new StreamWriter(zip.CreateEntry(name).Open()); w.Write(xml); }
             Put("[Content_Types].xml", """<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/docProps/custom.xml" ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>""");
             Put("_rels/.rels", """<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" Target="docProps/custom.xml"/></Relationships>""");
-            Put("docProps/custom.xml", """<?xml version="1.0"?><Properties><property name="Revisor">Dr. Henrique</property></Properties>""");
+            Put("docProps/custom.xml", """<?xml version="1.0"?><Properties><property name="Revisor">Fulano de Tal</property></Properties>""");
             Put("xl/workbook.xml", "<workbook/>");
         }
         File.SetAttributes(input, FileAttributes.ReadOnly);
@@ -162,14 +162,14 @@ public class SecurityTests
         using (var doc = new PdfSharp.Pdf.PdfDocument())
         {
             doc.AddPage();
-            doc.Info.Author = "Henrique Autor";
+            doc.Info.Author = "Fulano Autor";
             doc.Info.Title = "Laudo confidencial";
             doc.Save(input);
         }
         var output = Path.Combine(dir, "a_sem.pdf");
         MetadataStripper.Strip(input, output);
         var bytes = File.ReadAllText(output, System.Text.Encoding.Latin1);
-        Assert.DoesNotContain("Henrique Autor", bytes);
+        Assert.DoesNotContain("Fulano Autor", bytes);
         Assert.DoesNotContain("Laudo confidencial", bytes);
     }
 
