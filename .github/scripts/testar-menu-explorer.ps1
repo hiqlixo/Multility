@@ -62,6 +62,7 @@ public static class ShellMenu
     /// Itens do submenu para os arquivos (mesma pasta); null se o submenu não aparece. Com "pick", aciona o item.
     public static string[] Open(string[] files, string title, string pick)
     {
+        if (string.IsNullOrEmpty(pick)) pick = null; // o PowerShell passa $null como ""
         string[] result = null;
         Exception error = null;
         var t = new Thread(() => { try { result = Run(files, title, pick); } catch (Exception e) { error = e; } });
