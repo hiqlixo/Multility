@@ -13,7 +13,7 @@ internal sealed class TrayIcon : IDisposable
 
     private Action? _onNoticeClick;
 
-    public TrayIcon(Action open, Action openQuick, Action exit)
+    public TrayIcon(Action open, Action openQuick, Action exit, string wheelKey, Action<string> setWheelKey)
     {
         _image = CreateIcon();
         var menu = new Forms.ContextMenuStrip();
@@ -30,6 +30,7 @@ internal sealed class TrayIcon : IDisposable
         menu.Items.Add(explorerMenu);
         // O instalador também liga e desliga: confere na hora de abrir.
         menu.Opening += (_, _) => explorerMenu.Checked = ExplorerMenuRegistration.IsRegistered;
+        menu.Items.Add(WheelMenuItem(wheelKey, setWheelKey));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Sair", null, (_, _) => exit());
 
@@ -45,6 +46,23 @@ internal sealed class TrayIcon : IDisposable
             if (e.Button == Forms.MouseButtons.Left) open();
         };
         _icon.BalloonTipClicked += (_, _) => (_onNoticeClick ?? open)();
+    }
+
+    /// <summary>Tecla que abre a roda de formatos ao arrastar arquivos.</summary>
+    private static Forms.ToolStripMenuItem WheelMenuItem(string current, Action<string> set)
+    {
+        var parent = new Forms.ToolStripMenuItem("Roda ao arrastar arquivos");
+        foreach (var (key, text) in new[] { ("shift", "Tocar Shift"), ("ctrl", "Tocar Ctrl"), ("alt", "Tocar Alt"), ("off", "Desligada") })
+        {
+            var item = new Forms.ToolStripMenuItem(text) { Checked = key == current };
+            item.Click += (_, _) =>
+            {
+                foreach (Forms.ToolStripMenuItem other in parent.DropDownItems) other.Checked = other == item;
+                set(key);
+            };
+            parent.DropDownItems.Add(item);
+        }
+        return parent;
     }
 
     /// <param name="onClick">Ao clicar no aviso; por padrão, abre a janela.</param>

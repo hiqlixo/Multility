@@ -129,6 +129,8 @@ public partial class MainWindow : Window
         }
     }
 
+    public void HideDragOverlay() => DragOverlay.Visibility = Visibility.Collapsed;
+
     private void OnDrop(object sender, DragEventArgs e)
     {
         DragOverlay.Visibility = Visibility.Collapsed;

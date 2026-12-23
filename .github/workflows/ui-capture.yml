@@ -207,6 +207,14 @@ jobs:
           $json = Get-Content amostras\pacientes.json -Raw -Encoding utf8
           if ($json -notmatch '"Diagnóstico": "Pneumonia à direita"') { "::error::pacientes.json sem os acentos do CSV:`n$json"; exit 1 }
 
+      # O job "roda" é bem mais curto que este; se ele falhou antes de capturar, a branch sai sem essas imagens.
+      - uses: actions/download-artifact@v8
+        if: always()
+        continue-on-error: true
+        with:
+          name: capturas-roda
+          path: capturas/roda/
+
       - name: Publicar capturas na branch ci-capturas
         if: always()
         shell: pwsh
@@ -220,3 +228,29 @@ jobs:
           git push -f -q "https://x-access-token:$env:TOKEN@github.com/$env:GITHUB_REPOSITORY.git" ci-capturas
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Roda de formatos: arrasta um arquivo de verdade no Explorer, toca a tecla e solta numa fatia.
+  roda:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      - name: Publicar
+        run: dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -o app
+
+      - name: Arrastar no Explorer e soltar na roda
+        shell: pwsh
+        run: ./.github/scripts/testar-roda.ps1 -Exe app\Multility.exe -Saida capturas-roda
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: capturas-roda
+          path: capturas-roda/
+          if-no-files-found: warn

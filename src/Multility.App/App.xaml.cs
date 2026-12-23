@@ -32,6 +32,8 @@ public partial class App : Application
     private readonly List<string> _openPending = [];
     private DispatcherTimer? _openTimer;
     private DispatcherTimer? _slowTimer;
+    private Wheel.WheelController? _wheel;
+    private readonly Wheel.WheelConversions _wheelConversions = new();
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -76,7 +78,7 @@ public partial class App : Application
         };
         _tray = new TrayIcon(open: () => _window.ShowAndActivate(), openQuick: ShowQuick, exit: () =>
         {
-            if (shell.IsAnyBusy)
+            if (shell.IsAnyBusy || _wheelConversions.IsBusy)
             {
                 _window.ShowAndActivate();
                 var answer = MessageBox.Show(_window, "Ainda há arquivos sendo processados. Sair mesmo assim? O trabalho em andamento será interrompido.",
@@ -84,6 +86,10 @@ public partial class App : Application
                 if (answer != MessageBoxResult.Yes) return;
             }
             ExitApp();
+        }, shell.Prefs.WheelKey, key =>
+        {
+            shell.SetWheelKey(key);
+            _wheel?.SetKey(key);
         });
 
         converter.Completed += (_, r) =>
@@ -124,6 +130,9 @@ public partial class App : Application
 
         _pipeCts = new CancellationTokenSource();
         _ = ListenForOtherInstancesAsync(_pipeCts.Token);
+
+        // Na captura do CI a roda fica desligada: cada execução é um processo separado e curto.
+        if (diagDir is null) StartWheel(shell);
 
         if (diagDir is null) _ = Task.Run(ExplorerMenuRegistration.RepairIfMoved);
 
@@ -213,6 +222,21 @@ public partial class App : Application
         _window.ShowAndActivate();
     }
 
+    /// <summary>Roda de formatos ao arrastar arquivos em qualquer lugar do Windows (com o app aberto ou na bandeja).</summary>
+    private void StartWheel(ShellViewModel shell)
+    {
+        _wheel = new Wheel.WheelController();
+        _wheel.MoreChosen += (_, paths) =>
+        {
+            shell.SuggestFor(paths);
+            _window?.ShowAndActivate();
+        };
+        _wheel.FormatChosen += async (_, choice) => await _wheelConversions.RunAsync(shell.Converter, choice.Files, choice.Option);
+        // Roda aberta sobre a própria janela: o arrasto termina na roda, e a janela não recebe o aviso para tirar o véu.
+        _wheel.Closed += (_, _) => _window?.HideDragOverlay();
+        _wheel.SetKey(shell.Prefs.WheelKey);
+    }
+
     private void ExitApp()
     {
         // Editor Markdown com arquivo alterado: pergunta se salva antes de sair (Cancelar mantém o app aberto).
@@ -228,6 +252,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _pipeCts?.Cancel();
+        _wheel?.Dispose();
         _tray?.Dispose();
         base.OnExit(e);
     }

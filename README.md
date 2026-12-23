@@ -21,6 +21,7 @@ Converte, comprime e organiza imagens, PDFs, áudio, vídeo e textos sem enviar 
 ## Destaques
 
 - **Solte qualquer arquivo**: o app reconhece o tipo e sugere as ferramentas certas.
+- **Roda de formatos**: ao arrastar arquivos no Explorer, toque Shift e solte no formato desejado. Converte sem abrir a janela.
 - **Busca universal com Ctrl+K**: digite "comprimir", "senha" ou "juntar pdf" e tecle Enter.
 - **Ctrl+V** cola arquivos copiados no Explorer ou um print direto no app.
 - **Nunca sobrescreve**: o resultado sai ao lado do original, com sufixo (`exame_juntado.pdf`, `foto_comprimida.png`).
@@ -131,6 +132,7 @@ Requer Windows 11 de 64 bits. O pacote já traz o .NET e os programas de que pre
 ## Privacidade
 
 - Os arquivos são processados localmente e nunca são enviados.
+- A roda de formatos não usa gancho de teclado: o app consulta o botão do mouse e, só enquanto ele está apertado, a tecla escolhida.
 - Preferências ficam em `%APPDATA%\Multility\prefs.json`.
 - Erros inesperados são registrados só em `%LOCALAPPDATA%\Multility\erros.log`.
 
@@ -150,7 +152,7 @@ dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -p:
 - **Programas externos**: `.github/scripts/baixar-ferramentas.ps1` baixa FFmpeg, QPDF, Ghostscript e Tesseract. Coloque-os nas subpastas `ffmpeg\`, `qpdf\`, `ghostscript\` e `tesseract\` ao lado do executável (o Tesseract com a pasta `tessdata` e os modelos `por` e `eng`) ou defina `MULTILITY_FFMPEG`, `MULTILITY_QPDF`, `MULTILITY_GHOSTSCRIPT` e `MULTILITY_TESSERACT`.
 - **Testes no Linux**: os de OCR usam os pacotes `tesseract-ocr` e `tesseract-ocr-por` e são pulados sem o Tesseract.
 - **Workflow `build`**: testa, monta e confere o pacote no Windows antes de publicar o artefato. Tags `v*` também geram uma Release.
-- **Workflow `ui-capture`**: abre as telas no Windows e publica as capturas na branch `ci-capturas`. As imagens deste README vêm de lá, recortadas na janela e com dados fictícios.
+- **Workflow `ui-capture`**: abre as telas no Windows e publica as capturas na branch `ci-capturas`. O job `roda` arrasta um arquivo no Explorer e solta na roda. As imagens deste README vêm de lá, recortadas na janela e com dados fictícios.
 
 ### Feito com
 
@@ -158,4 +160,4 @@ dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -p:
 
 ### Próximos passos
 
-Roda radial ao arrastar com tecla, instalador e pastas monitoradas.
+Instalador e pastas monitoradas.

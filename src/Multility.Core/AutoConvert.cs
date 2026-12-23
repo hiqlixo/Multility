@@ -145,7 +145,7 @@ public static class AutoConvert
         return targets.First(f => f.Id == preference[0]);
     }
 
-    private static bool SameFormat(string ext, OutputFormat format) =>
+    internal static bool SameFormat(string ext, OutputFormat format) =>
         ext == format.Extension
         || (format.Id == "jpg" && ext is ".jpeg" or ".jfif")
         || (format.Id == "tiff" && ext == ".tif");
