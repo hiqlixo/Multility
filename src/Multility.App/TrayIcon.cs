@@ -10,11 +10,12 @@ internal sealed class TrayIcon : IDisposable
     private readonly Forms.NotifyIcon _icon;
     private readonly Icon _image;
 
-    public TrayIcon(Action open, Action exit)
+    public TrayIcon(Action open, Action exit, string wheelKey, Action<string> setWheelKey)
     {
         _image = CreateIcon();
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Abrir Multility", null, (_, _) => open());
+        menu.Items.Add(WheelMenuItem(wheelKey, setWheelKey));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Sair", null, (_, _) => exit());
 
@@ -29,6 +30,23 @@ internal sealed class TrayIcon : IDisposable
         {
             if (e.Button == Forms.MouseButtons.Left) open();
         };
+    }
+
+    /// <summary>Tecla que abre a roda de formatos ao arrastar arquivos.</summary>
+    private static Forms.ToolStripMenuItem WheelMenuItem(string current, Action<string> set)
+    {
+        var parent = new Forms.ToolStripMenuItem("Roda ao arrastar arquivos");
+        foreach (var (key, text) in new[] { ("shift", "Tocar Shift"), ("ctrl", "Tocar Ctrl"), ("alt", "Tocar Alt"), ("off", "Desligada") })
+        {
+            var item = new Forms.ToolStripMenuItem(text) { Checked = key == current };
+            item.Click += (_, _) =>
+            {
+                foreach (Forms.ToolStripMenuItem other in parent.DropDownItems) other.Checked = other == item;
+                set(key);
+            };
+            parent.DropDownItems.Add(item);
+        }
+        return parent;
     }
 
     public void Notify(string title, string text) =>
