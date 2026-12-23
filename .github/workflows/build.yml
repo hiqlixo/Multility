@@ -3,16 +3,21 @@ name: build
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
+  # Release: Actions → build → Run workflow na main, com "publicar" marcado. A versão vem do Multility.App.csproj.
   workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'Criar o rascunho da Release com o instalador e os códigos-fonte'
+        type: boolean
+        default: false
 
 permissions:
-  contents: write
+  contents: read
 
 # Um build por branch/PR: um push novo cancela o anterior.
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -49,6 +54,8 @@ jobs:
         run: |
           # Programas externos em subpastas ao lado do Multility.exe.
           Copy-Item tools/* publish/ -Recurse -Force
+          Move-Item publish/versoes.json versoes.json
+          ./.github/scripts/juntar-licencas.ps1 -Destino publish
           Remove-Item publish/*.pdb -ErrorAction SilentlyContinue
           $required = 'Multility.exe', 'ffmpeg\ffmpeg.exe', 'qpdf\qpdf.exe', 'ghostscript\gswin64c.exe', 'ghostscript\gsdll64.dll',
                       'tesseract\tesseract.exe', 'tesseract\tessdata\por.traineddata', 'tesseract\tessdata\eng.traineddata',
@@ -61,50 +68,23 @@ jobs:
             "  {0,-12} {1,6:N0} MB" -f $_.Name, ((Get-ChildItem $_.FullName -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
           }
           Get-ChildItem publish -File | Sort-Object Length -Descending | Format-Table Name, @{ n = 'MB'; e = { '{0:N1}' -f ($_.Length / 1MB) } }
-          Compress-Archive -Path publish/* -DestinationPath Multility-win-x64.zip
-          "Zip: {0:N0} MB" -f ((Get-Item Multility-win-x64.zip).Length / 1MB)
 
-      - name: Testar o pacote
+      - name: Criar o instalador
         shell: pwsh
         run: |
-          # Roda o Multility.exe publicado (single-file) sem as variáveis MULTILITY_*: ele precisa achar FFmpeg, QPDF,
-          # Ghostscript e Tesseract nas subpastas do pacote e carregar ImageMagick e PDFium. Pasta com espaço e acento
-          # de propósito (como "Documentos\Exames médicos").
-          Get-ChildItem Env:MULTILITY_* | ForEach-Object { Remove-Item "Env:$($_.Name)" }
-          $exe = (Resolve-Path publish\Multility.exe).Path
-          $out = Join-Path $env:RUNNER_TEMP 'teste-pacote'
-          $am = Join-Path $out 'Exames médicos'
-          New-Item -ItemType Directory -Force $am | Out-Null
-          Copy-Item assets\Multility-256.png "$am\foto1.png"
-          Copy-Item assets\Multility-256.png "$am\foto2.png"
-          Copy-Item .github\amostras\escaneado.png "$am\"
-          & publish\ffmpeg\ffmpeg.exe -hide_banner -loglevel error -y -f lavfi -i 'testsrc2=size=320x240:rate=25:duration=3' `
-            -f lavfi -i 'sine=frequency=440:duration=3' -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -shortest "$am\video.mp4"
-          # Start-Process junta os argumentos com espaço: caminhos vão entre aspas.
-          function Q([string]$path) { '"' + $path + '"' }
-          $runs = @(
-            @{ name = 'imagemagick'; args = @('--open=compress-image', '--run', (Q "$am\foto1.png")); out = 'foto1_comprimida.png' },
-            @{ name = 'pdfsharp'; args = @('--open=images-to-pdf', '--run', (Q "$am\foto1.png"), (Q "$am\foto2.png")); out = 'foto1_e_outras.pdf' },
-            @{ name = 'pdfium'; args = @('--open=pdf-to-images', '--run', (Q "$am\foto1_e_outras.pdf")); out = 'foto1_e_outras_p1.png' },
-            @{ name = 'qpdf'; args = @('--open=protect-pdf', '--run', '--password=teste', (Q "$am\foto1_e_outras.pdf")); out = 'foto1_e_outras_protegido.pdf' },
-            # Ghostscript: "Já otimizado" também vale (o gs rodou); o que não pode é erro.
-            @{ name = 'ghostscript'; args = @('--open=compress-pdf', '--run', (Q "$am\foto1_e_outras.pdf")); out = $null },
-            @{ name = 'ffmpeg'; args = @('--open=trim-media', '--run', '--start=0', '--end=2', (Q "$am\video.mp4")); out = 'video_aparado.mp4' },
-            @{ name = 'tesseract'; args = @('--open=ocr-pdf', '--run', (Q "$am\escaneado.png")); out = 'escaneado_ocr.pdf' }
-          )
-          $failed = $false
-          foreach ($r in $runs) {
-            $a = @("--diag=$(Q $out)", "--name=$($r.name)") + $r.args
-            $p = Start-Process -FilePath $exe -ArgumentList $a -PassThru
-            if (-not $p.WaitForExit(120000)) { Stop-Process $p -Force; "::error::$($r.name): o app não terminou"; $failed = $true; continue }
-            $report = Get-Content "$out\$($r.name).txt" -ErrorAction SilentlyContinue
-            $report | Select-String '^(result|resultError|job):' | ForEach-Object { "$($r.name) $($_.Line)" }
-            if (-not ($report -match '^result: \S')) { "::error::$($r.name): sem resultado"; $failed = $true }
-            if ($report -match '^resultError: True') { "::error::$($r.name): terminou com erro"; $failed = $true }
-            if ($r.out -and -not (Test-Path "$am\$($r.out)")) { "::error::$($r.name): não gerou $($r.out)"; $failed = $true }
-          }
-          Get-ChildItem $am | Format-Table Name, Length
-          if ($failed) { exit 1 }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp installer\Multility.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Compress-Archive -Path publish/* -DestinationPath saida/Multility-portatil.zip
+          Copy-Item versoes.json saida/
+          Get-ChildItem saida | Format-Table Name, @{ n = 'MB'; e = { '{0:N0}' -f ($_.Length / 1MB) } }
+
+      - name: Instalar, testar, atualizar e desinstalar (com auditoria de rede)
+        shell: pwsh
+        run: |
+          ./.github/scripts/auditar-rede.ps1 -Iniciar
+          ./.github/scripts/testar-instalador.ps1 -Instalador saida\Multility-Setup.exe
+          if ($LASTEXITCODE) { exit 1 }
+          ./.github/scripts/auditar-rede.ps1 -Conferir
 
       - uses: actions/upload-artifact@v7
         with:
@@ -112,8 +92,50 @@ jobs:
           path: publish/
           if-no-files-found: error
 
-      - name: Release (tags v*)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v3
+      - uses: actions/upload-artifact@v7
         with:
-          files: Multility-win-x64.zip
+          name: Multility-instalador
+          path: saida/
+          if-no-files-found: error
+
+  # Código-fonte dos programas GPL/AGPL incluídos, nas versões exatas deste build (licencas/AVISOS.txt).
+  fontes:
+    needs: windows
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: Multility-instalador
+          path: saida
+      - run: .github/scripts/reunir-fontes.sh saida/versoes.json fontes
+      - uses: actions/upload-artifact@v7
+        with:
+          name: codigo-fonte
+          path: fontes/
+          retention-days: 7
+          if-no-files-found: error
+
+  release:
+    needs: [windows, fontes]
+    if: inputs.publicar && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: '{Multility-instalador,codigo-fonte}'
+          path: anexos
+          merge-multiple: true
+      - name: Criar o rascunho da Release
+        # Rascunho: ninguém vê até ser publicado na página de Releases, depois de conferido.
+        run: |
+          versao="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Multility.App/Multility.App.csproj)"
+          (cd anexos && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          gh release create "v$versao" anexos/* --draft --target "$GITHUB_SHA" --title "Multility $versao" \
+            --notes-file "docs/versoes/$versao.md"
+        env:
+          GH_TOKEN: ${{ github.token }}

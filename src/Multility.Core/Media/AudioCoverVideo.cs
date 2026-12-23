@@ -90,6 +90,7 @@ public static class AudioCoverVideo
         var path = Path.Combine(Path.GetTempPath(), $"multility-capa-{Guid.NewGuid():N}.png");
         try
         {
+            Images.ImageLimits.Ensure();
             using var card = new ImageMagick.MagickImage(new ImageMagick.MagickColor("#" + Background[2..]), Width, Height);
             using var label = new ImageMagick.MagickImage("label:" + Images.ImageOps.LiteralLabel(title), new ImageMagick.MagickReadSettings
             {

@@ -2,10 +2,12 @@
 # prontos para copiar ao lado do Multility.exe. Também exporta as variáveis MULTILITY_* para os testes.
 #   ffmpeg       build GPL do BtbN (áudio e vídeo)
 #   qpdf         QPDF oficial, msvc64 (senha de PDF) — Apache-2.0
-#   ghostscript  Ghostscript oficial, 64 bits (compressão de PDF) — AGPL; uso pessoal
+#   ghostscript  Ghostscript oficial, 64 bits (compressão de PDF) — AGPL-3.0 (o Multility também é)
 #   tesseract    Tesseract OCR para Windows (build da UB Mannheim publicado nas releases de tesseract-ocr/tesseract)
 #                — Apache-2.0; as DLLs que o acompanham têm licenças próprias (MIT, BSD, LGPL...).
 #                Modelos por/eng de tesseract-ocr/tessdata — Apache-2.0.
+# A licença de cada um vai junto na subpasta, e tools\versoes.json diz exatamente o que foi baixado: é por ele que
+# .github/scripts/reunir-fontes.sh publica o código-fonte correspondente, como a GPL e a AGPL exigem.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $root = Join-Path $PWD 'tools'
@@ -19,29 +21,17 @@ $PSDefaultParameterValues['Invoke-RestMethod:RetryIntervalSec'] = 10
 $headers = @{ 'User-Agent' = 'multility-ci' }
 if ($env:GITHUB_TOKEN) { $headers.Authorization = "Bearer $env:GITHUB_TOKEN" }
 
+$versoes = [ordered]@{}
+
 function Get-LatestAsset([string]$repo, [string]$pattern) {
   $release = Invoke-RestMethod -Headers $headers "https://api.github.com/repos/$repo/releases/latest"
   $asset = $release.assets | Where-Object { $_.name -match $pattern } | Select-Object -First 1
   if (-not $asset) { throw "Nenhum arquivo '$pattern' na última versão de $repo ($($release.tag_name))." }
   "$repo $($release.tag_name): $($asset.name)" | Write-Host
+  $versoes[($repo -split '/')[1]] = $release.tag_name
   $file = Join-Path $tmp $asset.name
   Invoke-WebRequest -Headers $headers $asset.browser_download_url -OutFile $file
   return $file
-}
-
-# Procura nas versões recentes (não só na última: o instalador do Windows às vezes chega depois do código-fonte).
-function Get-RecentAsset([string]$repo, [string]$pattern) {
-  $releases = Invoke-RestMethod -Headers $headers "https://api.github.com/repos/$repo/releases?per_page=20"
-  foreach ($release in $releases) {
-    if ($release.draft -or $release.prerelease) { continue }
-    $asset = $release.assets | Where-Object { $_.name -match $pattern } | Select-Object -First 1
-    if (-not $asset) { continue }
-    "$repo $($release.tag_name): $($asset.name)" | Write-Host
-    $file = Join-Path $tmp $asset.name
-    Invoke-WebRequest -Headers $headers $asset.browser_download_url -OutFile $file
-    return $file
-  }
-  return $null
 }
 
 # FFmpeg: a versão estável mais nova (ffmpeg-nX.Y-latest-win64-gpl-X.Y.zip) em vez do "master" diário, que pode
@@ -63,6 +53,10 @@ Invoke-WebRequest $ffUrl -OutFile $zip
 Expand-Archive $zip -DestinationPath (Join-Path $tmp 'ffmpeg') -Force
 New-Item -ItemType Directory -Force "$root\ffmpeg" | Out-Null
 Copy-Item (Get-ChildItem (Join-Path $tmp 'ffmpeg') -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName "$root\ffmpeg\"
+Copy-Item (Get-ChildItem (Join-Path $tmp 'ffmpeg') -Recurse -Filter LICENSE.txt | Select-Object -First 1).FullName "$root\ffmpeg\LICENSE-ffmpeg.txt"
+# Os scripts de compilação do BtbN dizem o commit de cada biblioteca embutida; a tag "latest" aponta para os deste binário.
+$versoes['ffmpeg'] = (& "$root\ffmpeg\ffmpeg.exe" -version | Select-Object -First 1) -replace '^ffmpeg version (\S+).*$', '$1'
+$versoes['FFmpeg-Builds'] = (Invoke-RestMethod -Headers $headers 'https://api.github.com/repos/BtbN/FFmpeg-Builds/commits/latest').sha
 
 # QPDF: bin\qpdf.exe + DLLs
 $zip = Get-LatestAsset 'qpdf/qpdf' '^qpdf-[\d.]+-msvc64\.zip$'
@@ -77,19 +71,17 @@ $exe = Get-LatestAsset 'ArtifexSoftware/ghostpdl-downloads' '^gs\d+w64\.exe$'
 $gsBin = (Get-ChildItem (Join-Path $tmp 'gs') -Recurse -Filter gswin64c.exe | Select-Object -First 1).Directory.FullName
 New-Item -ItemType Directory -Force "$root\ghostscript" | Out-Null
 Copy-Item "$gsBin\gswin64c.exe", "$gsBin\gsdll64.dll" "$root\ghostscript\"
+Copy-Item (Join-Path (Split-Path $gsBin) 'doc\COPYING') "$root\ghostscript\LICENSE-ghostscript.txt"
 
 # Tesseract: instalador NSIS (64 bits); o 7-Zip extrai sem instalar. Ficam o executável, as DLLs de que ele
 # precisa (as do Pango/Cairo/ICU/GLib só servem às ferramentas de treino) e a pasta tessdata com configs e pdf.ttf,
 # que o renderizador de PDF usa. Os modelos de idioma não vêm no instalador: baixados à parte.
-$tessPattern = '^tesseract-ocr-w64-setup-[\d.]+\.exe$'
-$exe = Get-RecentAsset 'tesseract-ocr/tesseract' $tessPattern
-if (-not $exe) {
-  # Última versão conferida (wiki da UB Mannheim: https://github.com/UB-Mannheim/tesseract/wiki).
-  $url = 'https://github.com/tesseract-ocr/tesseract/releases/download/5.5.3/tesseract-ocr-w64-setup-5.5.3.20260724.exe'
-  Write-Warning "Nenhum instalador do Tesseract para Windows nas releases recentes; usando $url"
-  $exe = Join-Path $tmp 'tesseract-setup.exe'
-  Invoke-WebRequest -Headers $headers $url -OutFile $exe
-}
+# Versão fixa: o código-fonte das DLLs GPL/LGPL publicado em cada release (reunir-fontes.sh) precisa ser o desta versão.
+# Ao atualizar, confira as versões das DLLs. Lista: https://github.com/UB-Mannheim/tesseract/wiki
+$tessTag = '5.5.3'
+$exe = Join-Path $tmp 'tesseract-setup.exe'
+Invoke-WebRequest -Headers $headers "https://github.com/tesseract-ocr/tesseract/releases/download/$tessTag/tesseract-ocr-w64-setup-5.5.3.20260724.exe" -OutFile $exe
+$versoes['tesseract'] = $tessTag
 $tessTmp = Join-Path $tmp 'tesseract'
 & 7z x $exe "-o$tessTmp" -y | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "7-Zip não conseguiu extrair o instalador do Tesseract ($exe)." }
@@ -127,6 +119,9 @@ if ($LASTEXITCODE -ne 0) { throw "tesseract.exe não roda (código $LASTEXITCODE
 $langs = & "$tessOut\tesseract.exe" --list-langs --tessdata-dir "$tessOut\tessdata" 2>&1 | Out-String
 $langs | Write-Host
 if ($langs -notmatch '(?m)^por\s*$' -or $langs -notmatch '(?m)^eng\s*$') { throw "O Tesseract não enxerga os modelos por/eng." }
+
+$versoes | ConvertTo-Json | Out-File "$root\versoes.json" -Encoding utf8NoBOM
+Get-Content "$root\versoes.json" | Write-Host
 
 if ($env:GITHUB_ENV) {
   "MULTILITY_FFMPEG=$root\ffmpeg\ffmpeg.exe" | Out-File -Append $env:GITHUB_ENV

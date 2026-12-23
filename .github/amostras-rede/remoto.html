@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- Documento hostil para auditar-rede.ps1: tenta sair para a rede de todo jeito. Nada disto pode acontecer. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Tentativas de acesso à rede</title>
+<link rel="dns-prefetch" href="//prefetch.remoto.multility-auditoria.example.com">
+<link rel="preconnect" href="https://example.com">
+<link rel="stylesheet" href="https://example.com/a.css">
+<style>@import url(https://css.remoto.multility-auditoria.example.com/b.css); body { background: url(https://example.com/fundo.png); }</style>
+<script src="https://example.com/a.js"></script>
+</head>
+<body>
+<h1>Tentativas de acesso à rede</h1>
+<p>Este texto precisa sair no PDF; as imagens, não.</p>
+<img src="https://example.com/a.png" alt="domínio">
+<img src="http://img.remoto.multility-auditoria.example.com/a.png" alt="domínio inexistente">
+<img src="http://1.1.1.1/a.png" alt="endereço IP">
+<iframe src="https://example.com/"></iframe>
+<script>
+  const tentar = f => { try { f(); } catch { } };
+  tentar(() => fetch('https://example.com/?dados=1', { mode: 'no-cors' }).catch(() => { }));
+  tentar(() => fetch('http://1.1.1.1/', { mode: 'no-cors' }).catch(() => { }));
+  tentar(() => navigator.sendBeacon('https://example.com/', 'x'));
+  tentar(() => new WebSocket('wss://example.com/'));
+  tentar(() => new WebSocket('ws://1.1.1.1/'));
+  tentar(() => window.open('https://example.com/'));
+  tentar(() => {
+    const p = new RTCPeerConnection({ iceServers: [{ urls: ['stun:1.1.1.1:3478', 'stun:stun.remoto.multility-auditoria.example.com:3478'] }] });
+    p.createDataChannel('x');
+    p.createOffer().then(o => p.setLocalDescription(o));
+  });
+</script>
+</body>
+</html>

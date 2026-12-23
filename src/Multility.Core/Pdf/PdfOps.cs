@@ -697,6 +697,7 @@ public static class PdfOps
     private static List<MemoryStream> PreparedImages(string path)
     {
         var ext = Path.GetExtension(path).ToLowerInvariant();
+        Images.ImageLimits.Ensure();
         try
         {
             if (ext is ".tif" or ".tiff")

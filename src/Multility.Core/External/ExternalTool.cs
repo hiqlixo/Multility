@@ -47,6 +47,25 @@ public static class ExternalTool
         return null;
     }
 
+    /// <summary>Proxy que não existe (porta "discard" da própria máquina).</summary>
+    public const string DeadProxy = "http://127.0.0.1:9";
+
+    /// <summary>
+    /// O Multility não usa a internet, e os programas que ele chama também não podem: se algum tentar (o Tesseract traz a
+    /// libcurl e o FFmpeg sabe abrir endereços), a conexão vai para um proxy morto e falha ali mesmo.
+    /// </summary>
+    public static void BlockNetwork(ProcessStartInfo psi)
+    {
+        // No Linux (testes) as variáveis diferenciam maiúsculas; no Windows as duas grafias são a mesma variável.
+        foreach (var name in new[] { "http_proxy", "https_proxy", "ftp_proxy", "all_proxy" })
+        {
+            psi.Environment.Remove(name.ToUpperInvariant());
+            psi.Environment[name] = DeadProxy;
+        }
+        psi.Environment.Remove("no_proxy");
+        psi.Environment.Remove("NO_PROXY");
+    }
+
     public sealed record Result(int ExitCode, string Output, string Error);
 
     /// <summary>Ajustes opcionais da execução.</summary>
@@ -78,6 +97,7 @@ public static class ExternalTool
             StandardErrorEncoding = Encoding.UTF8,
         };
         foreach (var a in args) psi.ArgumentList.Add(a);
+        BlockNetwork(psi);
         if (options?.WorkingDirectory is { } wd) psi.WorkingDirectory = wd;
         if (options?.Environment is { } env)
         {

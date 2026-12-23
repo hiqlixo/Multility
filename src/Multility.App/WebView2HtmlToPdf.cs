@@ -20,11 +20,33 @@ namespace Multility.App;
 /// A página é gravada num .html temporário e aberta por um host virtual (sem o limite de 2 MB do NavigateToString);
 /// a pasta do arquivo original é servida em <see cref="MarkupHtml.BaseHost"/>, para imagens e links relativos funcionarem.
 /// </para>
+/// <para>
+/// Sem internet: o documento pode citar imagens, estilos e scripts remotos, e o próprio Edge tem serviços que falam com a
+/// Microsoft. Duas barreiras independentes: <see cref="OfflineArguments"/> tira a rede do navegador inteiro (sem DNS, proxy
+/// morto) e <c>WebResourceRequested</c> recusa todo endereço que não seja uma das duas pastas locais.
+/// </para>
 /// </summary>
 public sealed class WebView2HtmlToPdf : IHtmlToPdf
 {
     private const string PageHost = "multility-page.example";
     private const string PageName = "pagina.html";
+    /// <summary>
+    /// Argumentos do Chromium que deixam o WebView2 sem rede. Os hosts virtuais não passam por DNS nem proxy, então seguem
+    /// funcionando. <c>&lt;-loopback&gt;</c>: nem os endereços da própria máquina escapam do proxy morto.
+    /// </summary>
+    private static readonly string OfflineArguments = string.Join(' ',
+        "--proxy-server=" + Multility.Core.External.ExternalTool.DeadProxy,
+        "--proxy-bypass-list=<-loopback>",
+        "--host-resolver-rules=\"MAP * ~NOTFOUND\"",
+        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+        "--dns-prefetch-disable",
+        "--disable-background-networking",
+        "--disable-component-update",
+        "--disable-domain-reliability",
+        "--disable-sync",
+        "--no-pings",
+        "--no-first-run");
+
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(45);
 
     // A4 e margens em polegadas (é a unidade do WebView2): 210 × 297 mm, 15 mm.
@@ -99,7 +121,11 @@ public sealed class WebView2HtmlToPdf : IHtmlToPdf
         CoreWebView2Controller controller;
         try
         {
-            _environment ??= await CoreWebView2Environment.CreateAsync(null, UserDataFolder).WaitAsync(ct);
+            _environment ??= await CoreWebView2Environment.CreateAsync(null, UserDataFolder,
+                new CoreWebView2EnvironmentOptions(OfflineArguments)
+                {
+                    IsCustomCrashReportingEnabled = true, // relatório de falha fica no disco, não vai para a Microsoft
+                }).WaitAsync(ct);
             _host ??= CreateHiddenWindow();
             controller = await _environment.CreateCoreWebView2ControllerAsync(_host.Handle).WaitAsync(ct);
         }
@@ -121,6 +147,12 @@ public sealed class WebView2HtmlToPdf : IHtmlToPdf
             settings.AreHostObjectsAllowed = false;
             settings.IsWebMessageEnabled = false;
             settings.IsStatusBarEnabled = false;
+            settings.IsReputationCheckingRequired = false; // SmartScreen consulta a Microsoft a cada página
+            web.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
+            web.WebResourceRequested += (_, e) =>
+            {
+                if (!IsLocal(e.Request.Uri)) e.Response = _environment.CreateWebResourceResponse(null, 403, "Sem internet", "");
+            };
             web.SetVirtualHostNameToFolderMapping(PageHost, pageDir, CoreWebView2HostResourceAccessKind.Allow);
             web.SetVirtualHostNameToFolderMapping(MarkupHtml.BaseHost, baseDir, CoreWebView2HostResourceAccessKind.Allow);
             web.NewWindowRequested += (_, e) => e.Handled = true;
@@ -163,6 +195,11 @@ public sealed class WebView2HtmlToPdf : IHtmlToPdf
             controller.Close();
         }
     }
+
+    /// <summary>As duas pastas locais e o que já está dentro do documento (data:, blob:); o resto seria rede.</summary>
+    private static bool IsLocal(string address) =>
+        Uri.TryCreate(address, UriKind.Absolute, out var uri)
+        && (uri.Scheme is "data" or "blob" or "about" || (uri.Scheme == "https" && uri.Host is PageHost or MarkupHtml.BaseHost));
 
     /// <summary>Janela nativa que nunca aparece (sem WS_VISIBLE, fora da tela, sem botão na barra de tarefas).</summary>
     private static HwndSource CreateHiddenWindow()

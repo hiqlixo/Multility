@@ -383,6 +383,7 @@ public static class ImageOps
             _ => Math.Max(14, shortSide / 9.0),
         };
 
+        ImageLimits.Ensure();
         var label = new MagickImage("label:" + LiteralLabel(text), new MagickReadSettings
         {
             BackgroundColor = MagickColors.Transparent,

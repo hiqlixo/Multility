@@ -205,6 +205,7 @@ public static class OcrEngine
     /// </summary>
     private static Prepared PrepareImage(string input, string work, IProgress<double> progress, CancellationToken ct)
     {
+        Images.ImageLimits.Ensure();
         using var frames = new MagickImageCollection();
         try
         {

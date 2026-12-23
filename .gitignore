@@ -6,3 +6,6 @@ publish/
 .idea/
 TestResults/
 ffmpeg/
+/saida/
+/tools/
+/versoes.json
