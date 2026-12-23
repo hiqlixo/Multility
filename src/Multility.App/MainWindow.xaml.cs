@@ -101,6 +101,10 @@ public partial class MainWindow : Window
                 SectionScroll.ScrollToTop();
                 Controls.Motion.Enter(SectionPanel);
                 break;
+            // Arquivos soltos com o Início rolado: as sugestões ficam no topo.
+            case nameof(ShellViewModel.HasDrop) when ViewModel.HasDrop:
+                SectionScroll.ScrollToTop();
+                break;
             case nameof(ShellViewModel.Notice) when ViewModel.HasNotice:
                 Controls.Motion.Enter(NoticeBar, offset: 6, milliseconds: 140);
                 _noticeTimer.Stop();
