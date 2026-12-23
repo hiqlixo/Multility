@@ -7,8 +7,8 @@
 **43 ferramentas para arquivos do dia a dia num app só, 100% offline, para Windows 11.**
 
 [![build](https://github.com/hiqlixo/Multility/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/hiqlixo/Multility/actions/workflows/build.yml)
-![Windows 11](https://img.shields.io/badge/Windows%2011-64%20bits-0078D4)
-![.NET 10](https://img.shields.io/badge/.NET%2010-WPF-512BD4)
+
+Windows 11 (64 bits) · .NET 10 · WPF
 
 [Ferramentas](#ferramentas) · [Formatos](#formatos-do-conversor) · [Instalar](#instalar) · [Desenvolvimento](#desenvolvimento)
 
