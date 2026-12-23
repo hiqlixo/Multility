@@ -22,8 +22,9 @@ namespace Multility.App;
 /// </para>
 /// <para>
 /// Sem internet: o documento pode citar imagens, estilos e scripts remotos, e o próprio Edge tem serviços que falam com a
-/// Microsoft. Duas barreiras independentes: <see cref="OfflineArguments"/> tira a rede do navegador inteiro (sem DNS, proxy
-/// morto) e <c>WebResourceRequested</c> recusa todo endereço que não seja uma das duas pastas locais.
+/// Microsoft. Três barreiras: <see cref="OfflineArguments"/> tira a rede do navegador (sem DNS, proxy morto),
+/// <c>WebResourceRequested</c> recusa todo endereço que não seja uma das duas pastas locais, e os scripts do documento não
+/// rodam: o WebRTC sai por UDP, que não passa por nenhuma das outras duas (visto na auditoria do CI).
 /// </para>
 /// </summary>
 public sealed class WebView2HtmlToPdf : IHtmlToPdf
@@ -141,6 +142,7 @@ public sealed class WebView2HtmlToPdf : IHtmlToPdf
             controller.IsVisible = true;
             var web = controller.CoreWebView2;
             var settings = web.Settings;
+            settings.IsScriptEnabled = false;
             settings.AreDevToolsEnabled = false;
             settings.AreDefaultContextMenusEnabled = false;
             settings.AreDefaultScriptDialogsEnabled = false; // alert() no HTML do usuário não pode travar a conversão
