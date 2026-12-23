@@ -172,7 +172,7 @@ dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -p:
 - **Instalador**: `installer/Multility.iss` ([Inno Setup](https://jrsoftware.org/isinfo.php)), compilado a partir da pasta `publish`.
 - **Workflow `build`**: testa, monta o pacote e o instalador, e no Windows instala, usa, atualiza e desinstala o app com auditoria de conexões.
 - **Nova versão**: mude `<Version>` em `src/Multility.App/Multility.App.csproj`, escreva `docs/versoes/<versão>.md` e rode o workflow `build` na `main` com **publicar** marcado. Ele cria o rascunho da Release com o instalador e os códigos-fonte; confira e publique.
-- **Workflow `ui-capture`**: abre as telas no Windows e publica as capturas na branch `ci-capturas`. O job `roda` arrasta um arquivo no Explorer, solta na roda e grava o vídeo que deu origem ao GIF acima. As imagens deste README vêm de lá, recortadas na janela e com dados fictícios.
+- **Workflow `ui-capture`**: abre as telas no Windows e publica as capturas na branch `ci-capturas`. O job `roda` arrasta um arquivo no Explorer, solta na roda e grava o vídeo que `montar-gif-roda.py` transforma no GIF acima. As imagens deste README vêm de lá, recortadas na janela e com dados fictícios.
 
 ### Feito com
 

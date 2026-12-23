@@ -1,6 +1,7 @@
 # Grava o arraste com a roda de formatos (foto PNG → JPG) para o GIF do README: roda.mkv, sem perda, eventos.txt
 # com o instante de cada passo e cursor.csv (ms;x;y) com o caminho do mouse, porque o Windows do runner não tem mouse
-# e por isso não desenha o cursor: ele entra na montagem do GIF, na posição registrada. As fotos são desenhadas aqui: nada na tela vem de um computador de verdade.
+# e por isso não desenha o cursor: montar-gif-roda.py o acrescenta, na posição registrada.
+# As fotos são desenhadas aqui: nada na tela vem de um computador de verdade.
 # Rode num usuário sem outra janela do Explorer aberta e com o Multility fechado.
 param([Parameter(Mandatory)][string]$Exe, [Parameter(Mandatory)][string]$Ffmpeg, [Parameter(Mandatory)][string]$Saida)
 $ErrorActionPreference = 'Stop'
@@ -102,7 +103,6 @@ try {
   for ($i = 0; $i -lt 40 -and -not (Test-Path "$pasta\lago.jpg"); $i++) { Start-Sleep -Milliseconds 100 }
   Marcar 'pronto'
   $caminho | Set-Content "$Saida\cursor.csv"
-  Copy-Item "$pasta\lago.png" $Saida # a miniatura que acompanha o cursor no GIF
   if (-not $gravador.WaitForExit(40000)) { throw 'A gravação não terminou.' }
   if (-not (Test-Path "$pasta\lago.jpg")) { throw 'Soltar na fatia não gerou lago.jpg.' }
 }
