@@ -49,6 +49,7 @@ public static class CameraRaw
 
     private static FileStream Open(string path)
     {
+        ImageLimits.Ensure();
         try
         {
             return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);

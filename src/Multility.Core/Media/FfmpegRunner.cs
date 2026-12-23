@@ -31,7 +31,8 @@ public static class FfmpegRunner
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
-        foreach (var a in args) psi.ArgumentList.Add(a);
+        foreach (var a in Offline(args)) psi.ArgumentList.Add(a);
+        External.ExternalTool.BlockNetwork(psi);
 
         using var process = new Process { StartInfo = psi };
         var duration = expectedDuration ?? TimeSpan.Zero;
@@ -83,6 +84,32 @@ public static class FfmpegRunner
 
         progress?.Report(1);
         return log.ToString();
+    }
+
+    /// <summary>
+    /// Formatos de entrada aceitos: arquivos de mídia de verdade. Ficam de fora os que são listas de endereços ou de outros
+    /// arquivos (HLS, DASH, concat, SDP...), que com uma extensão trocada poderiam levar o FFmpeg à rede ou a \\servidor\pasta.
+    /// </summary>
+    private const string InputFormats =
+        "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,asf,mpeg,mpegts,mpegvideo,flv,live_flv,mxf,rm,ivf,dv," +
+        "h264,hevc,av1,obu,m4v,vc1,vvc,mjpeg," +
+        "mp3,aac,ac3,eac3,dts,truehd,wav,w64,rf64,aiff,au,caf,flac,ogg,wv,ape,tta,amr,amrnb,amrwb,loas,latm,dsf," +
+        "srt,webvtt,ass,subviewer,microdvd,gif,png_pipe,jpeg_pipe,image2,lavfi";
+
+    /// <summary>Antes de cada "-i": só arquivos locais (nenhum protocolo de rede) e só <see cref="InputFormats"/>.</summary>
+    internal static IEnumerable<string> Offline(IReadOnlyList<string> args)
+    {
+        foreach (var a in args)
+        {
+            if (a == "-i")
+            {
+                yield return "-protocol_whitelist";
+                yield return "file";
+                yield return "-format_whitelist";
+                yield return InputFormats;
+            }
+            yield return a;
+        }
     }
 
     /// <summary>

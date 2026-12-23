@@ -1,0 +1,33 @@
+MULTILITY: LICENÇAS E CÓDIGO-FONTE
+
+O Multility é software livre sob a GNU Affero General Public License, versão 3 (LICENSE.txt).
+Sem garantia de qualquer tipo. Código-fonte: https://github.com/hiqlixo/Multility
+
+O pacote inclui os programas abaixo, sem modificação. O Multility os executa como programas separados.
+
+CÓDIGO-FONTE CORRESPONDENTE
+Cada versão publicada em https://github.com/hiqlixo/Multility/releases traz, na mesma página do instalador, o
+código-fonte dos programas GPL, AGPL e LGPL das versões incluídas nela:
+  codigo-fonte-ffmpeg.tar                          FFmpeg, scripts de compilação e bibliotecas embutidas
+  codigo-fonte-ghostscript-tesseract-qpdf.tar      Ghostscript, Tesseract (com as DLLs GPL/LGPL) e QPDF
+  versoes.json                                     versão exata de cada um
+
+PROGRAMAS (subpastas do Multility)
+  ffmpeg       FFmpeg, compilação "gpl" do projeto FFmpeg-Builds (BtbN), com x264, x265 e outras. GPL 3.0 ou posterior.
+               Copyright dos desenvolvedores do FFmpeg e de cada biblioteca. ffmpeg\LICENSE-ffmpeg.txt
+  ghostscript  Ghostscript. Copyright Artifex Software, Inc. AGPL 3.0. ghostscript\LICENSE-ghostscript.txt
+  qpdf         QPDF. Copyright Jay Berkenbilt e Manfred Holger. Apache 2.0. licencas\qpdf-NOTICE.txt
+               Acompanha o Microsoft Visual C++ Runtime, redistribuído nos termos da Microsoft.
+  tesseract    Tesseract OCR, compilação da UB Mannheim. Copyright Google Inc. e colaboradores. Apache 2.0.
+               Modelos por e eng: tesseract-ocr/tessdata, Apache 2.0.
+               DLLs que o acompanham (MSYS2), entre elas jbigkit (GPL 2.0 ou posterior), libiconv, libintl, libidn2 e
+               libunistring (LGPL): licencas\tesseract-bibliotecas.txt
+
+BIBLIOTECAS (dentro do Multility.exe ou ao lado dele)
+  .NET e WPF, SkiaSharp, WebView2, QRCoder, Magick.NET e ImageMagick     licencas\nuget
+    Magick.NET inclui bibliotecas LGPL (libheif, libde265, librsvg, GLib, Pango, Cairo e outras). O aviso dele traz o
+    endereço do código-fonte exato de cada uma.
+  PDFium                                                                 licencas\pdfium
+  PDFsharp, PDFtoImage, Markdig, ZXing.Net                               licencas\bibliotecas-dotnet.txt
+
+Textos completos das licenças GPL, LGPL, AGPL e Apache: licencas\textos

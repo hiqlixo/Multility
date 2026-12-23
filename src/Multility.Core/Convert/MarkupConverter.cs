@@ -65,6 +65,6 @@ public static class MarkupConverter
             throw;
         }
         progress?.Report(1);
-        return new TextConversionResult([pdf]);
+        return new TextConversionResult([pdf], MarkupHtml.HasRemoteContent(html) ? MarkupHtml.RemoteNote : null);
     }
 }

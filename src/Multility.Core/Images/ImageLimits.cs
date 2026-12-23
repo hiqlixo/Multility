@@ -16,12 +16,35 @@ public static class ImageLimits
 
     static ImageLimits()
     {
+        BlockNetwork();
         // Largura ou altura absurdas viram erro na leitura, antes de alocar qualquer pixel.
         ResourceLimits.Width = 200_000;
         ResourceLimits.Height = 200_000;
     }
 
-    /// <summary>Aplica os limites globais (uma vez por processo).</summary>
+    /// <summary>
+    /// O ImageMagick sabe abrir "http://..." como se fosse um arquivo. O app não usa a internet: a política dele passa a
+    /// recusar os endereços de rede (as proibições que já vêm no Magick.NET continuam). Precisa rodar antes do primeiro uso.
+    /// </summary>
+    private static void BlockNetwork()
+    {
+        var files = ImageMagick.Configuration.ConfigurationFiles.Default;
+        files.Policy.Data = files.Policy.Data.Replace("</policymap>",
+            """  <policy domain="coder" rights="none" pattern="{HTTP,HTTPS,FTP,URL}" />""" + "\n</policymap>", StringComparison.Ordinal);
+        // Pasta fixa: sem ela, o Magick.NET criaria uma nova no %TEMP% a cada execução.
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Multility", "ImageMagick");
+        try
+        {
+            Directory.CreateDirectory(folder);
+            MagickNET.Initialize(files, folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            MagickNET.Initialize(files);
+        }
+    }
+
+    /// <summary>Aplica os limites globais e o bloqueio de rede (uma vez por processo). Chame antes de usar o Magick.NET.</summary>
     public static void Ensure() { }
 
     /// <summary>

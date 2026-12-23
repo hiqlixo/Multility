@@ -74,6 +74,7 @@ public static class QrCodec
         MagickImage image;
         try
         {
+            Images.ImageLimits.Ensure();
             image = new MagickImage(path);
         }
         catch (MagickException ex)
@@ -144,6 +145,7 @@ public static class QrCodec
             Height = (uint)height,
             Format = format == QrPixelFormat.Bgra32 ? MagickFormat.Bgra : MagickFormat.Rgb,
         };
+        Images.ImageLimits.Ensure();
         using var image = new MagickImage(pixels, settings);
         image.Depth = 8;
         return DecodeImage(image, nativeAlreadyTried: true);

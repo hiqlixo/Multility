@@ -8,15 +8,15 @@
 
 [![build](https://github.com/hiqlixo/Multility/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/hiqlixo/Multility/actions/workflows/build.yml)
 
-Windows 11 (64 bits) · .NET 10 · WPF
+**[Baixar o instalador](https://github.com/hiqlixo/Multility/releases/latest/download/Multility-Setup.exe)** · Windows 11 (64 bits) · gratuito, licença AGPL-3.0
 
-[Ferramentas](#ferramentas) · [Formatos](#formatos-do-conversor) · [Instalar](#instalar) · [Desenvolvimento](#desenvolvimento)
+[Ferramentas](#ferramentas) · [Formatos](#formatos-do-conversor) · [Instalar](#instalar) · [Privacidade](#privacidade) · [Desenvolvimento](#desenvolvimento)
 
 <img src="docs/imagens/inicio.png" width="860" alt="Tela inicial do Multility: barra lateral com as categorias, área para soltar arquivos e cartões das ferramentas">
 
 </div>
 
-Converte, comprime e organiza imagens, PDFs, áudio, vídeo e textos sem enviar nada para a internet: todo o processamento é feito no próprio computador. É um projeto de uso pessoal, inspirado no [JellyKit](https://jellykit.site/) e, na interação de arrastar, no [Tangerine](https://tangerineformac.com/) para macOS.
+Converte, comprime e organiza imagens, PDFs, áudio, vídeo e textos sem enviar nada para a internet: todo o processamento é feito no próprio computador. É um projeto pessoal, inspirado no [JellyKit](https://jellykit.site/) e, na interação de arrastar, no [Tangerine](https://tangerineformac.com/) para macOS.
 
 ## Destaques
 
@@ -113,28 +113,30 @@ O comportamento de cada uma, com limites e opções, está em [Ferramentas em de
 
 ## Instalar
 
-Requer Windows 11 de 64 bits. O pacote já traz o .NET e os programas de que precisa.
+Requer Windows 11 de 64 bits. O instalador já traz tudo de que o app precisa, não pede administrador e não baixa nada da internet.
 
-1. Entre no GitHub com a sua conta e abra as [execuções do workflow **build** na `main`](https://github.com/hiqlixo/Multility/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess).
-2. Abra a execução mais recente e, em **Artifacts**, baixe **Multility-win-x64**.
-3. Descompacte numa pasta sua, por exemplo `C:\Apps\Multility`, mantendo juntos o `Multility.exe`, as DLLs e as subpastas.
-4. Abra o `Multility.exe`. Como ele não é assinado, o SmartScreen pode pedir **Mais informações → Executar assim mesmo** na primeira vez.
+1. Baixe o **[Multility-Setup.exe](https://github.com/hiqlixo/Multility/releases/latest/download/Multility-Setup.exe)** (não precisa de conta no GitHub).
+2. Abra o arquivo. Como ele não é assinado, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações → Executar assim mesmo**.
+3. Siga o assistente. O **Multility** aparece no Menu Iniciar.
 
 <details>
-<summary><b>Abrir com o Windows, atualizar e desinstalar</b></summary>
+<summary><b>Atualizar, desinstalar e versão portátil</b></summary>
 
-- **Abrir com o Windows, já na bandeja**: crie um atalho com `--tray` no fim do destino (`C:\Apps\Multility\Multility.exe --tray`) e coloque-o na pasta que abre com **Win+R → `shell:startup`**.
-- **Atualizar**: clique com o botão direito no ícone da bandeja → **Sair** (fechar a janela só a esconde), apague os arquivos antigos da pasta e descompacte a versão nova no mesmo lugar. Favoritos e recentes ficam em `%APPDATA%\Multility` e não se perdem.
-- **Desinstalar**: se ligou o menu do botão direito, desmarque-o no ícone da bandeja; depois saia pela bandeja e apague a pasta. Se quiser, apague também `%APPDATA%\Multility` e `%LOCALAPPDATA%\Multility`.
+- **Atualizar**: o app não procura versões novas, porque não acessa a internet. Quando quiser, baixe o instalador mais recente e abra-o; ele substitui a versão anterior e mantém favoritos e recentes.
+- **Abrir com o Windows, já na bandeja**, e **menu do botão direito do Explorer**: são opções do instalador.
+- **Desinstalar**: Configurações → Aplicativos → Multility. Os favoritos e recentes ficam em `%APPDATA%\Multility`; apague a pasta se quiser.
+- **Portátil**: baixe `Multility-portatil.zip` na [página de versões](https://github.com/hiqlixo/Multility/releases/latest), descompacte numa pasta sua e abra o `Multility.exe`, mantendo os arquivos juntos.
 
 </details>
 
 ## Privacidade
 
-- Os arquivos são processados localmente e nunca são enviados.
+- **O Multility não acessa a internet.** Os arquivos são processados no computador e nunca são enviados; não há coleta de dados nem busca de atualizações.
+- FFmpeg, ImageMagick, WebView2 e os outros motores rodam com a rede bloqueada. Se um documento HTML ou Markdown citar uma imagem da internet, ela fica de fora do PDF e o app avisa.
+- A cada mudança no código, um teste no Windows registra as conexões durante a instalação e o uso, e falha se o Multility ou um dos motores abrir alguma.
 - A roda de formatos não usa gancho de teclado: o app consulta o botão do mouse e, só enquanto ele está apertado, a tecla escolhida.
-- Preferências ficam em `%APPDATA%\Multility\prefs.json`.
-- Erros inesperados são registrados só em `%LOCALAPPDATA%\Multility\erros.log`.
+- Links clicados na prévia do editor Markdown abrem no seu navegador, fora do app.
+- Preferências ficam em `%APPDATA%\Multility\prefs.json` e erros inesperados, só em `%LOCALAPPDATA%\Multility\erros.log`.
 
 ## Desenvolvimento
 
@@ -151,13 +153,19 @@ dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -p:
 
 - **Programas externos**: `.github/scripts/baixar-ferramentas.ps1` baixa FFmpeg, QPDF, Ghostscript e Tesseract. Coloque-os nas subpastas `ffmpeg\`, `qpdf\`, `ghostscript\` e `tesseract\` ao lado do executável (o Tesseract com a pasta `tessdata` e os modelos `por` e `eng`) ou defina `MULTILITY_FFMPEG`, `MULTILITY_QPDF`, `MULTILITY_GHOSTSCRIPT` e `MULTILITY_TESSERACT`.
 - **Testes no Linux**: os de OCR usam os pacotes `tesseract-ocr` e `tesseract-ocr-por` e são pulados sem o Tesseract.
-- **Workflow `build`**: testa, monta e confere o pacote no Windows antes de publicar o artefato. Tags `v*` também geram uma Release.
+- **Instalador**: `installer/Multility.iss` ([Inno Setup](https://jrsoftware.org/isinfo.php)), compilado a partir da pasta `publish`.
+- **Workflow `build`**: testa, monta o pacote e o instalador, e no Windows instala, usa, atualiza e desinstala o app com auditoria de conexões.
+- **Nova versão**: mude `<Version>` em `src/Multility.App/Multility.App.csproj`, escreva `docs/versoes/<versão>.md` e rode o workflow `build` na `main` com **publicar** marcado. Ele cria o rascunho da Release com o instalador e os códigos-fonte; confira e publique.
 - **Workflow `ui-capture`**: abre as telas no Windows e publica as capturas na branch `ci-capturas`. O job `roda` arrasta um arquivo no Explorer e solta na roda. As imagens deste README vêm de lá, recortadas na janela e com dados fictícios.
 
 ### Feito com
 
 [Magick.NET](https://github.com/dlemstra/Magick.NET) · [PDFsharp](https://github.com/empira/PDFsharp) · [PDFtoImage](https://github.com/sungaila/PDFtoImage) (PDFium) · [FFmpeg](https://ffmpeg.org/) · [QPDF](https://github.com/qpdf/qpdf) · [Ghostscript](https://ghostscript.com/) · [Tesseract](https://github.com/tesseract-ocr/tesseract) · [QRCoder](https://github.com/codebude/QRCoder) · [ZXing.Net](https://github.com/micjahn/ZXing.Net) · [Markdig](https://github.com/xoofx/markdig) · [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)
 
+## Licença
+
+[GNU AGPL 3.0](LICENSE): use, copie, modifique e distribua, desde que o código das versões distribuídas continue aberto sob a mesma licença. Os programas incluídos têm licenças próprias, listadas em [licencas/AVISOS.txt](licencas/AVISOS.txt); o código-fonte deles acompanha cada versão publicada.
+
 ### Próximos passos
 
-Instalador e pastas monitoradas.
+Pastas monitoradas.

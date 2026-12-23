@@ -93,6 +93,20 @@ public static partial class MarkupHtml
         </html>
         """;
 
+    /// <summary>Aviso do item quando o documento cita imagens, estilos ou scripts da internet, que ficam de fora do PDF.</summary>
+    public const string RemoteNote = "O documento cita imagens ou estilos da internet, que ficaram de fora: o Multility não acessa a rede.";
+
+    /// <summary>O HTML carrega algo de fora (links comuns, que só abrem ao clicar, não contam)?</summary>
+    public static bool HasRemoteContent(string html) => RemoteContent().IsMatch(html);
+
+    [GeneratedRegex("""
+        <(?:(?:img|script|iframe|source|video|audio|embed|object|image|input)\b|link\b(?=[^>]*\bstylesheet\b))
+        [^>]*?\s(?:src|href|xlink:href|data|poster|srcset)\s*=\s*["']?\s*(?:https?:)?//
+        | @import\s+(?:url\()?\s*["']?\s*(?:https?:)?//
+        | \burl\(\s*["']?\s*(?:https?:)?//
+        """, RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace)]
+    private static partial Regex RemoteContent();
+
     [GeneratedRegex(@"<base[\s>]", RegexOptions.IgnoreCase)]
     private static partial Regex BaseTag();
 

@@ -3,6 +3,10 @@ namespace Multility.Core.Tests;
 /// <summary>Limpeza das pastas temporárias dos testes.</summary>
 internal static class TestFiles
 {
+    /// <summary>Alguns testes usam o Magick.NET direto: a política de rede do app precisa entrar antes do primeiro uso.</summary>
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void ConfigureMagick() => Images.ImageLimits.Ensure();
+
     /// <summary>
     /// Apaga a pasta do teste. No Windows do CI o antivírus às vezes ainda está lendo um arquivo recém-gravado
     /// ("being used by another process"): tenta de novo por até 2 s e, se não der, deixa a pasta no %TEMP%.
