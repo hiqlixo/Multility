@@ -2,7 +2,21 @@
 
 Tudo o que cada ferramenta faz, com limites, padrões e nomes dos arquivos gerados. Para começar, o [README](../README.md) basta.
 
+- [Interface e uso geral](#interface-e-uso-geral)
+- [Roda de formatos ao arrastar](#roda-de-formatos-ao-arrastar)
+- [Conversor](#conversor)
+- [Menu do botão direito do Explorer](#menu-do-botão-direito-do-explorer)
+- [Imagens](#imagens)
+- [Mídia](#mídia)
+- [Texto](#texto)
+- [Segurança](#segurança)
+- [Utilidades](#utilidades)
+- [PDF](#pdf)
+- [OCR](#ocr)
+
 ## Interface e uso geral
+
+![Tela inicial: barra lateral com as categorias, área para soltar arquivos e ferramentas agrupadas](imagens/inicio.png)
 
 - **Painel** com barra lateral (Início, Conversor, Favoritos, Recentes e as 6 categorias), ferramentas agrupadas por categoria no Início e estrela para favoritar (aparece ao passar o mouse no cartão).
 - **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "senha", "juntar pdf"… e Enter abre a ferramenta. Busca sem acentos e com as palavras em qualquer ordem.
@@ -22,6 +36,9 @@ Tudo o que cada ferramenta faz, com limites, padrões e nomes dos arquivos gerad
 - **Limites:** arraste com o botão principal do mouse. Itens que não são arquivos do disco (anexos do Outlook, conteúdo de um .zip aberto, imagens do navegador) não abrem a roda. O Windows não deixa a roda reagir a programas executados como administrador.
 
 ## Conversor
+
+![Conversor com uma imagem, um vídeo e um PDF na mesma fila, já convertidos](imagens/conversor.png)
+
 - **Aba Conversor** (logo abaixo de Início na barra lateral, ou "conversor" no Ctrl+K): solte um ou vários arquivos de qualquer tipo, misturados. O tipo de cada um é reconhecido sozinho e o painel mostra um bloco por tipo presente na fila, só com os formatos possíveis para ele — por exemplo "Imagens · 3 arquivos → PNG, JPG, WebP…", "Vídeo · 1 arquivo → MP4, WebM… / Só o áudio → MP3, M4A…", "PDF · 2 arquivos → PNG, JPG". Cada arquivo é convertido para o formato escolhido no bloco do seu tipo; arquivos de outros tipos ficam na fila como "Formato não suportado". Quando há muitos formatos, aparecem os mais usados; os outros ficam em "Mais formatos".
 - Formato inicial de cada tipo: a última escolha (lembrada em `prefs.json`); na primeira vez, imagem → JPG se houver HEIC ou foto RAW, senão PNG; áudio → MP3; vídeo → MP4; PDF → PNG.
 - **PDF → PNG/JPG** gera uma imagem por página (`relatorio_p1.png`, `relatorio_p2.png`…, 150 dpi); **imagem → PDF** é uma das saídas de imagem.
@@ -56,6 +73,9 @@ Tudo o que cada ferramenta faz, com limites, padrões e nomes dos arquivos gerad
 - Linha de comando: `Multility.exe --convert=jpg "foto.heic"` converte direto; `--register-explorer-menu` e `--unregister-explorer-menu` ligam e desligam o menu (usados pelo instalador).
 
 ## Imagens
+
+![Marca d'água em imagem, com texto, posição e opacidade](imagens/imagem-marca-dagua.png)
+
 - **Comprimir imagem** (qualidade, manter formato ou converter para JPG/WebP, reduzir o lado maior; PNG otimizado e com paleta abaixo de 90%). Se não reduzir, nada é criado.
 - **Redimensionar** (lado maior, largura ou porcentagem; nunca amplia por medida), **Recortar** em proporção fixa (1:1, 4:3, 3:4, 16:9, 9:16, 3:2, A4), **Girar e espelhar**.
 - **Remover metadados** (GPS, câmera, data; aplica a rotação do celular antes e mantém o perfil de cor), **Marca d'água** de texto (canto, centro ou repetida) e **Juntar imagens** lado a lado ou empilhadas.
@@ -86,6 +106,9 @@ Tudo o que cada ferramenta faz, com limites, padrões e nomes dos arquivos gerad
 - **Calculadora** científica: + − × ÷ ^ %, parênteses, raiz, sin/cos/tan em graus ou radianos, log, ln, fatorial, π, e, `ans`; "200 + 10%" dá 220. Resultado ao vivo, histórico clicável, Enter calcula e Esc limpa.
 
 ## PDF
+
+![Juntar PDF com um PDF e duas imagens na fila](imagens/pdf-juntar.png)
+
 - **Juntar PDF** (aceita imagens no meio), **Imagens → PDF** (A4 com margem ou tamanho da imagem; corrige a rotação das fotos) e **Juntar frente e verso** (intercala duas digitalizações). A ordem da fila define a ordem das páginas.
 - **Dividir PDF** (cada página, por intervalos, a cada N páginas ou extrair páginas), **Excluir páginas**, **Girar páginas**.
 - **Numerar páginas** ("1", "1 de 10" ou "Página 1 de 10"; pode pular a capa) e **Marca d'água** de texto.
