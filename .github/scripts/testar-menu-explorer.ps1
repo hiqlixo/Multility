@@ -139,7 +139,7 @@ function Wait-Files([string[]]$files, [int]$seconds = 90) {
 }
 function Snapshot { @(Get-ChildItem $assoc -Recurse -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object) -join "`n" }
 
-$dir = Join-Path $env:RUNNER_TEMP 'Exames médicos (menu)'
+$dir = Join-Path $env:RUNNER_TEMP 'Relatórios do mês (menu)'
 New-Item -ItemType Directory -Force $dir | Out-Null
 $photos = 1..20 | ForEach-Object { $f = Join-Path $dir ("foto {0:00}.png" -f $_); Copy-Item assets\Multility-256.png $f; $f }
 Copy-Item .github\amostras\relatorio.pdf $dir

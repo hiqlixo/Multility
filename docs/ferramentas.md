@@ -9,7 +9,7 @@ Referência completa do que cada ferramenta do Multility faz, com limites, padr�
 - **Área de soltar universal**: solte arquivos ou pastas na janela; o Multility detecta o tipo e sugere as ferramentas certas. Com uma ferramenta aberta, o que é solto vai para a fila dela.
 - **Ctrl+V**: cola arquivos copiados no Explorer ou uma imagem (print, foto). Imagem colada é salva em `Downloads\Multility`.
 - **Teclado**: Ctrl+K busca, Esc volta (ou fecha a busca), Tab e Enter navegam pelos cartões e botões.
-- Saída sempre **ao lado do original, com sufixo** (`exame_juntado.pdf`, `foto_comprimida.png`), sem sobrescrever nada.
+- Saída sempre **ao lado do original, com sufixo** (`contrato_juntado.pdf`, `foto_comprimida.png`), sem sobrescrever nada.
 - Favoritos e recentes ficam em `%APPDATA%\Multility\prefs.json`; erros inesperados são registrados em `%LOCALAPPDATA%\Multility\erros.log` (nada é enviado).
 
 ## Roda de formatos ao arrastar
@@ -24,8 +24,8 @@ Referência completa do que cada ferramenta do Multility faz, com limites, padr�
 ## Conversor
 - **Aba Conversor** (logo abaixo de Início na barra lateral, ou "conversor" no Ctrl+K): solte um ou vários arquivos de qualquer tipo, misturados. O tipo de cada um é reconhecido sozinho e o painel mostra um bloco por tipo presente na fila, só com os formatos possíveis para ele — por exemplo "Imagens · 3 arquivos → PNG, JPG, WebP…", "Vídeo · 1 arquivo → MP4, WebM… / Só o áudio → MP3, M4A…", "PDF · 2 arquivos → PNG, JPG". Cada arquivo é convertido para o formato escolhido no bloco do seu tipo; arquivos de outros tipos ficam na fila como "Formato não suportado". Quando há muitos formatos, aparecem os mais usados; os outros ficam em "Mais formatos".
 - Formato inicial de cada tipo: a última escolha (lembrada em `prefs.json`); na primeira vez, imagem → JPG se houver HEIC ou foto RAW, senão PNG; áudio → MP3; vídeo → MP4; PDF → PNG.
-- **PDF → PNG/JPG** gera uma imagem por página (`laudo_p1.png`, `laudo_p2.png`…, 150 dpi); **imagem → PDF** é uma das saídas de imagem.
-- **PDF → Documento** (com o Ghostscript do pacote; sem ele o grupo não aparece): **texto** (`laudo.txt`, UTF-8 com BOM e CRLF para o Bloco de Notas, páginas separadas por linhas em branco; PDF escaneado sem texto sugere o OCR), **PDF/A-2b** para arquivamento (`laudo_pdfa.pdf`, fontes embutidas e perfil sRGB) e **tons de cinza** (`laudo_cinza.pdf`). PDF com senha de abertura: use "Desbloquear PDF" antes.
+- **PDF → PNG/JPG** gera uma imagem por página (`relatorio_p1.png`, `relatorio_p2.png`…, 150 dpi); **imagem → PDF** é uma das saídas de imagem.
+- **PDF → Documento** (com o Ghostscript do pacote; sem ele o grupo não aparece): **texto** (`relatorio.txt`, UTF-8 com BOM e CRLF para o Bloco de Notas, páginas separadas por linhas em branco; PDF escaneado sem texto sugere o OCR), **PDF/A-2b** para arquivamento (`relatorio_pdfa.pdf`, fontes embutidas e perfil sRGB) e **tons de cinza** (`relatorio_cinza.pdf`). PDF com senha de abertura: use "Desbloquear PDF" antes.
 - **Fotos RAW de câmera** (DNG, CR2, CR3, NEF, NRW, ARW, RAF, ORF, RW2, PEF, SRW) entram no bloco de imagens: revelação pelo LibRaw com o balanço de branco da câmera, em sRGB e 8 bits, na orientação certa; até duas por vez.
 - **CSV/JSON:** CSV ou TSV → JSON (lista de objetos com o cabeçalho como chaves; separador `;`, `,` ou tab detectado; aspas, quebras de linha dentro de aspas, BOM e CSV em ANSI do Excel; todo valor fica como texto, para não perder zeros de CPF/CEP nem confundir "1.234"); JSON → CSV para o Excel em português (`;`, UTF-8 com BOM; objetos aninhados viram colunas `a.b`, listas viram JSON na célula, decimais com vírgula); JSON → JSON formatado (`_formatado.json`). JSON inválido diz a linha e a coluna.
 - **Texto (.txt):** UTF-8 (com BOM) ou ANSI (Windows-1252), com fim de linha do Windows (`_utf8.txt`, `_ansi.txt`). No ANSI, o que não existe no Windows-1252 vira "?" e o item avisa quantos; se o arquivo já estiver na codificação escolhida, nada é criado.
@@ -93,7 +93,7 @@ Referência completa do que cada ferramenta do Multility faz, com limites, padr�
 - **Organizar páginas**: miniaturas para arrastar, girar e excluir (Delete), e salvar como `_organizado.pdf`.
 - **Comprimir PDF** com Ghostscript (leve 300 dpi, recomendada 150 dpi, forte 72 dpi). Se não reduzir, nada é criado.
 - **Proteger com senha** (AES-256, com opção de bloquear impressão e cópia) e **Desbloquear PDF** com a senha conhecida, via QPDF.
-- Páginas no formato `1-3, 5, 8-` (8 até a última). Saída ao lado do original com sufixo (`exame_juntado.pdf`, `exame_girado.pdf`), sem sobrescrever.
+- Páginas no formato `1-3, 5, 8-` (8 até a última). Saída ao lado do original com sufixo (`contrato_juntado.pdf`, `contrato_girado.pdf`), sem sobrescrever.
 
 ## OCR
 - **OCR: PDF pesquisável** com o Tesseract, em lote: PDFs escaneados e fotos (JPG, PNG, TIFF de várias páginas, HEIC…) viram `_ocr.pdf` com a imagem original e o texto invisível por cima, para pesquisar (Ctrl+F) e copiar. Opcional: `_ocr.txt` com o texto, página a página.

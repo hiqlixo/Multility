@@ -357,7 +357,7 @@ public static class ImageOps
 
     /// <summary>
     /// Texto para <c>label:</c> sem interpretação: no ImageMagick, "@arquivo" no começo lê o arquivo,
-    /// "\n" quebra a linha e "%" é variável. "@henrique" deve sair escrito, não abrir o arquivo "henrique".
+    /// "\n" quebra a linha e "%" é variável. "@multility" deve sair escrito, não abrir o arquivo "multility".
     /// </summary>
     internal static string LiteralLabel(string text)
     {

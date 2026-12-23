@@ -70,7 +70,7 @@ public sealed class ExplorerMenuTests
     [Fact]
     public void Launch_request_survives_the_trip_between_instances()
     {
-        var file = Path.Combine(Path.GetTempPath(), "Exames médicos", "foto 1.heic");
+        var file = Path.Combine(Path.GetTempPath(), "Relatórios do mês", "foto 1.heic");
         var other = Path.Combine(Path.GetTempPath(), "b.png");
 
         var convert = LaunchRequest.FromLine(LaunchRequest.FromArgs(["--tray", "--convert=jpg", file]).ToLine());

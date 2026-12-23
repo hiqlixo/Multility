@@ -1,14 +1,14 @@
 # Plano da semana
 
-Lembretes do **plantão** e da *pesquisa*.
+Lembretes da **viagem** e da *mudança*.
 
 ## Tarefas
 
-- [x] Revisar prescrições
+- [x] Reservar o hotel
 - [ ] Enviar relatório
-- Ligar para o laboratório
+- Ligar para a transportadora
 
-> Conferir os exames antes da visita.
+> Conferir as medidas antes de comprar.
 
 | Dia | Turno |
 |-----|:-----:|

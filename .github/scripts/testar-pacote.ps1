@@ -2,11 +2,11 @@
 param([Parameter(Mandatory)][string]$Pasta)
 # Roda o Multility.exe publicado (single-file) sem as variáveis MULTILITY_*: ele precisa achar FFmpeg, QPDF,
 # Ghostscript e Tesseract nas subpastas do pacote e carregar ImageMagick e PDFium. Pasta com espaço e acento
-# de propósito (como "Documentos\Exames médicos").
+# de propósito (como "Documentos\Relatórios do mês").
 Get-ChildItem Env:MULTILITY_* | ForEach-Object { Remove-Item "Env:$($_.Name)" }
 $exe = (Resolve-Path (Join-Path $Pasta 'Multility.exe')).Path
 $out = Join-Path $env:RUNNER_TEMP 'teste-pacote'
-$am = Join-Path $out 'Exames médicos'
+$am = Join-Path $out 'Relatórios do mês'
 New-Item -ItemType Directory -Force $am | Out-Null
 Copy-Item assets\Multility-256.png "$am\foto1.png"
 Copy-Item assets\Multility-256.png "$am\foto2.png"
