@@ -27,7 +27,7 @@ internal sealed class WheelConversions
         var format = option.Detail is null ? option.Label : $"{option.Label} ({option.Detail})";
         var what = files.Count == 1 ? Path.GetFileName(files[0]) : $"{files.Count} arquivos";
         var toast = _toast ??= new WheelToast();
-        var item = toast.Add($"Convertendo para {format}", what);
+        var item = toast.Add($"Convertendo para {format}", what, option.FormatId);
         _pending++;
         try
         {
@@ -43,6 +43,13 @@ internal sealed class WheelConversions
                 };
                 queue.Configure(AutoConvert.Order.ToDictionary(k => k, _ => option.FormatId));
                 queue.AddPaths(files);
+                foreach (var job in queue.Jobs)
+                {
+                    job.PropertyChanged += (_, e) =>
+                    {
+                        if (e.PropertyName == nameof(JobViewModel.Progress)) item.Progress = queue.Jobs.Average(j => j.Progress);
+                    };
+                }
                 await queue.ConvertAllAsync();
                 Finish(item, queue, format, what);
             }

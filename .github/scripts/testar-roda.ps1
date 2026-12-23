@@ -25,6 +25,7 @@ $Saida = (Resolve-Path $Saida).Path
 $pasta = Join-Path $env:RUNNER_TEMP 'Exames médicos'
 New-Item -ItemType Directory -Force $pasta | Out-Null
 Copy-Item assets\Multility-256.png "$pasta\foto.png"
+Copy-Item assets\Multility-256.png "$pasta\Aula de cardiologia 2026.mp4" # só o nome importa: nada converte este arquivo
 $original = (Get-FileHash "$pasta\foto.png").Hash
 $falhas = @()
 function Falha([string]$t) { "::error::$t"; $script:falhas += $t }
@@ -76,6 +77,9 @@ if (-not $item) { Capturar 'erro-explorer'; Falha 'Arquivo não encontrado na ja
 Start-Sleep 1
 $r = $item.Current.BoundingRectangle
 "Item: $($item.Current.Name) $r"
+$video = $ae::FromHandle($h).FindAll('Descendants', $cond) | Where-Object { $_.Current.Name -like 'Aula*' } | Select-Object -First 1
+$rv = $video.Current.BoundingRectangle
+$vx = [int]($rv.X + 40); $vy = [int]($rv.Y + $rv.Height / 2)
 $ix = [int]($r.X + [Math]::Min(40, $r.Width / 2)); $iy = [int]($r.Y + $r.Height / 2)
 
 try {
@@ -107,6 +111,13 @@ try {
   if (RodaVisivel) { Falha 'A roda ficou na tela num arrasto sem arquivos' }
   Capturar '4-sem-arquivo'
   Soltar
+
+  # Só a aparência com vídeo (fatias com complemento e outras cores): abre a roda e cancela no centro
+  AbrirRoda $vx $vy
+  Mover ($cx + 134) $cy; Start-Sleep -Milliseconds 300
+  Capturar '7-roda-video'
+  Mover $cx $cy; Soltar; Start-Sleep 1
+  if (RodaVisivel) { Falha 'Soltar no centro não fechou a roda' }
 
   # 4. Mais opções (última fatia, à esquerda do topo)
   AbrirRoda $ix $iy
