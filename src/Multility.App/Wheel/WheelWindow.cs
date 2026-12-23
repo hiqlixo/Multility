@@ -21,9 +21,10 @@ namespace Multility.App.Wheel;
 /// </summary>
 internal sealed class WheelWindow : Window
 {
-    private const double Side = 420;
+    private const double Side = 480; // disco + folga para a sombra
     private const double Outer = 200;
-    private const double Inner = 68;
+    private const double Inner = 70;
+    private const double Lift = 8; // quanto a fatia marcada passa da borda do disco
     private const double Center = Side / 2;
 
     private const int GwlExStyle = -20;
@@ -51,12 +52,13 @@ internal sealed class WheelWindow : Window
     [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
 
     /// <summary>Uma fatia desenhada; <c>Option</c> nulo = "Mais opções".</summary>
-    private sealed record Slice(WheelOption? Option, Path Shape, TextBlock Label, TextBlock? Detail);
+    private sealed record Slice(WheelOption? Option, Path Highlight, Line Divider, Path Icon, Brush Tint, TextBlock Label, TextBlock? Detail);
 
     private readonly Canvas _canvas = new() { Width = Side, Height = Side };
     private readonly Canvas _wheel = new() { Width = Side, Height = Side, RenderTransformOrigin = new Point(0.5, 0.5) };
     private readonly ScaleTransform _scale = new(1, 1);
-    private readonly TextBlock _title = CenterText(13, FontWeights.SemiBold);
+    private readonly Path _hubIcon = new();
+    private readonly TextBlock _title = CenterText(14, FontWeights.SemiBold);
     private readonly TextBlock _hint = CenterText(11, FontWeights.Normal);
     private readonly Grid _hub = new() { Width = Inner * 2, Height = Inner * 2 };
     private readonly List<Slice> _slices = [];
@@ -95,8 +97,14 @@ internal sealed class WheelWindow : Window
 
         _title.Foreground = Res("Text");
         _hint.Foreground = Res("TextMuted");
-        _hub.Children.Add(new Ellipse { Margin = new Thickness(5), Fill = Res("PaletteBackground"), Stroke = Res("Stroke"), StrokeThickness = 1 });
-        _hub.Children.Add(new StackPanel { Width = Inner * 2 - 30, VerticalAlignment = VerticalAlignment.Center, Children = { _title, _hint } });
+        _hubIcon.Style = (Style)FindResource("IconPath");
+        _hub.Children.Add(new Ellipse { Margin = new Thickness(6), Fill = Res("WheelHub"), Stroke = Res("Stroke"), StrokeThickness = 1 });
+        _hub.Children.Add(new StackPanel
+        {
+            Width = Inner * 2 - 34,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children = { new Viewbox { Width = 26, Height = 26, Margin = new Thickness(0, 0, 0, 3), Child = _hubIcon }, _title, _hint },
+        });
         Canvas.SetLeft(_hub, Center - Inner);
         Canvas.SetTop(_hub, Center - Inner);
 
@@ -125,8 +133,9 @@ internal sealed class WheelWindow : Window
         var dpi = GetDpiForMonitor(monitor, 0, out var dpiX, out _) == 0 ? dpiX : 96;
         var size = (int)Math.Round(Side * dpi / 96.0);
         var area = info.Monitor;
-        var left = Math.Clamp(x - size / 2, area.Left, Math.Max(area.Left, area.Right - size));
-        var top = Math.Clamp(y - size / 2, area.Top, Math.Max(area.Top, area.Bottom - size));
+        var shadow = (int)((Center - Outer - Lift) * dpi / 96.0); // só a sombra pode sair da tela
+        var left = Math.Clamp(x - size / 2, area.Left - shadow, Math.Max(area.Left, area.Right - size + shadow));
+        var top = Math.Clamp(y - size / 2, area.Top - shadow, Math.Max(area.Top, area.Bottom - size + shadow));
 
         var hwnd = new WindowInteropHelper(this).Handle;
         SetWindowPos(hwnd, HwndTopmost, left, top, size, size, SwpNoActivate);
@@ -190,7 +199,7 @@ internal sealed class WheelWindow : Window
         base.OnDragOver(e);
         e.Handled = true;
         var p = e.GetPosition(_canvas);
-        SetHover(WheelGeometry.SliceAt(p.X - Center, p.Y - Center, _slices.Count, Inner, Outer));
+        SetHover(WheelGeometry.SliceAt(p.X - Center, p.Y - Center, _slices.Count, Inner, Outer + Lift));
         e.Effects = _hover >= 0 ? SafeEffect(e.AllowedEffects) : DragDropEffects.None;
     }
 
@@ -205,7 +214,7 @@ internal sealed class WheelWindow : Window
         base.OnDrop(e);
         e.Handled = true;
         var p = e.GetPosition(_canvas);
-        var index = WheelGeometry.SliceAt(p.X - Center, p.Y - Center, _slices.Count, Inner, Outer);
+        var index = WheelGeometry.SliceAt(p.X - Center, p.Y - Center, _slices.Count, Inner, Outer + Lift);
         e.Effects = index >= 0 ? SafeEffect(e.AllowedEffects) : DragDropEffects.None;
         if (index >= 0 && _menu is { } menu)
         {
@@ -244,78 +253,100 @@ internal sealed class WheelWindow : Window
         _slices.Clear();
         _wheel.Children.Clear();
 
+        AddDisc(Outer + 32, 8, Res("WheelShadow"), null);
+        AddDisc(Outer, 0, Res("WheelDisc"), Res("Stroke"));
         var options = menu.Options.Cast<WheelOption?>().Append(null).ToList();
         for (var i = 0; i < options.Count; i++) AddSlice(options[i], i, options.Count);
-
+        // Destaques por cima de todas as divisórias; ícones e textos por cima dos destaques.
+        foreach (var s in _slices) Panel.SetZIndex(s.Highlight, 1);
+        Panel.SetZIndex(_hub, 3);
         _wheel.Children.Add(_hub);
-        _title.Text = menu.Title;
-        UpdateHint();
+        UpdateHub();
 
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var time = SystemParameters.ClientAreaAnimation ? TimeSpan.FromMilliseconds(140) : TimeSpan.Zero;
+        var time = Duration(150);
         _wheel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, time) { EasingFunction = ease });
-        _scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.86, 1, time) { EasingFunction = ease });
-        _scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.86, 1, time) { EasingFunction = ease });
+        _scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.94, 1, time) { EasingFunction = ease });
+        _scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.94, 1, time) { EasingFunction = ease });
+    }
+
+    private void AddDisc(double radius, double offsetY, Brush fill, Brush? stroke)
+    {
+        var disc = new Ellipse { Width = radius * 2, Height = radius * 2, Fill = fill, Stroke = stroke, StrokeThickness = stroke is null ? 0 : 1 };
+        Canvas.SetLeft(disc, Center - radius);
+        Canvas.SetTop(disc, Center - radius + offsetY);
+        _wheel.Children.Add(disc);
     }
 
     private void AddSlice(WheelOption? option, int index, int count)
     {
         var step = 360.0 / count;
-        var shape = new Path
-        {
-            Data = SliceGeometry(index * step - step / 2, step, count),
-            Fill = Res("PaletteBackground"),
-            Stroke = Res("Stroke"),
-            StrokeThickness = 1,
-        };
-        _wheel.Children.Add(shape);
+        var start = index * step - step / 2;
 
-        var middle = PointAt(index * step, (Inner + Outer) / 2 + 4);
-        var label = new TextBlock
+        // Divisória no começo da fatia, sem encostar no centro nem na borda.
+        var (from, to) = (PointAt(start, Inner + 12), PointAt(start, Outer - 14));
+        var divider = new Line { X1 = from.X, Y1 = from.Y, X2 = to.X, Y2 = to.Y, Stroke = Res("WheelDivider"), StrokeThickness = 1 };
+        if (count > 1) _wheel.Children.Add(divider);
+
+        var highlight = new Path
         {
-            Text = option?.Label ?? "Mais",
-            FontSize = 16,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = Res("Text"),
-            TextAlignment = TextAlignment.Center,
+            Data = SliceGeometry(start, step, count),
+            Fill = Res("WheelHot"),
+            Stroke = Res("WheelHot"),
+            StrokeThickness = CornerRadius * 2,
+            StrokeLineJoin = PenLineJoin.Round, // o traço da mesma cor arredonda os cantos
+            Opacity = 0,
         };
-        var detailText = option is null ? "opções" : option.Detail;
-        var detail = detailText is null ? null : new TextBlock
-        {
-            Text = detailText,
-            FontSize = 11,
-            Foreground = Res("TextMuted"),
-            TextAlignment = TextAlignment.Center,
-        };
+        _wheel.Children.Add(highlight);
+
+        var (geometry, categoryId) = option is null ? (Icons.Get("dots"), null) : Icons.ForFormat(option.FormatId);
+        var tint = categoryId is null ? Res("TextMuted") : ViewModels.ShellViewModel.BrushFrom(Core.Tools.ToolCatalog.Category(categoryId).Accent);
+        var icon = new Path { Style = (Style)FindResource("IconPath"), Data = geometry, Stroke = tint };
+        if (option is null) icon.StrokeThickness = 3;
+        var label = SliceText(option?.Label ?? "Mais", 15, "Text");
+        label.FontWeight = FontWeights.SemiBold;
+        var detail = option?.Detail is { } text ? SliceText(text, 11, "TextMuted") : null;
+
         var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        stack.Children.Add(new Viewbox { Width = 23, Height = 23, Margin = new Thickness(0, 0, 0, 3), Child = icon });
         stack.Children.Add(label);
         if (detail is not null) stack.Children.Add(detail);
-        var box = new Grid { Width = 100, Height = 50, Children = { stack } };
-        Canvas.SetLeft(box, middle.X - 50);
-        Canvas.SetTop(box, middle.Y - 25);
+        const double width = 96, height = 72;
+        var middle = PointAt(index * step, 140);
+        var box = new Grid { Width = width, Height = height, Children = { stack } };
+        Canvas.SetLeft(box, middle.X - width / 2);
+        Canvas.SetTop(box, middle.Y - height / 2);
+        Panel.SetZIndex(box, 2);
         _wheel.Children.Add(box);
-        _slices.Add(new Slice(option, shape, label, detail));
+        _slices.Add(new Slice(option, highlight, divider, icon, tint, label, detail));
     }
 
-    /// <summary>Setor de anel, com uma folga fixa entre as fatias.</summary>
+    private TextBlock SliceText(string text, double size, string brush) =>
+        new() { Text = text, FontSize = size, Foreground = Res(brush), TextAlignment = TextAlignment.Center };
+
+    /// <summary>Raio dos cantos da fatia marcada.</summary>
+    private const double CornerRadius = 4;
+
+    /// <summary>Contorno da fatia marcada, já descontado o traço que arredonda os cantos.</summary>
     private static Geometry SliceGeometry(double from, double step, int count)
     {
+        const double outer = Outer + Lift - CornerRadius;
+        const double inner = Inner + 2 + CornerRadius;
         if (count == 1)
         {
             return new CombinedGeometry(GeometryCombineMode.Exclude,
-                new EllipseGeometry(new Point(Center, Center), Outer, Outer), new EllipseGeometry(new Point(Center, Center), Inner, Inner));
+                new EllipseGeometry(new Point(Center, Center), outer, outer), new EllipseGeometry(new Point(Center, Center), inner, inner));
         }
-        const double gap = 2.5; // metade da folga, em pixels
-        double Trim(double radius) => Math.Asin(gap / radius) * 180 / Math.PI;
-        var (o1, o2) = (from + Trim(Outer), from + step - Trim(Outer));
-        var (i1, i2) = (from + Trim(Inner), from + step - Trim(Inner));
+        static double Trim(double radius) => Math.Asin(CornerRadius / radius) * 180 / Math.PI;
+        var (o1, o2) = (from + Trim(outer), from + step - Trim(outer));
+        var (i1, i2) = (from + Trim(inner), from + step - Trim(inner));
         var geometry = new StreamGeometry();
         using (var g = geometry.Open())
         {
-            g.BeginFigure(PointAt(o1, Outer), isFilled: true, isClosed: true);
-            g.ArcTo(PointAt(o2, Outer), new Size(Outer, Outer), 0, o2 - o1 > 180, SweepDirection.Clockwise, true, true);
-            g.LineTo(PointAt(i2, Inner), true, true);
-            g.ArcTo(PointAt(i1, Inner), new Size(Inner, Inner), 0, i2 - i1 > 180, SweepDirection.Counterclockwise, true, true);
+            g.BeginFigure(PointAt(o1, outer), isFilled: true, isClosed: true);
+            g.ArcTo(PointAt(o2, outer), new Size(outer, outer), 0, o2 - o1 > 180, SweepDirection.Clockwise, true, true);
+            g.LineTo(PointAt(i2, inner), true, true);
+            g.ArcTo(PointAt(i1, inner), new Size(inner, inner), 0, i2 - i1 > 180, SweepDirection.Counterclockwise, true, true);
         }
         geometry.Freeze();
         return geometry;
@@ -332,24 +363,53 @@ internal sealed class WheelWindow : Window
     {
         if (index == _hover) return;
         _hover = index;
-        for (var i = 0; i < _slices.Count; i++)
+        var count = _slices.Count;
+        for (var i = 0; i < count; i++)
         {
             var on = i == index;
             var s = _slices[i];
-            s.Shape.Fill = Res(on ? "Accent" : "PaletteBackground");
+            s.Highlight.BeginAnimation(OpacityProperty, new DoubleAnimation(on ? 1 : 0, Duration(on ? 110 : 80)));
+            s.Divider.Opacity = on || (index >= 0 && i == (index + 1) % count) ? 0 : 1;
+            s.Icon.Stroke = on ? Res("OnAccent") : s.Tint;
             s.Label.Foreground = Res(on ? "OnAccent" : "Text");
             if (s.Detail is not null) s.Detail.Foreground = Res(on ? "OnAccent" : "TextMuted");
         }
-        UpdateHint();
+        UpdateHub();
     }
 
-    private void UpdateHint()
+    /// <summary>Centro: o arquivo arrastado ou, com uma fatia marcada, o formato e para que ele serve.</summary>
+    private void UpdateHub()
     {
-        if (_menu is null) return;
-        _hint.Text = _hover < 0 || _hover >= _slices.Count
-            ? _slices.Count > 1 ? "Solte num formato" : "Sem conversão direta"
-            : _slices[_hover].Option is { } o ? $"Converter para {(o.Detail is null ? o.Label : $"{o.Label} {o.Detail}")}" : "Abrir no Multility";
+        if (_menu is not { } menu) return;
+        if (_hover >= 0 && _hover < _slices.Count)
+        {
+            var slice = _slices[_hover];
+            (_hubIcon.Data, _hubIcon.Stroke) = (slice.Icon.Data, slice.Tint);
+            _hubIcon.StrokeThickness = slice.Icon.StrokeThickness;
+            _title.Text = slice.Option is { } o ? $"{o.Label} {o.Detail}".TrimEnd() : "Mais opções";
+            _hint.Text = slice.Option?.Hint ?? "Abrir no Multility";
+            return;
+        }
+        var kind = menu.Files.Count > 0 ? FileKinds.Detect(menu.Files[0]) : FileKind.Other;
+        var category = kind switch
+        {
+            FileKind.Image => "images",
+            FileKind.Pdf => "pdf",
+            FileKind.Audio or FileKind.Video => "media",
+            FileKind.Text => "text",
+            _ => "utilities",
+        };
+        var mixed = menu.Files.Select(FileKinds.Detect).Distinct().Skip(1).Any();
+        _hubIcon.Data = mixed ? Icons.Get("layers") : Icons.ForCategory(category);
+        _hubIcon.Stroke = mixed ? Res("TextMuted") : ViewModels.ShellViewModel.BrushFrom(Core.Tools.ToolCatalog.Category(category).Accent);
+        _hubIcon.StrokeThickness = 1.9;
+        _title.Text = WheelMenu.ShortName(menu.Title, 14);
+        _hint.Text = _slices.Count > 1 ? "Solte num formato" : "Sem conversão direta";
     }
+
+    /// <summary>Zero quando o Windows está com os efeitos de animação desligados.</summary>
+    private static TimeSpan Duration(int milliseconds) =>
+        SystemParameters.ClientAreaAnimation ? TimeSpan.FromMilliseconds(milliseconds) : TimeSpan.Zero;
 
     private Brush Res(string key) => (Brush)FindResource(key);
 
@@ -359,7 +419,5 @@ internal sealed class WheelWindow : Window
         FontWeight = weight,
         TextAlignment = TextAlignment.Center,
         TextWrapping = TextWrapping.Wrap,
-        TextTrimming = TextTrimming.CharacterEllipsis,
-        MaxHeight = size * 2.8,
     };
 }

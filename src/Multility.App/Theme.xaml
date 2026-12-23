@@ -23,6 +23,26 @@
     <SolidColorBrush x:Key="OverlayScrim" Color="#80050710" />
     <SolidColorBrush x:Key="PaletteBackground" Color="#F01A1D27" />
 
+    <!-- Roda de formatos: disco e centro em degraus de elevação, fatia marcada e sombra tingida pelo fundo -->
+    <RadialGradientBrush x:Key="WheelDisc">
+        <GradientStop Offset="0" Color="#F72A2F3C" />
+        <GradientStop Offset="1" Color="#F71B1F2A" />
+    </RadialGradientBrush>
+    <LinearGradientBrush x:Key="WheelHub" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="#363C4B" />
+        <GradientStop Offset="1" Color="#262B38" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="WheelHot" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="#FFC592" />
+        <GradientStop Offset="1" Color="#FFA45E" />
+    </LinearGradientBrush>
+    <RadialGradientBrush x:Key="WheelShadow">
+        <GradientStop Offset="0.80" Color="#600B0E18" />
+        <GradientStop Offset="0.90" Color="#200B0E18" />
+        <GradientStop Offset="1" Color="#000B0E18" />
+    </RadialGradientBrush>
+    <SolidColorBrush x:Key="WheelDivider" Color="#1CFFFFFF" />
+
     <!-- Ícones vetoriais (não dependem das fontes Segoe Fluent/MDL2) -->
     <Geometry x:Key="GeoMinimize">M0,5 L10,5</Geometry>
     <Geometry x:Key="GeoMaximize">M0.5,0.5 L9.5,0.5 L9.5,9.5 L0.5,9.5 Z</Geometry>
