@@ -1,5 +1,6 @@
-# Grava o arraste com a roda de formatos (foto PNG → JPG) para o GIF do README: roda.mkv, sem perda, e eventos.txt
-# com o instante de cada passo. As fotos são desenhadas aqui: nada na tela vem de um computador de verdade.
+# Grava o arraste com a roda de formatos (foto PNG → JPG) para o GIF do README: roda.mkv, sem perda, eventos.txt
+# com o instante de cada passo e cursor.csv (ms;x;y) com o caminho do mouse, porque o Windows do runner não tem mouse
+# e por isso não desenha o cursor: ele entra na montagem do GIF, na posição registrada. As fotos são desenhadas aqui: nada na tela vem de um computador de verdade.
 # Rode num usuário sem outra janela do Explorer aberta e com o Multility fechado.
 param([Parameter(Mandatory)][string]$Exe, [Parameter(Mandatory)][string]$Ffmpeg, [Parameter(Mandatory)][string]$Saida)
 $ErrorActionPreference = 'Stop'
@@ -7,9 +8,11 @@ $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Saida | Out-Null
 $Saida = (Resolve-Path $Saida).Path
 
-# Extensões à mostra, para se ver o .jpg nascer ao lado do .png.
-Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' HideFileExt 0 -Type DWord
-$pasta = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Viagem'
+# Extensões à mostra, para se ver o .jpg nascer ao lado do .png, e miniaturas, que o Windows Server desliga.
+$avancado = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+Set-ItemProperty $avancado HideFileExt 0 -Type DWord
+Set-ItemProperty $avancado IconsOnly 0 -Type DWord
+$pasta = "$env:SystemDrive\Fotos\Viagem"
 Remove-Item $pasta -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $pasta | Out-Null
 
@@ -38,13 +41,17 @@ Paisagem 'lago.png' '#5AA9E6' '#D9F0FF' '#FFF3B0' '#3D7EA6' '#1F5673' 2
 Paisagem 'serra.png' '#6A4C93' '#FF9F80' '#FFE0A3' '#59407A' '#2E2347' 3
 
 # Movimento com aceleração e freada, como o de uma mão.
+$caminho = [System.Collections.Generic.List[string]]::new()
+$relogio = [Diagnostics.Stopwatch]::StartNew()
 function Deslizar([int]$x, [int]$y, [int]$ms) {
   $de = [System.Windows.Forms.Cursor]::Position
   $t = [Diagnostics.Stopwatch]::StartNew()
   do {
     $p = [Math]::Min(1, $t.ElapsedMilliseconds / $ms)
     $e = $p * $p * (3 - 2 * $p)
-    [Entrada]::SetCursorPos([int]($de.X + ($x - $de.X) * $e), [int]($de.Y + ($y - $de.Y) * $e)) | Out-Null
+    $px = [int]($de.X + ($x - $de.X) * $e); $py = [int]($de.Y + ($y - $de.Y) * $e)
+    [Entrada]::SetCursorPos($px, $py) | Out-Null
+    $caminho.Add("$($relogio.ElapsedMilliseconds);$px;$py")
     [Entrada]::mouse_event(1, 0, 0, 0, $zero)
     Start-Sleep -Milliseconds 12
   } while ($p -lt 1)
@@ -62,6 +69,8 @@ try {
   $janela = (New-Object -ComObject Shell.Application).Windows() | Where-Object { $_.Document.Folder.Self.Path -eq $pasta } | Select-Object -First 1
   $janela.Document.CurrentViewMode = 1
   $janela.Document.IconSize = 128
+  Start-Sleep 2
+  $janela.Refresh()
   Start-Sleep 5
   $itens = ItensDoExplorer 'lago*' -7 0 1038 727
   $r = ($itens | Where-Object { $_.Current.Name -like 'lago*' } | Select-Object -First 1).Current.BoundingRectangle
@@ -71,7 +80,7 @@ try {
   [Entrada]::SetCursorPos(860, 600) | Out-Null
   Start-Sleep 1
 
-  $relogio = [Diagnostics.Stopwatch]::StartNew()
+  $relogio.Restart()
   function Marcar([string]$passo) { "$([int]$relogio.ElapsedMilliseconds) $passo" | Tee-Object -Append "$Saida\eventos.txt" }
   Remove-Item "$Saida\eventos.txt" -ErrorAction SilentlyContinue
   $gravador = Start-Process $Ffmpeg -PassThru -NoNewWindow -ArgumentList (
@@ -92,6 +101,8 @@ try {
   Soltar
   for ($i = 0; $i -lt 40 -and -not (Test-Path "$pasta\lago.jpg"); $i++) { Start-Sleep -Milliseconds 100 }
   Marcar 'pronto'
+  $caminho | Set-Content "$Saida\cursor.csv"
+  Copy-Item "$pasta\lago.png" $Saida # a miniatura que acompanha o cursor no GIF
   if (-not $gravador.WaitForExit(40000)) { throw 'A gravação não terminou.' }
   if (-not (Test-Path "$pasta\lago.jpg")) { throw 'Soltar na fatia não gerou lago.jpg.' }
 }
