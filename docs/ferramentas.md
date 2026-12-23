@@ -4,7 +4,7 @@ Referência completa do que cada ferramenta do Multility faz, com limites, padr�
 
 ## Interface e uso geral
 
-- **Painel** com barra lateral (Início, Conversor, Favoritos, Recentes e as 6 categorias), cartões de ferramentas e estrela para favoritar.
+- **Painel** com barra lateral (Início, Conversor, Favoritos, Recentes e as 6 categorias), ferramentas agrupadas por categoria no Início e estrela para favoritar (aparece ao passar o mouse no cartão).
 - **Busca universal (Ctrl+K)**: digite "comprimir", "pdf", "senha", "juntar pdf"… e Enter abre a ferramenta. Busca sem acentos e com as palavras em qualquer ordem.
 - **Área de soltar universal**: solte arquivos ou pastas na janela; o Multility detecta o tipo e sugere as ferramentas certas. Com uma ferramenta aberta, o que é solto vai para a fila dela.
 - **Ctrl+V**: cola arquivos copiados no Explorer ou uma imagem (print, foto). Imagem colada é salva em `Downloads\Multility`.
@@ -22,7 +22,7 @@ Referência completa do que cada ferramenta do Multility faz, com limites, padr�
 - **Limites:** arraste com o botão principal do mouse. Itens que não são arquivos do disco (anexos do Outlook, conteúdo de um .zip aberto, imagens do navegador) não abrem a roda. O Windows não deixa a roda reagir a programas executados como administrador.
 
 ## Conversor
-- **Aba Conversor** (logo abaixo de Início na barra lateral, ou "conversor" no Ctrl+K): solte um ou vários arquivos de qualquer tipo, misturados. O tipo de cada um é reconhecido sozinho e o painel mostra um bloco por tipo presente na fila, só com os formatos possíveis para ele — por exemplo "Imagens · 3 arquivos → PNG, JPG, WebP…", "Vídeo · 1 arquivo → MP4, WebM… / Só o áudio → MP3, M4A…", "PDF · 2 arquivos → PNG, JPG". Cada arquivo é convertido para o formato escolhido no bloco do seu tipo; arquivos de outros tipos ficam na fila como "Formato não suportado".
+- **Aba Conversor** (logo abaixo de Início na barra lateral, ou "conversor" no Ctrl+K): solte um ou vários arquivos de qualquer tipo, misturados. O tipo de cada um é reconhecido sozinho e o painel mostra um bloco por tipo presente na fila, só com os formatos possíveis para ele — por exemplo "Imagens · 3 arquivos → PNG, JPG, WebP…", "Vídeo · 1 arquivo → MP4, WebM… / Só o áudio → MP3, M4A…", "PDF · 2 arquivos → PNG, JPG". Cada arquivo é convertido para o formato escolhido no bloco do seu tipo; arquivos de outros tipos ficam na fila como "Formato não suportado". Quando há muitos formatos, aparecem os mais usados; os outros ficam em "Mais formatos".
 - Formato inicial de cada tipo: a última escolha (lembrada em `prefs.json`); na primeira vez, imagem → JPG se houver HEIC ou foto RAW, senão PNG; áudio → MP3; vídeo → MP4; PDF → PNG.
 - **PDF → PNG/JPG** gera uma imagem por página (`laudo_p1.png`, `laudo_p2.png`…, 150 dpi); **imagem → PDF** é uma das saídas de imagem.
 - **PDF → Documento** (com o Ghostscript do pacote; sem ele o grupo não aparece): **texto** (`laudo.txt`, UTF-8 com BOM e CRLF para o Bloco de Notas, páginas separadas por linhas em branco; PDF escaneado sem texto sugere o OCR), **PDF/A-2b** para arquivamento (`laudo_pdfa.pdf`, fontes embutidas e perfil sRGB) e **tons de cinza** (`laudo_cinza.pdf`). PDF com senha de abertura: use "Desbloquear PDF" antes.

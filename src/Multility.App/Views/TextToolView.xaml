@@ -53,7 +53,7 @@
                             <TextBox x:Name="ExtraBox" Style="{StaticResource Field}" Height="30"
                                      Text="{Binding AnExtra, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
                             <TextBlock Text="termos separados por vírgula: hospital, nº do prontuário, cidade…" Style="{StaticResource Muted}"
-                                       Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" FontSize="12"
+                                       Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" FontSize="12"
                                        Visibility="{Binding Text, ElementName=ExtraBox, Converter={StaticResource EmptyToVis}}" />
                         </Grid>
                     </DockPanel>
@@ -93,7 +93,7 @@
                 <Grid>
                     <TextBox x:Name="InputBox" Style="{StaticResource TextArea}"
                              Text="{Binding Input, UpdateSourceTrigger=PropertyChanged, Delay=120}" />
-                    <TextBlock Text="{Binding InputPlaceholder}" Style="{StaticResource Muted}" Margin="18,16,0,0" IsHitTestVisible="False"
+                    <TextBlock Text="{Binding InputPlaceholder}" Style="{StaticResource Muted}" Margin="15,11,0,0" IsHitTestVisible="False"
                                Visibility="{Binding Text, ElementName=InputBox, Converter={StaticResource EmptyToVis}}" />
                 </Grid>
             </DockPanel>

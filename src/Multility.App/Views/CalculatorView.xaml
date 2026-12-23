@@ -56,7 +56,7 @@
                                      FontFamily="Cascadia Mono, Consolas"
                                      Text="{Binding Expression, UpdateSourceTrigger=PropertyChanged}"
                                      PreviewKeyDown="OnExprKeyDown" PreviewTextInput="OnExprTextInput" />
-                            <TextBlock Text="ex.: 2^10 + √16 × 3" Style="{StaticResource Muted}" FontSize="18" Margin="16,0,0,0"
+                            <TextBlock Text="ex.: 2^10 + √16 × 3" Style="{StaticResource Muted}" FontSize="18" Margin="15,0,0,0"
                                        VerticalAlignment="Center" IsHitTestVisible="False" FontFamily="Cascadia Mono, Consolas"
                                        Visibility="{Binding Text, ElementName=ExprBox, Converter={StaticResource EmptyToVis}}" />
                         </Grid>

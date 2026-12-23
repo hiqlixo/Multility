@@ -13,7 +13,7 @@
 
         <Border Grid.Column="1" Style="{StaticResource SidePanel}">
             <DockPanel Margin="18,16,18,18">
-                <StackPanel DockPanel.Dock="Bottom">
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
                                Text="Salva uma cópia limpa ao lado do original, com sufixo no nome. O original não muda." />
                     <Button Style="{StaticResource AccentButton}" Content="{Binding RunLabel}" Command="{Binding RunCommand}" />

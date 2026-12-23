@@ -16,7 +16,7 @@
         <!-- Coluna direita: opções -->
         <Border Grid.Column="1" Style="{StaticResource SidePanel}">
             <DockPanel Margin="18,16,18,18">
-                <StackPanel DockPanel.Dock="Bottom">
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
                     <TextBlock Foreground="{StaticResource Danger}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12"
                                Text="{Binding MissingTool}"
                                Visibility="{Binding HasMissingTool, Converter={StaticResource BoolToVis}}" />

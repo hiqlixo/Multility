@@ -20,7 +20,7 @@
                         <Grid>
                             <TextBox x:Name="ValueBox" Style="{StaticResource Field}" Height="48" FontSize="22" Padding="12,0"
                                      Text="{Binding Input, UpdateSourceTrigger=PropertyChanged, Delay=80}" />
-                            <TextBlock Text="Valor" Style="{StaticResource Muted}" FontSize="16" Margin="16,0,0,0" VerticalAlignment="Center"
+                            <TextBlock Text="Valor" Style="{StaticResource Muted}" FontSize="16" Margin="15,0,0,0" VerticalAlignment="Center"
                                        IsHitTestVisible="False"
                                        Visibility="{Binding Text, ElementName=ValueBox, Converter={StaticResource EmptyToVis}}" />
                         </Grid>

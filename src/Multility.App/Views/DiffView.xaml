@@ -29,7 +29,7 @@
                 <Grid>
                     <TextBox x:Name="OldBox" Style="{StaticResource TextArea}"
                              Text="{Binding Old, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
-                    <TextBlock Text="Cole a versão original ou solte um arquivo…" Style="{StaticResource Muted}" Margin="18,16,0,0"
+                    <TextBlock Text="Cole a versão original ou solte um arquivo…" Style="{StaticResource Muted}" Margin="15,11,0,0"
                                IsHitTestVisible="False" Visibility="{Binding Text, ElementName=OldBox, Converter={StaticResource EmptyToVis}}" />
                 </Grid>
             </DockPanel>
@@ -43,7 +43,7 @@
                 <Grid>
                     <TextBox x:Name="NewBox" Style="{StaticResource TextArea}"
                              Text="{Binding New, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
-                    <TextBlock Text="Cole a nova versão…" Style="{StaticResource Muted}" Margin="18,16,0,0"
+                    <TextBlock Text="Cole a nova versão…" Style="{StaticResource Muted}" Margin="15,11,0,0"
                                IsHitTestVisible="False" Visibility="{Binding Text, ElementName=NewBox, Converter={StaticResource EmptyToVis}}" />
                 </Grid>
             </DockPanel>

@@ -71,10 +71,8 @@
     <Geometry x:Key="GeoMaximize">M0.5,0.5 L9.5,0.5 L9.5,9.5 L0.5,9.5 Z</Geometry>
     <Geometry x:Key="GeoRestore">M2.5,0.5 L9.5,0.5 L9.5,7.5 M0.5,2.5 L7.5,2.5 L7.5,9.5 L0.5,9.5 Z</Geometry>
     <Geometry x:Key="GeoClose">M0,0 L10,10 M10,0 L0,10</Geometry>
-    <Geometry x:Key="GeoSearch">M17,10 A7,7 0 1 0 3,10 A7,7 0 1 0 17,10 M15,15 L21,21</Geometry>
     <Geometry x:Key="GeoStar">M12,2 L15,8.6 L22,9.3 L16.8,14 L18.2,21 L12,17.4 L5.8,21 L7.2,14 L2,9.3 L9,8.6 Z</Geometry>
     <Geometry x:Key="GeoBack">M15,5 L8,12 L15,19</Geometry>
-    <Geometry x:Key="GeoUpload">M12,16 L12,4 M7,9 L12,4 L17,9 M4,20 L20,20</Geometry>
 
     <Path x:Key="FolderIcon" x:Shared="False" Data="M1,3 L6,3 L7.5,4.5 L13,4.5 L13,12 L1,12 Z" Width="14" Height="14"
           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" />
@@ -341,7 +339,6 @@
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentSoft}" />
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentStroke}" />
                             <Setter Property="Foreground" Value="{StaticResource Text}" />
-                            <Setter Property="FontWeight" Value="SemiBold" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -443,15 +440,15 @@
         <Setter Property="ContextMenu" Value="{StaticResource EditMenu}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Height" Value="34" />
-        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Padding" Value="9,0" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="Bd" Background="{StaticResource FieldBackground}" BorderBrush="{StaticResource StrokeStrong}"
                             BorderThickness="1" CornerRadius="8">
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
-                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        <!-- O próprio campo aplica o Padding ao conteúdo; repetir aqui dobraria o recuo -->
+                        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -469,7 +466,7 @@
     <!-- Caixa de texto grande (ferramentas de texto): várias linhas, quebra automática, rolagem vertical. -->
     <Style x:Key="TextArea" TargetType="TextBox" BasedOn="{StaticResource Field}">
         <Setter Property="Height" Value="Auto" />
-        <Setter Property="Padding" Value="6,6" />
+        <Setter Property="Padding" Value="12,10" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="AcceptsReturn" Value="True" />
         <Setter Property="AcceptsTab" Value="True" />
@@ -492,15 +489,15 @@
         <Setter Property="SelectionBrush" Value="{StaticResource Accent}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Height" Value="34" />
-        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Padding" Value="9,0" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="PasswordBox">
                     <Border x:Name="Bd" Background="{StaticResource FieldBackground}" BorderBrush="{StaticResource StrokeStrong}"
                             BorderThickness="1" CornerRadius="8">
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
-                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        <!-- O próprio campo aplica o Padding ao conteúdo; repetir aqui dobraria o recuo -->
+                        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -615,19 +612,19 @@
                         <Border Height="4" CornerRadius="2" Background="{StaticResource Glass3}" />
                         <Track x:Name="PART_Track">
                             <Track.DecreaseRepeatButton>
-                                <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+                                <RepeatButton x:Name="Below" Command="Slider.DecreaseLarge" Focusable="False" Background="{StaticResource Accent}">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="4" CornerRadius="2" Background="{StaticResource Accent}" />
+                                            <Border Height="4" CornerRadius="2" Background="{TemplateBinding Background}" />
                                         </ControlTemplate>
                                     </RepeatButton.Template>
                                 </RepeatButton>
                             </Track.DecreaseRepeatButton>
                             <Track.IncreaseRepeatButton>
-                                <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+                                <RepeatButton x:Name="Above" Command="Slider.IncreaseLarge" Focusable="False" Background="Transparent">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border Background="Transparent" />
+                                            <Border Height="4" CornerRadius="2" Background="{TemplateBinding Background}" />
                                         </ControlTemplate>
                                     </RepeatButton.Template>
                                 </RepeatButton>
@@ -637,6 +634,13 @@
                             </Track.Thumb>
                         </Track>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <!-- Invertido (qualidade do vídeo): a cor continua enchendo da esquerda até o botão -->
+                        <Trigger Property="IsDirectionReversed" Value="True">
+                            <Setter TargetName="Below" Property="Background" Value="Transparent" />
+                            <Setter TargetName="Above" Property="Background" Value="{StaticResource Accent}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

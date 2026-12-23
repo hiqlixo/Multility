@@ -14,7 +14,7 @@
     <!-- Program.Main (e não o Main gerado do App.xaml): entrega arquivos à instância aberta sem carregar o WPF. -->
     <StartupObject>Multility.App.Program</StartupObject>
     <Product>Multility</Product>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Copyright>Copyright © 2026 hiqlixo. Licença AGPL-3.0.</Copyright>
     <!-- Só as traduções pt-BR do .NET/WPF/WinForms (o app é todo em português): pacote ~15 MB menor. -->
     <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>

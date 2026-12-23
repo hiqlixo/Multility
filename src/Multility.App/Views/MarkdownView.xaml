@@ -35,7 +35,7 @@
             <Grid Grid.Column="0">
                 <TextBox x:Name="Editor" Style="{StaticResource TextArea}" FontFamily="Cascadia Mono, Consolas" FontSize="13"
                          Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" TextChanged="OnTextChanged" />
-                <TextBlock Style="{StaticResource Muted}" Margin="18,16,0,0" IsHitTestVisible="False" FontFamily="Cascadia Mono, Consolas"
+                <TextBlock Style="{StaticResource Muted}" Margin="15,11,0,0" IsHitTestVisible="False" FontFamily="Cascadia Mono, Consolas"
                            Visibility="{Binding Text, ElementName=Editor, Converter={StaticResource EmptyToVis}}"
                            Text="# Título&#10;&#10;Texto com **negrito**, *itálico* e [links](https://…).&#10;&#10;- itens&#10;- [ ] tarefas&#10;&#10;| tabela | simples |&#10;|---|---|" />
             </Grid>

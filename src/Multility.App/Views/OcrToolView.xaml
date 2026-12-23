@@ -13,7 +13,7 @@
 
         <Border Grid.Column="1" Style="{StaticResource SidePanel}">
             <DockPanel Margin="18,16,18,18">
-                <StackPanel DockPanel.Dock="Bottom">
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
                     <TextBlock Foreground="{StaticResource Danger}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12"
                                Visibility="{Binding TesseractMissing, Converter={StaticResource BoolToVis}}"
                                Text="Tesseract não encontrado. Mantenha a pasta &quot;tesseract&quot; ao lado do Multility.exe." />
