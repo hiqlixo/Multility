@@ -24,7 +24,7 @@
                 <Path Style="{StaticResource IconPath}" Data="{x:Static local:Icons.Convert}" Stroke="{StaticResource TextMuted}" />
             </Viewbox>
             <TextBlock Text="Nenhuma conversão por enquanto" FontSize="15" FontWeight="SemiBold" TextAlignment="Center" Margin="0,14,0,0" />
-            <TextBlock Text="Clique com o botão direito em um arquivo no Explorer e escolha o formato em Multility."
+            <TextBlock Text="Clique com o botão direito em um arquivo no Explorer e use “Converter com o Multility”."
                        Style="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0" />
         </StackPanel>
 

@@ -28,7 +28,7 @@
                     <TextBlock Text="{Binding OptionsError}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,10"
                                Visibility="{Binding HasOptionsError, Converter={StaticResource BoolToVis}}">
                         <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                            <Style TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="{StaticResource Danger}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding OptionsErrorIsHint}" Value="True">
