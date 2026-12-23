@@ -204,9 +204,8 @@ public static class PdfOps
     /// <summary>Miniatura PNG de uma página (índice a partir de 0), cabendo em <paramref name="maxPixels"/>.</summary>
     public static byte[] Thumbnail(byte[] pdf, int pageIndex, int maxPixels = 220)
     {
-        using var ms = new MemoryStream();
-        PDFtoImage.Conversion.SavePng(ms, pdf, pageIndex, options: ThumbnailOptions(maxPixels));
-        return ms.ToArray();
+        using var bitmap = PDFtoImage.Conversion.ToImage(pdf, page: pageIndex, options: ThumbnailOptions(maxPixels));
+        return ThumbnailPng(bitmap, maxPixels);
     }
 
     /// <summary>
@@ -226,8 +225,7 @@ public static class PdfOps
             {
                 if (!pages.MoveNext()) yield break;
                 using var bitmap = pages.Current;
-                using var data = bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
-                png = data.ToArray();
+                png = ThumbnailPng(bitmap, maxPixels);
             }
             catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
             {
@@ -237,9 +235,20 @@ public static class PdfOps
         }
     }
 
+    /// <summary>Página deitada sai mais larga que a caixa (só a altura é pedida): reduz sem deformar.</summary>
+    private static byte[] ThumbnailPng(SkiaSharp.SKBitmap bitmap, int maxPixels)
+    {
+        var height = Math.Max(1, (int)Math.Round((double)bitmap.Height * maxPixels / bitmap.Width));
+        using var smaller = bitmap.Width > maxPixels
+            ? bitmap.Resize(new SkiaSharp.SKImageInfo(maxPixels, height), new SkiaSharp.SKSamplingOptions(SkiaSharp.SKCubicResampler.Mitchell))
+            : null;
+        using var data = (smaller ?? bitmap).Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    // Só a altura: com largura e altura juntas o PDFtoImage ignora a proporção e deforma a página num quadrado.
     private static PDFtoImage.RenderOptions ThumbnailOptions(int maxPixels) => new()
     {
-        Width = maxPixels,
         Height = maxPixels,
         WithAspectRatio = true,
         WithAnnotations = true,
