@@ -116,9 +116,16 @@ internal static class FrameDiagnostics
         }
 
         // Aba Conversor: estado, erro e aviso de cada arquivo (no CI, o motivo de um PDF do WebView2 não ter saído).
-        if (window.ViewModel.CurrentTool is ViewModels.ConverterViewModel converter)
+        // Conversões rápidas (--convert=): o mesmo.
+        var jobs = window.ViewModel.CurrentTool switch
         {
-            foreach (var job in converter.Jobs)
+            ViewModels.ConverterViewModel converter => converter.Jobs,
+            ViewModels.QuickConvertViewModel quick => quick.Jobs,
+            _ => null,
+        };
+        if (jobs is not null)
+        {
+            foreach (var job in jobs)
             {
                 sb.AppendLine($"job: {job.Name} | {job.State} | {job.Status} | {job.Error?.ReplaceLineEndings(" ")} | {job.Warning?.ReplaceLineEndings(" ")}");
             }

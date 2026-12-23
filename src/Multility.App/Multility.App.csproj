@@ -11,6 +11,8 @@
     <Nullable>enable</Nullable>
     <AssemblyName>Multility</AssemblyName>
     <RootNamespace>Multility.App</RootNamespace>
+    <!-- Program.Main (e não o Main gerado do App.xaml): entrega arquivos à instância aberta sem carregar o WPF. -->
+    <StartupObject>Multility.App.Program</StartupObject>
     <Product>Multility</Product>
     <Version>1.1.0</Version>
     <Copyright>Copyright © 2026 hiqlixo. Licença AGPL-3.0.</Copyright>

@@ -78,13 +78,22 @@ jobs:
           Copy-Item versoes.json saida/
           Get-ChildItem saida | Format-Table Name, @{ n = 'MB'; e = { '{0:N0}' -f ($_.Length / 1MB) } }
 
-      - name: Instalar, testar, atualizar e desinstalar (com auditoria de rede)
+      # Daqui até "Conferir" o Windows registra toda conexão aberta, com o programa que a abriu.
+      - name: Iniciar a auditoria de rede
         shell: pwsh
-        run: |
-          ./.github/scripts/auditar-rede.ps1 -Iniciar
-          ./.github/scripts/testar-instalador.ps1 -Instalador saida\Multility-Setup.exe
-          if ($LASTEXITCODE) { exit 1 }
-          ./.github/scripts/auditar-rede.ps1 -Conferir
+        run: ./.github/scripts/auditar-rede.ps1 -Iniciar
+
+      - name: Testar o menu do botão direito do Explorer
+        shell: pwsh
+        run: ./.github/scripts/testar-menu-explorer.ps1 -Exe publish\Multility.exe
+
+      - name: Instalar, testar o pacote, atualizar e desinstalar
+        shell: pwsh
+        run: ./.github/scripts/testar-instalador.ps1 -Instalador saida\Multility-Setup.exe
+
+      - name: Conferir que nada acessou a rede
+        shell: pwsh
+        run: ./.github/scripts/auditar-rede.ps1 -Conferir
 
       - uses: actions/upload-artifact@v7
         with:

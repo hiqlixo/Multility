@@ -14,6 +14,10 @@ function Instalar {
 function Conferir($condicao, [string]$texto) { if ($condicao) { "ok: $texto" } else { throw "Falhou: $texto" } }
 function Abertos { @(Get-Process Multility -ErrorAction SilentlyContinue).Count }
 
+function MenuDoExplorer {
+  [bool](Get-ChildItem 'HKCU:\Software\Classes\SystemFileAssociations' -Recurse -ErrorAction SilentlyContinue | Where-Object Name -match 'Multility' | Select-Object -First 1)
+}
+
 Instalar
 $exe = Join-Path $pasta 'Multility.exe'
 Conferir (Test-Path $exe) 'Multility.exe em %LOCALAPPDATA%\Programs\Multility'
@@ -22,6 +26,8 @@ Conferir ((New-Object -ComObject WScript.Shell).CreateShortcut($atalho).TargetPa
 $origem = Get-ChildItem publish -Recurse -File
 $faltam = @($origem | Where-Object { -not (Test-Path (Join-Path $pasta ([IO.Path]::GetRelativePath("$PWD\publish", $_.FullName)))) })
 Conferir ($faltam.Count -eq 0) "todos os $($origem.Count) arquivos do pacote"
+
+Conferir (MenuDoExplorer) 'menu do botão direito ligado'
 
 # O app fica na bandeja durante os testes: também entra na auditoria de rede.
 Start-Process $exe -ArgumentList '--tray'
@@ -45,5 +51,6 @@ Conferir ((Abertos) -eq 0) 'desinstalar fecha o app'
 if (Test-Path $pasta) { Get-ChildItem $pasta -Recurse | Select-Object -First 20 FullName }
 Conferir (-not (Test-Path $pasta)) 'pasta do programa apagada'
 Conferir (-not (Test-Path $atalho)) 'atalho apagado'
+Conferir (-not (MenuDoExplorer)) 'menu do botão direito desligado'
 Conferir (Test-Path (Join-Path $prefs 'teste-ci.json')) 'preferências mantidas'
 Remove-Item (Join-Path $prefs 'teste-ci.json')

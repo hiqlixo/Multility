@@ -26,6 +26,7 @@ Converte, comprime e organiza imagens, PDFs, áudio, vídeo e textos sem enviar 
 - **Ctrl+V** cola arquivos copiados no Explorer ou um print direto no app.
 - **Nunca sobrescreve**: o resultado sai ao lado do original, com sufixo (`exame_juntado.pdf`, `foto_comprimida.png`).
 - **Processamento em lote**, com fila e progresso por arquivo.
+- **Botão direito no Explorer**: converta sem abrir o app, em **Converter com o Multility** ([como ligar](docs/ferramentas.md#menu-do-botão-direito-do-explorer)).
 - **Favoritos, recentes e ícone na bandeja** para deixar o app sempre à mão.
 
 ## Conversor
@@ -122,7 +123,7 @@ Requer Windows 11 de 64 bits. O instalador já traz tudo de que o app precisa, n
 <summary><b>Atualizar, desinstalar e versão portátil</b></summary>
 
 - **Atualizar**: o app não procura versões novas, porque não acessa a internet. Quando quiser, baixe o instalador mais recente e abra-o; ele substitui a versão anterior e mantém favoritos e recentes.
-- **Abrir com o Windows, já na bandeja**: marque essa opção no instalador.
+- **Abrir com o Windows, já na bandeja**, e **menu do botão direito do Explorer**: são opções do instalador.
 - **Desinstalar**: Configurações → Aplicativos → Multility. Os favoritos e recentes ficam em `%APPDATA%\Multility`; apague a pasta se quiser.
 - **Portátil**: baixe `Multility-portatil.zip` na [página de versões](https://github.com/hiqlixo/Multility/releases/latest), descompacte numa pasta sua e abra o `Multility.exe`, mantendo os arquivos juntos.
 

@@ -45,6 +45,16 @@ Referência completa do que cada ferramenta do Multility faz, com limites, padr�
 - Fica na bandeja do sistema; fechar a janela só a esconde. Clique direito no ícone → Sair (pede confirmação se ainda houver arquivos sendo processados).
 - Instância única: `Multility.exe arquivo1 arquivo2` envia os arquivos para a janela já aberta.
 
+## Menu do botão direito do Explorer
+
+- **Ligar ou desligar**: é uma opção do instalador; depois, clique com o botão direito no ícone da bandeja → **Mostrar no botão direito do Explorer**. Vale só para o seu usuário e não pede administrador.
+- **Usar**: no arquivo, botão direito → **Mostrar mais opções** → **Converter com o Multility** → formato. **Shift + botão direito** (ou Shift+F10 com o arquivo selecionado) abre direto o menu completo. O Windows 11 só põe no primeiro menu programas com pacote assinado, e o Multility não é assinado.
+- O submenu mostra os formatos mais usados do tipo, sem o que o arquivo já tem. **Abrir no Multility** leva o arquivo para a janela, com todos os formatos e ferramentas.
+- Converte em segundo plano, com as opções padrão (qualidade 80%, sem metadados), ao lado do original e sem sobrescrever. Um aviso mostra o resultado; clicar nele abre **Conversões rápidas**, com o andamento e o motivo de cada erro (também no menu da bandeja).
+- Vários arquivos de uma vez: até 100 (limite do Windows para este tipo de menu). Arquivos selecionados que não aceitam o formato escolhido ficam de fora.
+- Se a pasta do Multility mudar de lugar, abra o app uma vez e o menu se corrige.
+- Linha de comando: `Multility.exe --convert=jpg "foto.heic"` converte direto; `--register-explorer-menu` e `--unregister-explorer-menu` ligam e desligam o menu (usados pelo instalador).
+
 ## Imagens
 - **Comprimir imagem** (qualidade, manter formato ou converter para JPG/WebP, reduzir o lado maior; PNG otimizado e com paleta abaixo de 90%). Se não reduzir, nada é criado.
 - **Redimensionar** (lado maior, largura ou porcentagem; nunca amplia por medida), **Recortar** em proporção fixa (1:1, 4:3, 3:4, 16:9, 9:16, 3:2, A4), **Girar e espelhar**.

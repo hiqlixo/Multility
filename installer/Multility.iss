@@ -39,6 +39,7 @@ RestartApplications=no
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Tasks]
+Name: "explorer"; Description: "Adicionar ""Converter com o Multility"" ao menu do botão direito do Explorer"
 Name: "desktop"; Description: "Criar atalho na Área de Trabalho"; Flags: unchecked
 Name: "iniciar"; Description: "Abrir com o Windows, já na bandeja (a roda de formatos só funciona com o Multility aberto)"; Flags: unchecked
 
@@ -51,7 +52,12 @@ Name: "{autodesktop}\Multility"; Filename: "{app}\Multility.exe"; Tasks: desktop
 Name: "{userstartup}\Multility"; Filename: "{app}\Multility.exe"; Parameters: "--tray"; Tasks: iniciar
 
 [Run]
+; O próprio app grava e apaga as chaves do menu, só em HKCU.
+Filename: "{app}\Multility.exe"; Parameters: "--register-explorer-menu"; StatusMsg: "Adicionando ao menu do botão direito..."; Tasks: explorer
 Filename: "{app}\Multility.exe"; Description: "Abrir o Multility"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{app}\Multility.exe"; Parameters: "--unregister-explorer-menu"; RunOnceId: "MenuDoExplorer"
 
 [UninstallDelete]
 ; Só o que o app recria sozinho. Favoritos, recentes e rascunhos (%APPDATA%\Multility) ficam.
