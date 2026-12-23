@@ -1,10 +1,10 @@
-name: build
+name: Testes no Windows
 
 on:
   push:
     branches: [main]
   pull_request:
-  # Release: Actions → build → Run workflow na main, com "publicar" marcado. A versão vem do Multility.App.csproj.
+  # Release: Actions → Testes no Windows → Run workflow na main, com "publicar" marcado. A versão vem do Multility.App.csproj.
   workflow_dispatch:
     inputs:
       publicar:

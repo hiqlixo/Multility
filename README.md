@@ -1,59 +1,88 @@
 <div align="center">
 
-<img src="assets/Multility-256.png" width="112" alt="Ícone do Multility">
+<img src="assets/Multility-256.png" alt="" width="96">
 
 # Multility
 
-**43 ferramentas para arquivos do dia a dia num app só, 100% offline, para Windows 11.**
+**43 ferramentas para imagens, PDFs, áudio, vídeo e textos, num app só, no Windows 11.**<br>
+Grátis, de código aberto, sem conta e sem nenhuma conexão com a internet.
 
-[![build](https://github.com/hiqlixo/Multility/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/hiqlixo/Multility/actions/workflows/build.yml)
+[![Versão](https://img.shields.io/github/v/release/hiqlixo/Multility?label=vers%C3%A3o&color=E2703A)](https://github.com/hiqlixo/Multility/releases/latest)
+[![Testes no Windows](https://github.com/hiqlixo/Multility/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/hiqlixo/Multility/actions/workflows/build.yml)
+![Windows 11, 64 bits](https://img.shields.io/badge/Windows%2011-64%20bits-E2703A)
+[![Licença AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-E2703A)](LICENSE)
 
-**[Baixar o instalador](https://github.com/hiqlixo/Multility/releases/latest/download/Multility-Setup.exe)** · Windows 11 (64 bits) · gratuito, licença AGPL-3.0
+### [⬇ Baixar para Windows](https://github.com/hiqlixo/Multility/releases/latest/download/Multility-Setup.exe)
 
-[Roda de formatos](#roda-de-formatos) · [Ferramentas](#ferramentas) · [Formatos](#formatos-do-conversor) · [Instalar](#instalar) · [Privacidade](#privacidade) · [Desenvolvimento](#desenvolvimento)
+[Recursos](#recursos) · [Ferramentas](#as-43-ferramentas) · [Instalar](#instalar) · [Atalhos](#atalhos) · [Privacidade](#privacidade) · [Guia completo](docs/ferramentas.md)
 
-<img src="docs/imagens/inicio.png" width="860" alt="Tela inicial do Multility: barra lateral com as categorias, área para soltar arquivos e ferramentas agrupadas por categoria">
+<img src="docs/imagens/roda.gif" alt="Uma foto PNG é arrastada no Explorer; com um toque em Shift, a roda de formatos abre no cursor; a foto é solta em JPG e o arquivo novo aparece ao lado do original" width="840">
 
 </div>
 
-Converte, comprime e organiza imagens, PDFs, áudio, vídeo e textos sem enviar nada para a internet: todo o processamento é feito no próprio computador.
+O Multility converte, comprime, junta e organiza os arquivos do dia a dia no próprio computador. Solte um arquivo na janela e ele mostra o que dá para fazer; ou nem abra a janela e converta direto do Explorer. O resultado sai ao lado do original, com outro nome, e nada é sobrescrito.
 
-## Destaques
+## Recursos
 
-- **Solte qualquer arquivo**: o app reconhece o tipo e sugere as ferramentas certas.
-- **[Roda de formatos](#roda-de-formatos)**: arraste, toque Shift e solte no formato desejado, sem abrir a janela.
-- **Busca universal com Ctrl+K**: digite "comprimir", "senha" ou "juntar pdf" e tecle Enter.
-- **Ctrl+V** cola arquivos copiados no Explorer ou um print direto no app.
-- **Nunca sobrescreve**: o resultado sai ao lado do original, com sufixo (`contrato_juntado.pdf`, `foto_comprimida.png`).
-- **Processamento em lote**, com fila e progresso por arquivo.
-- **Botão direito no Explorer**: converta sem abrir o app, em **Converter com o Multility** ([como ligar](docs/ferramentas.md#menu-do-botão-direito-do-explorer)).
-- **Favoritos, recentes e ícone na bandeja** para deixar o app sempre à mão.
+### Converta sem abrir o app
 
-## Roda de formatos
+Arraste arquivos no Explorer, toque **Shift** e solte no formato que quiser, como na animação acima. As opções mudam conforme o tipo do arquivo, e **Mais** abre o app com todas as ferramentas que servem para ele. Quem prefere o botão direito tem o menu **Converter com o Multility**.
 
-Com o Multility aberto ou na bandeja, arraste arquivos no Explorer, toque **Shift** e solte no formato desejado.
+### Tipos diferentes na mesma fila
 
-<div align="center">
-<img src="docs/imagens/roda.gif" width="860" alt="Uma foto PNG é arrastada no Explorer; ao tocar Shift, a roda de formatos aparece no cursor; a foto é solta em JPG e o arquivo novo surge ao lado do original">
-</div>
+Misture fotos, vídeos, áudios, PDFs e legendas. O Conversor mostra um bloco para cada tipo, só com os formatos possíveis, e converte tudo de uma vez.
 
-- O arquivo convertido sai ao lado do original, que não muda, e um aviso no canto da tela mostra o resultado.
-- Os formatos mudam conforme o tipo: imagem, vídeo, áudio, PDF, legenda ou texto.
-- **Mais** abre o app com todas as ferramentas que servem para os arquivos.
-- Para desistir, solte no centro da roda ou tecle Esc.
-- A tecla pode ser Shift, Ctrl ou Alt: clique com o botão direito no ícone da bandeja → **Roda ao arrastar arquivos**.
+![Conversor: uma foto, um vídeo e um PDF na mesma fila, cada um com o seu formato de saída, convertidos juntos](docs/imagens/conversor.gif)
 
-Mais em [Ferramentas em detalhe](docs/ferramentas.md#roda-de-formatos-ao-arrastar).
+### A ferramenta certa em duas teclas
 
-## Conversor
+**Ctrl+K** abre a busca em qualquer tela. Escreva o que quer fazer, com ou sem acento e em qualquer ordem, e tecle Enter.
 
-Solte arquivos de tipos diferentes na mesma fila. O painel mostra um bloco para cada tipo, só com os formatos possíveis, e tudo é convertido de uma vez.
+![Busca: "juntar pdf" abre Juntar PDF, e "senha" abre o gerador de senhas](docs/imagens/busca.gif)
 
-<div align="center">
-<img src="docs/imagens/conversor.png" width="860" alt="Conversor com uma imagem, um vídeo e um PDF na mesma fila, já convertidos, e os formatos de saída à direita">
-</div>
+### PDF do jeito que você precisa
 
-## Ferramentas
+Arraste, gire e exclua páginas pelas miniaturas. Também dá para juntar, dividir, comprimir, numerar, pôr marca d'água, proteger com senha e desbloquear.
+
+![Organizar PDF: a página deitada é girada, a em branco é excluída, outra muda de lugar e uma cópia é salva](docs/imagens/organizar.gif)
+
+### Texto de PDFs escaneados e fotos
+
+O OCR lê português e inglês no próprio PC e devolve um PDF igual ao original, em que dá para pesquisar e copiar o texto.
+
+![OCR com opções de idioma e qualidade e dois arquivos concluídos](docs/imagens/pdf-ocr.png)
+
+### Vídeo que cabe na mensagem
+
+Comprima com predefinições para WhatsApp e e-mail ou diga o tamanho máximo em MB. Dá também para aparar, transformar em GIF, extrair o áudio e normalizar o volume.
+
+![Comprimir vídeo com predefinições e um vídeo 80% menor](docs/imagens/video-comprimir.png)
+
+### E mais
+
+- **Comparar textos:** o que mudou entre duas versões, por linha e por palavra.
+- **Editor Markdown:** prévia ao lado e exportação para HTML; o Conversor gera o PDF.
+- **QR Code:** gera e lê links, Wi-Fi, e-mail, telefone e WhatsApp.
+- **Datas e idade:** dias úteis com os feriados nacionais.
+- **Remover metadados:** localização, câmera e autor saem de fotos, PDFs e arquivos do Office.
+- **Anonimizar texto:** troca nomes, CPF, telefone, e-mail e datas por marcadores.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/imagens/texto-comparar.png" alt="Comparar textos com as linhas removidas em vermelho e as adicionadas em verde"></td>
+    <td width="50%"><img src="docs/imagens/texto-markdown.png" alt="Editor Markdown com o texto à esquerda e a prévia à direita"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/imagens/qr-code.png" alt="QR Code gerado a partir de um link, com prévia"></td>
+    <td width="50%"><img src="docs/imagens/datas-uteis.png" alt="Cálculo de dias úteis entre duas datas, com os feriados do período"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/imagens/calculadora.png" alt="Calculadora científica com histórico"></td>
+    <td width="50%"><img src="docs/imagens/senhas.png" alt="Gerador de senhas com medidor de força"></td>
+  </tr>
+</table>
+
+## As 43 ferramentas
 
 | Categoria | Ferramentas |
 |---|---|
@@ -64,59 +93,11 @@ Solte arquivos de tipos diferentes na mesma fila. O painel mostra um bloco para 
 | **Utilidades** (5) | Conversor, conversor de unidades, datas e idade, QR Code, calculadora científica |
 | **Segurança** (4) | Gerador de senhas, hash de arquivo, remover metadados, anonimizar texto |
 
-O comportamento de cada uma, com limites e opções, está em [Ferramentas em detalhe](docs/ferramentas.md).
+O [guia completo](docs/ferramentas.md) explica cada uma, com limites e opções.
 
-### PDF, imagens e mídia
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/imagens/pdf-juntar.png" alt="Juntar PDF com um PDF e duas imagens na fila"></td>
-    <td width="50%"><img src="docs/imagens/pdf-ocr.png" alt="OCR com opções de idioma e qualidade e dois arquivos concluídos"></td>
-  </tr>
-  <tr>
-    <td><b>Juntar PDF</b>: une PDFs e imagens na ordem da fila.</td>
-    <td><b>OCR</b>: deixa PDFs escaneados e fotos pesquisáveis, em português e inglês.</td>
-  </tr>
-  <tr>
-    <td><img src="docs/imagens/imagem-marca-dagua.png" alt="Marca d'água em imagem com texto, posição e opacidade"></td>
-    <td><img src="docs/imagens/video-comprimir.png" alt="Comprimir vídeo com predefinições e um vídeo 80% menor"></td>
-  </tr>
-  <tr>
-    <td><b>Marca d'água</b>: texto no canto, no centro ou repetido.</td>
-    <td><b>Comprimir vídeo</b>: predefinições para WhatsApp e e-mail, ou limite em MB.</td>
-  </tr>
-</table>
-
-### Texto, utilidades e segurança
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/imagens/texto-comparar.png" alt="Comparar textos com as linhas removidas em vermelho e as adicionadas em verde"></td>
-    <td width="50%"><img src="docs/imagens/texto-markdown.png" alt="Editor Markdown com o texto à esquerda e a prévia à direita"></td>
-  </tr>
-  <tr>
-    <td><b>Comparar textos</b>: diferenças por linha e por palavra.</td>
-    <td><b>Editor Markdown</b>: prévia ao lado e exportação para HTML.</td>
-  </tr>
-  <tr>
-    <td><img src="docs/imagens/qr-code.png" alt="QR Code gerado a partir de um link, com prévia"></td>
-    <td><img src="docs/imagens/datas-uteis.png" alt="Cálculo de dias úteis entre duas datas, com os feriados do período"></td>
-  </tr>
-  <tr>
-    <td><b>QR Code</b>: gera e lê links, Wi-Fi, e-mail, telefone e WhatsApp.</td>
-    <td><b>Datas e idade</b>: dias úteis com os feriados nacionais.</td>
-  </tr>
-  <tr>
-    <td><img src="docs/imagens/calculadora.png" alt="Calculadora científica com histórico"></td>
-    <td><img src="docs/imagens/senhas.png" alt="Gerador de senhas com medidor de força"></td>
-  </tr>
-  <tr>
-    <td><b>Calculadora</b>: científica, com resultado ao vivo e histórico.</td>
-    <td><b>Gerador de senhas</b>: senhas ou frases-senha, com a força em bits.</td>
-  </tr>
-</table>
-
-## Formatos do Conversor
+<details>
+<summary><b>Formatos do Conversor</b></summary>
+<br>
 
 | Tipo | Entrada | Saída |
 |---|---|---|
@@ -127,56 +108,82 @@ O comportamento de cada uma, com limites e opções, está em [Ferramentas em de
 | **Legenda** | SRT, WebVTT, ASS/SSA | SRT, VTT, ASS |
 | **Dados e texto** | CSV, TSV, JSON, TXT, Markdown, HTML | CSV ↔ JSON, TXT em UTF-8 ou ANSI, Markdown/HTML → PDF, Markdown → HTML |
 
+</details>
+
 ## Instalar
 
-Requer Windows 11 de 64 bits. O instalador já traz tudo de que o app precisa, não pede administrador e não baixa nada da internet.
+1. Baixe o **[Multility-Setup.exe](https://github.com/hiqlixo/Multility/releases/latest/download/Multility-Setup.exe)**. Não precisa de conta no GitHub.
+2. Abra o arquivo. O Windows avisa "O Windows protegeu o computador", porque o Multility não tem assinatura digital paga: clique em **Mais informações → Executar assim mesmo**.
+3. Avance o instalador. Ele não pede senha de administrador, e tudo de que o app precisa já vai junto.
+4. O Multility aparece no Menu Iniciar. Fechar a janela o deixa na bandeja, perto do relógio, pronto para a roda de formatos.
 
-1. Baixe o **[Multility-Setup.exe](https://github.com/hiqlixo/Multility/releases/latest/download/Multility-Setup.exe)** (não precisa de conta no GitHub).
-2. Abra o arquivo. Como ele não é assinado, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações → Executar assim mesmo**.
-3. Siga o assistente. O **Multility** aparece no Menu Iniciar.
+**Requisito:** Windows 11 de 64 bits.
 
 <details>
-<summary><b>Atualizar, desinstalar e versão portátil</b></summary>
+<summary><b>O Windows ou o antivírus bloqueou</b></summary>
+<br>
 
-- **Atualizar**: o app não procura versões novas, porque não acessa a internet. Quando quiser, baixe o instalador mais recente e abra-o; ele substitui a versão anterior e mantém favoritos e recentes.
-- **Abrir com o Windows, já na bandeja**, e **menu do botão direito do Explorer**: são opções do instalador.
-- **Desinstalar**: Configurações → Aplicativos → Multility. Os favoritos e recentes ficam em `%APPDATA%\Multility`; apague a pasta se quiser.
-- **Portátil**: baixe `Multility-portatil.zip` na [página de versões](https://github.com/hiqlixo/Multility/releases/latest), descompacte numa pasta sua e abra o `Multility.exe`, mantendo os arquivos juntos.
+- Um programa novo e sem assinatura pode ser barrado por precaução. O código está todo aqui para conferir, e o SHA-256 de cada arquivo está em `SHA256SUMS.txt`, na [página da versão](https://github.com/hiqlixo/Multility/releases/latest).
+- Com o Controle Inteligente de Aplicativos do Windows ligado, o Windows bloqueia o instalador sem dar opção.
 
 </details>
 
+<details>
+<summary><b>Atualizar</b></summary>
+<br>
+
+O Multility não usa a internet, então não avisa quando sai versão nova. Confira nas [versões](https://github.com/hiqlixo/Multility/releases) quando quiser e rode o instalador novo por cima: favoritos e recentes ficam.
+
+</details>
+
+<details>
+<summary><b>Usar sem instalar</b></summary>
+<br>
+
+Baixe `Multility-portatil.zip` na [versão mais recente](https://github.com/hiqlixo/Multility/releases/latest), descompacte numa pasta sua e abra o `Multility.exe`, mantendo os arquivos juntos.
+
+</details>
+
+<details>
+<summary><b>Desinstalar</b></summary>
+<br>
+
+Configurações do Windows → Aplicativos → Multility → Desinstalar. Favoritos e recentes ficam em `%APPDATA%\Multility`; apague a pasta se quiser.
+
+</details>
+
+## Atalhos
+
+| Atalho | O que faz |
+| --- | --- |
+| <kbd>Shift</kbd> durante um arraste | Abrir a roda de formatos (de novo, fecha) |
+| <kbd>Ctrl</kbd> <kbd>K</kbd> | Buscar uma ferramenta |
+| <kbd>Ctrl</kbd> <kbd>V</kbd> | Colar arquivos copiados no Explorer ou um print |
+| <kbd>Esc</kbd> | Voltar ou fechar a busca |
+| <kbd>Delete</kbd> | Excluir as páginas selecionadas, em Organizar PDF |
+| <kbd>Ctrl</kbd> <kbd>S</kbd> | Salvar, no editor Markdown |
+| <kbd>Shift</kbd> e botão direito, no Explorer | Ir direto ao menu **Converter com o Multility** |
+
+A tecla da roda pode ser Shift, Ctrl ou Alt, ou nenhuma: clique com o botão direito no ícone da bandeja → **Roda ao arrastar arquivos**.
+
 ## Privacidade
 
-- **O Multility não acessa a internet.** Os arquivos são processados no computador e nunca são enviados; não há coleta de dados nem busca de atualizações.
-- FFmpeg, ImageMagick, WebView2 e os outros motores rodam com a rede bloqueada. Se um documento HTML ou Markdown citar uma imagem da internet, ela fica de fora do PDF e o app avisa.
-- A cada mudança no código, um teste no Windows registra as conexões durante a instalação e o uso, e falha se o Multility ou um dos motores abrir alguma.
-- A roda de formatos não usa gancho de teclado: o app consulta o botão do mouse e, só enquanto ele está apertado, a tecla escolhida.
-- Links clicados na prévia do editor Markdown abrem no seu navegador, fora do app.
-- Preferências ficam em `%APPDATA%\Multility\prefs.json` e erros inesperados, só em `%LOCALAPPDATA%\Multility\erros.log`.
+- **Nenhuma conexão.** O Multility não envia nada, não procura atualizações e não tem telemetria nem conta. A cada mudança no código, um [teste no Windows](.github/scripts/auditar-rede.ps1) instala e usa o app, registra as conexões e reprova se houver alguma.
+- **Motores sem rede.** FFmpeg, Ghostscript, Tesseract e os outros rodam com a rede bloqueada. Se um documento HTML ou Markdown citar uma imagem da internet, ela fica de fora do PDF e o app avisa.
+- **Sem vigiar o teclado.** A roda não usa gancho de teclado: o app consulta o botão do mouse e, só enquanto ele está apertado, a tecla escolhida.
+- **Tudo no seu PC.** Preferências ficam em `%APPDATA%\Multility\prefs.json` e erros inesperados, em `%LOCALAPPDATA%\Multility\erros.log`.
+- **Links abrem fora.** Um link clicado na prévia do editor Markdown abre no seu navegador, fora do app.
 
-## Desenvolvimento
+## Desenvolver
 
-| Pasta | Conteúdo |
-|---|---|
-| `src/Multility.Core` | Motor de conversão, multiplataforma e testável |
-| `src/Multility.App` | App WPF (.NET 10) para Windows |
-| `tests/Multility.Core.Tests` | Testes do motor (xUnit) |
+C# e WPF no .NET 10.
 
-```
+```powershell
+dotnet build Multility.slnx
 dotnet test tests/Multility.Core.Tests
-dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=none -o publish
 ```
 
-- **Programas externos**: `.github/scripts/baixar-ferramentas.ps1` baixa FFmpeg, QPDF, Ghostscript e Tesseract. Coloque-os nas subpastas `ffmpeg\`, `qpdf\`, `ghostscript\` e `tesseract\` ao lado do executável (o Tesseract com a pasta `tessdata` e os modelos `por` e `eng`) ou defina `MULTILITY_FFMPEG`, `MULTILITY_QPDF`, `MULTILITY_GHOSTSCRIPT` e `MULTILITY_TESSERACT`.
-- **Testes no Linux**: os de OCR usam os pacotes `tesseract-ocr` e `tesseract-ocr-por` e são pulados sem o Tesseract.
-- **Instalador**: `installer/Multility.iss` ([Inno Setup](https://jrsoftware.org/isinfo.php)), compilado a partir da pasta `publish`.
-- **Workflow `build`**: testa, monta o pacote e o instalador, e no Windows instala, usa, atualiza e desinstala o app com auditoria de conexões.
-- **Nova versão**: mude `<Version>` em `src/Multility.App/Multility.App.csproj`, escreva `docs/versoes/<versão>.md` e rode o workflow `build` na `main` com **publicar** marcado. Ele cria o rascunho da Release com o instalador e os códigos-fonte; confira e publique.
-- **Workflow `ui-capture`**: abre as telas no Windows e publica as capturas na branch `ci-capturas`. O job `roda` arrasta um arquivo no Explorer, solta na roda e grava o vídeo que `montar-gif-roda.py` transforma no GIF acima. As imagens deste README vêm de lá, recortadas na janela e com dados fictícios.
-
-### Feito com
-
-[Magick.NET](https://github.com/dlemstra/Magick.NET) · [PDFsharp](https://github.com/empira/PDFsharp) · [PDFtoImage](https://github.com/sungaila/PDFtoImage) (PDFium) · [FFmpeg](https://ffmpeg.org/) · [QPDF](https://github.com/qpdf/qpdf) · [Ghostscript](https://ghostscript.com/) · [Tesseract](https://github.com/tesseract-ocr/tesseract) · [QRCoder](https://github.com/codebude/QRCoder) · [ZXing.Net](https://github.com/micjahn/ZXing.Net) · [Markdig](https://github.com/xoofx/markdig) · [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)
+A [página de desenvolvimento](docs/desenvolvimento.md) tem a estrutura do código, o instalador, como publicar uma versão e como refazer estas imagens. As animações são o app de verdade, gravado no Windows; só o cursor, a moldura e as legendas são postos depois.
 
 ## Licença
 

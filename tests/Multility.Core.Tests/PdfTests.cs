@@ -522,6 +522,27 @@ public sealed class PdfExternalToolsTests : IDisposable
         Assert.Equal([0, 90, 0], doc.Pages.Cast<PdfPage>().Select(p => p.Rotate).ToArray());
     }
 
+    [Theory]
+    [InlineData(595, 842, 85, 120)]  // em pé
+    [InlineData(842, 595, 120, 85)]  // deitada
+    public void Thumbnails_keep_the_page_proportion(int pageWidth, int pageHeight, int width, int height)
+    {
+        var path = Path.Combine(_dir, "proporcao.pdf");
+        using (var doc = new PdfSharp.Pdf.PdfDocument())
+        {
+            var page = doc.AddPage();
+            page.Width = PdfSharp.Drawing.XUnit.FromPoint(pageWidth);
+            page.Height = PdfSharp.Drawing.XUnit.FromPoint(pageHeight);
+            doc.Save(path);
+        }
+        foreach (var png in new[] { PdfOps.Thumbnails(path, 120).Single(), PdfOps.Thumbnail(File.ReadAllBytes(path), 0, 120) })
+        {
+            using var thumb = new MagickImage(png);
+            Assert.InRange((int)thumb.Width, width - 1, width + 1);
+            Assert.InRange((int)thumb.Height, height - 1, height + 1);
+        }
+    }
+
     [Fact]
     public void Thumbnail_fits_box()
     {

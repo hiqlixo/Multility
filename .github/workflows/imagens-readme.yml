@@ -1,0 +1,58 @@
+name: Imagens do README
+
+# Grava as animações do README com o app de verdade no Windows do runner e publica os vídeos na branch ci-gravacoes.
+# O passo seguinte é local: .github/scripts/montar-gifs.py (ver docs/desenvolvimento.md).
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/imagens-readme.yml', '.github/scripts/gravar-readme.ps1', '.github/scripts/arraste.ps1']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: imagens-readme-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gravar:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      - name: Baixar FFmpeg, QPDF, Ghostscript e Tesseract
+        shell: pwsh
+        run: ./.github/scripts/baixar-ferramentas.ps1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publicar
+        shell: pwsh
+        run: |
+          dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -o app
+          Copy-Item tools/* app/ -Recurse -Force
+
+      - name: Gravar as cenas
+        shell: pwsh
+        run: ./.github/scripts/gravar-readme.ps1 -Exe app\Multility.exe -Ferramentas tools -Saida gravacoes
+
+      - name: Publicar na branch ci-gravacoes
+        if: always()
+        shell: pwsh
+        run: |
+          Set-Location gravacoes
+          "commit: $env:GITHUB_SHA" | Out-File origem.txt
+          git init -q
+          git checkout -q -b ci-gravacoes
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "Gravações de $env:GITHUB_SHA"
+          git push -f -q "https://x-access-token:$env:TOKEN@github.com/$env:GITHUB_REPOSITORY.git" ci-gravacoes
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
