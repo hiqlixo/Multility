@@ -93,6 +93,9 @@ public static class Formats
         new("mp4-av1", "MP4 (AV1)", ".mp4", MediaKind.Video, VideoOnly),
     ];
 
+    /// <summary>Extensões de imagem, áudio e vídeo aceitas como entrada, com ponto.</summary>
+    public static IEnumerable<string> InputExtensions => ImageInputs.Concat(CameraRawInputs).Concat(AudioInputs).Concat(VideoInputs);
+
     public static MediaKind KindOf(string path)
     {
         var ext = Path.GetExtension(path);

@@ -54,6 +54,10 @@ public static class AutoConvert
         return Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase) ? SourceKind.Pdf : SourceKind.Unsupported;
     }
 
+    /// <summary>Todas as extensões que o Conversor aceita, com ponto e em minúsculas (usadas no menu do Explorer).</summary>
+    public static IReadOnlyList<string> InputExtensions { get; } =
+        [.. Formats.InputExtensions, .. SubtitleTargets.InputExtensions, .. TextTargets.InputExtensions, ".pdf"];
+
     public static bool IsSupported(string path) => Detect(path) != SourceKind.Unsupported;
 
     public static IReadOnlyList<TargetGroup> GroupsFor(SourceKind kind) => kind switch
@@ -145,6 +149,30 @@ public static class AutoConvert
         ext == format.Extension
         || (format.Id == "jpg" && ext is ".jpeg" or ".jfif")
         || (format.Id == "tiff" && ext == ".tif");
+
+    /// <summary>
+    /// O arquivo já está no formato pedido (JPG → JPG): a conversão direta não tem o que fazer. Só vale para saídas em que
+    /// a extensão diz tudo; MP4 → MP4 (HEVC), PDF → PDF/A, TXT → UTF-8 etc. mudam o conteúdo sem mudar a extensão.
+    /// </summary>
+    public static bool IsAlreadyIn(string path, string formatId)
+    {
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        return formatId.ToLowerInvariant() switch
+        {
+            "png" or "webp" or "avif" or "bmp" or "gif" or "ico" or "jxl" or "jp2" or "tga" or "qoi"
+                or "mp3" or "m4a" or "wav" or "flac" or "ogg" or "opus" or "m4r" or "wma"
+                or "mp4" or "webm" or "mov" or "mkv" or "avi" => ext == "." + formatId.ToLowerInvariant(),
+            "jpg" => ext is ".jpg" or ".jpeg" or ".jfif",
+            "tiff" => ext is ".tif" or ".tiff",
+            "aiff" => ext is ".aif" or ".aiff",
+            "sub-srt" => ext == ".srt",
+            "sub-vtt" => ext == ".vtt",
+            "sub-ass" => ext == ".ass",
+            "data-json" => ext == ".json",
+            "data-csv" => ext == ".csv",
+            _ => false,
+        };
+    }
 
     /// <summary>Quantos arquivos de cada tipo há na fila, na ordem dos blocos (os não suportados ficam de fora).</summary>
     public static IReadOnlyList<(SourceKind Kind, int Count)> Summarize(IEnumerable<string> paths)

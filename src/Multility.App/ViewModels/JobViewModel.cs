@@ -54,6 +54,9 @@ public sealed class JobViewModel : Observable
     public long InputBytes { get; }
     public bool IsSupported { get; }
 
+    /// <summary>Formato pedido para este item, nas conversões rápidas (a aba Conversor escolhe por tipo).</summary>
+    public string? Target { get; init; }
+
     public double Progress { get => _progress; set => Set(ref _progress, value); }
 
     public JobState State

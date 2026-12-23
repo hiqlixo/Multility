@@ -1,27 +1,37 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
+using Multility.App.Explorer;
 using Multility.App.ViewModels;
+using Multility.Core.Explorer;
 
 namespace Multility.App;
 
 /// <summary>
-/// Inicialização: instância única, ícone na bandeja e recebimento de arquivos pela linha de comando.
-/// Uso: Multility.exe [--tray] [--open=id-da-ferramenta] [arquivos...]
+/// Inicialização: ícone na bandeja e recebimento de arquivos pela linha de comando e pelas outras execuções
+/// (a instância única é garantida em <see cref="Program"/>).
+/// Uso: Multility.exe [--tray] [--open=id-da-ferramenta] [--convert=formato] [arquivos...]
 /// </summary>
 public partial class App : Application
 {
-    private const string InstanceName = "Multility.SingleInstance.v1";
-    private const string PipeName = "Multility.Pipe.v1";
+    /// <summary>"Abrir no Multility" com vários arquivos chega um por vez: junta os que vierem neste intervalo.</summary>
+    private static readonly TimeSpan OpenSettleTime = TimeSpan.FromMilliseconds(400);
 
-    private Mutex? _mutex;
+    /// <summary>Conversão rápida mais longa que isto ganha um aviso de que está em andamento.</summary>
+    private static readonly TimeSpan SlowConversion = TimeSpan.FromSeconds(4);
+
     private TrayIcon? _tray;
     private MainWindow? _window;
     private CancellationTokenSource? _pipeCts;
+    private readonly List<string> _openPending = [];
+    private DispatcherTimer? _openTimer;
+    private DispatcherTimer? _slowTimer;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -37,25 +47,24 @@ public partial class App : Application
         DispatcherUnhandledException += OnUnhandledUiException;
         TaskScheduler.UnobservedTaskException += (_, ev) =>
         {
-            LogError(ev.Exception);
+            ErrorLog.Write(ev.Exception);
             ev.SetObserved();
         };
-        AppDomain.CurrentDomain.UnhandledException += (_, ev) => { if (ev.ExceptionObject is Exception ex) LogError(ex); };
+        AppDomain.CurrentDomain.UnhandledException += (_, ev) => { if (ev.ExceptionObject is Exception ex) ErrorLog.Write(ex); };
 
         var startInTray = e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
         string? Arg(string key) => e.Args.FirstOrDefault(a => a.StartsWith(key + "=", StringComparison.OrdinalIgnoreCase))?[(key.Length + 1)..];
         var diagDir = Arg("--diag");
         if (diagDir is not null) Interop.FrameExperiment.Parse(e.Args);
-        var files = e.Args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToArray();
-
-        _mutex = new Mutex(initiallyOwned: true, InstanceName, out var isFirst);
-        if (!isFirst && diagDir is null)
+        var request = LaunchRequest.FromArgs(e.Args);
+        if (diagDir is null)
         {
-            // Já existe um Multility aberto: entrega os arquivos para ele e sai.
-            ForwardToRunningInstance(files);
-            Shutdown();
-            return;
+            // Aberto pelo menu do Explorer, o app começa na pasta do arquivo e continua na bandeja: sem sair dela, o Windows
+            // não deixaria apagar a pasta nem ejetar o pendrive.
+            request = request with { Files = request.Files.Select(Path.GetFullPath).ToList() };
+            Environment.CurrentDirectory = AppContext.BaseDirectory;
         }
+        var files = request.Files;
 
         // Conversor: Markdown/HTML → PDF pelo WebView2 do Windows (o Core só conhece a interface).
         Multility.Core.AutoConvert.HtmlToPdf = new WebView2HtmlToPdf(Dispatcher);
@@ -65,7 +74,7 @@ public partial class App : Application
         {
             NoTint = e.Args.Contains("--no-tint"),
         };
-        _tray = new TrayIcon(open: () => _window.ShowAndActivate(), exit: () =>
+        _tray = new TrayIcon(open: () => _window.ShowAndActivate(), openQuick: ShowQuick, exit: () =>
         {
             if (shell.IsAnyBusy)
             {
@@ -97,13 +106,30 @@ public partial class App : Application
         shell.Metadata.Completed += notify;
         shell.Ocr.Completed += notify;
 
+        // Conversões rápidas (menu do Explorer): a janela não abre; avisa no fim e, se demorar, no meio.
+        _slowTimer = new DispatcherTimer { Interval = SlowConversion };
+        _slowTimer.Tick += (_, _) =>
+        {
+            _slowTimer.Stop();
+            if (shell.Quick.IsBusy && !IsShowingQuick) _tray.Notify("Multility", "Convertendo… Clique para acompanhar.", ShowQuick);
+        };
+        shell.Quick.Completed += (_, jobs) =>
+        {
+            _slowTimer.Stop();
+            if (!IsShowingQuick && QuickConvertViewModel.Describe(jobs) is { } text) _tray.Notify("Multility", text, ShowQuick);
+        };
+
         // Desligar/sair do Windows: a janela não pode cancelar o fechamento (ela só se esconde no "X").
         SessionEnding += (_, _) => _window.AllowClose = true;
 
         _pipeCts = new CancellationTokenSource();
         _ = ListenForOtherInstancesAsync(_pipeCts.Token);
 
-        if (files.Length > 0) shell.HandleDrop(files);
+        if (diagDir is null) _ = Task.Run(ExplorerMenuRegistration.RepairIfMoved);
+
+        if (request.ConvertTo is not null || (files.Count > 0 && diagDir is null && Arg("--open") is null)) Handle(request);
+        else if (files.Count > 0) shell.HandleDrop(files);
+        if (request.ConvertTo is not null && diagDir is not null) shell.OpenQuick();
         // Diagnóstico/captura: --open=<id da ferramenta> abre a ferramenta já com os arquivos passados.
         if (Arg("--open") is { } toolId && Multility.Core.Tools.ToolCatalog.ById(toolId) is { } tool)
         {
@@ -125,7 +151,7 @@ public partial class App : Application
             if (diagDir is not null && shell.CurrentTool is IDiagnosticInput diagInput)
                 diagInput.ApplyDiagnostic(Arg("--text"), Arg("--mode"), e.Args.Contains("--run"));
         }
-        if (!startInTray || files.Length > 0) _window.ShowAndActivate();
+        if (diagDir is not null || (request.ConvertTo is null && (!startInTray || files.Count > 0))) _window.ShowAndActivate();
 
         if (diagDir is not null)
         {
@@ -135,13 +161,56 @@ public partial class App : Application
                 try
                 {
                     // --run: espera a ferramenta terminar (OCR e compressão levam alguns segundos) para capturar o resultado.
-                    for (var i = 0; i < 100 && shell.CurrentTool is FileToolViewModel { IsBusy: true } or ConverterViewModel { IsBusy: true }; i++)
+                    for (var i = 0; i < 100 && shell.CurrentTool is FileToolViewModel { IsBusy: true } or ConverterViewModel { IsBusy: true } or QuickConvertViewModel { IsBusy: true }; i++)
                         await Task.Delay(500);
                     await Interop.FrameDiagnostics.RunAsync(window, diagDir, Arg("--name") ?? "diag");
                 }
                 finally { ExitApp(); }
             };
         }
+    }
+
+    private bool IsShowingQuick => _window is { IsActive: true } && _window.ViewModel.CurrentTool is QuickConvertViewModel;
+
+    private void ShowQuick()
+    {
+        _window?.ViewModel.OpenQuick();
+        _window?.ShowAndActivate();
+    }
+
+    /// <summary>Atende um pedido da linha de comando ou de outra execução: converter direto, abrir arquivos ou só mostrar a janela.</summary>
+    private void Handle(LaunchRequest request)
+    {
+        if (_window is null) return;
+        if (request.ConvertTo is { } format)
+        {
+            if (Multility.Core.AutoConvert.FindFormat(format) is null)
+            {
+                _tray?.Notify("Multility", "Esta conversão não está disponível nesta instalação.");
+                return;
+            }
+            if (_slowTimer is { IsEnabled: false }) _slowTimer.Start();
+            _ = _window.ViewModel.Quick.ConvertNow(request.Files, format);
+            return;
+        }
+        if (request.Files.Count > 0)
+        {
+            _openPending.AddRange(request.Files);
+            if (_openTimer is null)
+            {
+                _openTimer = new DispatcherTimer { Interval = OpenSettleTime };
+                _openTimer.Tick += (_, _) =>
+                {
+                    _openTimer.Stop();
+                    var files = _openPending.ToList();
+                    _openPending.Clear();
+                    _window?.ViewModel.HandleDrop(files);
+                };
+            }
+            _openTimer.Stop(); // recomeça a contagem
+            _openTimer.Start();
+        }
+        _window.ShowAndActivate();
     }
 
     private void ExitApp()
@@ -160,25 +229,7 @@ public partial class App : Application
     {
         _pipeCts?.Cancel();
         _tray?.Dispose();
-        try { _mutex?.ReleaseMutex(); } catch (ApplicationException) { /* não era o dono */ }
-        _mutex?.Dispose();
         base.OnExit(e);
-    }
-
-    private static void ForwardToRunningInstance(string[] files)
-    {
-        try
-        {
-            using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.Out);
-            client.Connect(2000);
-            using var writer = new StreamWriter(client);
-            // Linha vazia = só mostrar a janela.
-            writer.WriteLine(string.Join("\t", files.Select(Path.GetFullPath)));
-        }
-        catch (Exception)
-        {
-            // A outra instância não respondeu; nada a fazer.
-        }
     }
 
     private async Task ListenForOtherInstancesAsync(CancellationToken ct)
@@ -187,18 +238,12 @@ public partial class App : Application
         {
             try
             {
-                await using var server = new NamedPipeServerStream(PipeName, PipeDirection.In, 1,
+                await using var server = new NamedPipeServerStream(Program.PipeName, PipeDirection.In, 1,
                     PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                 await server.WaitForConnectionAsync(ct);
                 using var reader = new StreamReader(server);
-                var line = await reader.ReadLineAsync(ct) ?? "";
-                var files = line.Split('\t', StringSplitOptions.RemoveEmptyEntries);
-
-                await Dispatcher.InvokeAsync(() =>
-                {
-                    if (files.Length > 0) _window?.ViewModel.HandleDrop(files);
-                    _window?.ShowAndActivate();
-                });
+                var request = LaunchRequest.FromLine(await reader.ReadLineAsync(ct));
+                await Dispatcher.InvokeAsync(() => Handle(request));
             }
             catch (OperationCanceledException)
             {
@@ -208,44 +253,25 @@ public partial class App : Application
             {
                 // Qualquer falha (pipe quebrado, arquivo inválido) não pode encerrar a escuta: a próxima instância
                 // só mostraria a janela se este laço continuar vivo.
-                if (ex is not IOException) LogError(ex);
+                if (ex is not IOException) ErrorLog.Write(ex);
                 await Task.Delay(250, CancellationToken.None);
             }
         }
     }
 
-    private void OnUnhandledUiException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+    private void OnUnhandledUiException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        LogError(e.Exception);
+        ErrorLog.Write(e.Exception);
         e.Handled = true; // mantém o app aberto; o trabalho em andamento já tratou os próprios erros
         try
         {
             MessageBox.Show(_window is { IsVisible: true } ? _window : null!,
                 "Algo deu errado, mas o Multility continua aberto.\n\n" + e.Exception.Message +
-                $"\n\nDetalhes em {ErrorLogPath}", "Multility", MessageBoxButton.OK, MessageBoxImage.Warning);
+                $"\n\nDetalhes em {ErrorLog.FilePath}", "Multility", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         catch (Exception)
         {
             // Sem janela para mostrar a mensagem (ex.: durante o encerramento).
-        }
-    }
-
-    private static string ErrorLogPath =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Multility", "erros.log");
-
-    /// <summary>Registro local de erros inesperados (nada é enviado); limitado a ~1 MB.</summary>
-    private static void LogError(Exception ex)
-    {
-        try
-        {
-            var path = ErrorLogPath;
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            if (File.Exists(path) && new FileInfo(path).Length > 1_000_000) File.Delete(path);
-            File.AppendAllText(path, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {ex}\n\n");
-        }
-        catch (Exception)
-        {
-            // Registrar o erro não pode causar outro.
         }
     }
 }

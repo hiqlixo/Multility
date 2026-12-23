@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -128,20 +126,7 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
         CancelCommand = new RelayCommand(_ => _cts?.Cancel(), _ => IsBusy);
         ClearCommand = new RelayCommand(_ => Jobs.Clear(), _ => !IsBusy && Jobs.Count > 0);
         RemoveCommand = new RelayCommand(p => { if (p is JobViewModel j && !IsBusy) Jobs.Remove(j); });
-        RevealCommand = new RelayCommand(p =>
-        {
-            if (p is JobViewModel { OutputPath: { } path } && File.Exists(path))
-            {
-                try
-                {
-                    Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
-                }
-                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-                {
-                    // Sem Explorador de Arquivos: nada a mostrar.
-                }
-            }
-        });
+        RevealCommand = new RelayCommand(p => ExplorerWindow.Reveal((p as JobViewModel)?.OutputPath));
     }
 
     public ObservableCollection<JobViewModel> Jobs { get; } = [];
@@ -345,86 +330,18 @@ public sealed class ConverterViewModel : Observable, IDiagnosticInput
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
 
-        // Imagens em paralelo (no máximo 4: uma foto de 50 MP ocupa 200 MB e o ImageMagick já usa vários núcleos);
-        // áudio e vídeo (o FFmpeg também usa vários núcleos) dois por vez; PDFs um por vez (o PDFium não é paralelo).
-        using var imageGate = new SemaphoreSlim(Math.Clamp(Environment.ProcessorCount / 2, 2, 4));
-        using var mediaGate = new SemaphoreSlim(2);
-        using var pdfGate = new SemaphoreSlim(1);
-        // Fotos RAW: a revelação de uma foto de 45 MP passa de 600 MB de memória; no máximo duas por vez.
-        using var rawGate = new SemaphoreSlim(2);
-        using var markupGate = new SemaphoreSlim(1); // Markdown/HTML → PDF: um WebView2 por vez
-
-        var tasks = jobs.Select(async job =>
-        {
-            var kind = AutoConvert.Detect(job.Path);
-            if (!plan.TryGetValue(kind, out var format))
-            {
-                job.State = JobState.Skipped;
-                job.Status = AutoConvert.UnsupportedText;
-                return;
-            }
-
-            var gate = kind switch { SourceKind.Image when Formats.IsCameraRaw(job.Path) => rawGate, SourceKind.Image => imageGate, SourceKind.Pdf => pdfGate, SourceKind.Markup => markupGate, _ => mediaGate };
-            await gate.WaitAsync(ct).ConfigureAwait(true);
-            try
-            {
-                ct.ThrowIfCancellationRequested();
-                job.State = JobState.Running;
-                job.Status = "Convertendo…";
-                var progress = new Progress<double>(v =>
-                {
-                    job.Progress = v * 100;
-                    job.Status = $"{v:P0}";
-                });
-                string? note = null; // aviso da conversão (ex.: caracteres trocados por "?" no ANSI)
-                var outputs = await AutoConvert.ConvertAsync(job.Path, format, options with { Note = n => note = n }, progress, ct)
-                    .ConfigureAwait(true);
-                job.Warning = note;
-                var outBytes = outputs.Sum(p => File.Exists(p) ? new FileInfo(p).Length : 0);
-                _outputBytes[job] = outBytes;
-                job.OutputPath = outputs.Count > 0 ? outputs[0] : null;
-                job.Progress = 100;
-                if (outputs.Count == 0)
-                {
-                    // Nada a mudar (ex.: o texto já estava em UTF-8): o aviso diz por quê.
-                    job.State = JobState.Skipped;
-                    job.Status = "Sem mudança";
-                    job.SizeText = ConversionService.FormatSize(job.InputBytes);
-                    _outputBytes.Remove(job);
-                    return;
-                }
-                job.State = JobState.Done;
-                job.Status = outputs.Count == 1 ? "Concluído" : $"{outputs.Count} {(kind == SourceKind.Pdf ? "imagens" : "arquivos")}";
-                job.SizeText = $"{ConversionService.FormatSize(job.InputBytes)} → {ConversionService.FormatSize(outBytes)}";
-            }
-            catch (OperationCanceledException)
-            {
-                job.State = JobState.Canceled;
-                job.Status = "Cancelado";
-            }
-            catch (Exception ex)
-            {
-                job.State = JobState.Failed;
-                job.Status = "Erro";
-                job.Error = FriendlyErrors.Describe(ex);
-            }
-            finally
-            {
-                gate.Release();
-            }
-        }).ToList();
-
         try
         {
-            await Task.WhenAll(tasks);
-        }
-        catch (OperationCanceledException)
-        {
-            foreach (var job in jobs.Where(j => j.State == JobState.Pending))
+            await Task.WhenAll(jobs.Select(async job =>
             {
-                job.State = JobState.Canceled;
-                job.Status = "Cancelado";
-            }
+                if (!plan.TryGetValue(AutoConvert.Detect(job.Path), out var format))
+                {
+                    job.State = JobState.Skipped;
+                    job.Status = AutoConvert.UnsupportedText;
+                    return;
+                }
+                if (await JobConverter.RunAsync(job, format, options, ct) is { } outBytes) _outputBytes[job] = outBytes;
+            }));
         }
         finally
         {

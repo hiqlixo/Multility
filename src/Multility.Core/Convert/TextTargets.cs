@@ -32,6 +32,9 @@ public static class TextTargets
         [".md"] = SourceKind.Markup, [".markdown"] = SourceKind.Markup, [".html"] = SourceKind.Markup, [".htm"] = SourceKind.Markup,
     };
 
+    /// <summary>Extensões reconhecidas por <see cref="Detect"/>, com ponto.</summary>
+    public static IEnumerable<string> InputExtensions => Kinds.Keys;
+
     /// <summary>Tipo de um arquivo de texto, dados ou Markdown/HTML pela extensão; null se não for um desses.</summary>
     public static SourceKind? Detect(string path) =>
         Kinds.TryGetValue(Path.GetExtension(path), out var kind) ? kind : null;

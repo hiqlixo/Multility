@@ -95,6 +95,7 @@ public sealed class ShellViewModel : Observable
         Qr = new QrCodeViewModel();
         Calculator = new CalculatorViewModel();
         Ocr = new OcrToolViewModel();
+        Quick = new QuickConvertViewModel();
         _prefsPath = prefsPath ?? UserPrefs.DefaultPath;
         Prefs = UserPrefs.Load(_prefsPath);
         // Ferramentas que não existem mais (ou ids antigos) não contam nos favoritos nem nos recentes.
@@ -133,7 +134,7 @@ public sealed class ShellViewModel : Observable
 
     /// <summary>Alguma ferramenta está processando arquivos (para confirmar antes de sair).</summary>
     public bool IsAnyBusy =>
-        Converter.IsBusy || Pdf.IsBusy || Images.IsBusy || Media.IsBusy || Metadata.IsBusy || Ocr.IsBusy || PdfPages.IsBusy;
+        Converter.IsBusy || Quick.IsBusy || Pdf.IsBusy || Images.IsBusy || Media.IsBusy || Metadata.IsBusy || Ocr.IsBusy || PdfPages.IsBusy;
 
     public void SavePrefs() => Prefs.Save(_prefsPath);
     public ConverterViewModel Converter { get; }
@@ -152,6 +153,7 @@ public sealed class ShellViewModel : Observable
     public QrCodeViewModel Qr { get; }
     public CalculatorViewModel Calculator { get; }
     public OcrToolViewModel Ocr { get; }
+    public QuickConvertViewModel Quick { get; }
 
     public ObservableCollection<NavItemViewModel> Nav { get; } = [];
     public ObservableCollection<NavItemViewModel> Categories { get; } = [];
@@ -503,6 +505,15 @@ public sealed class ShellViewModel : Observable
         CurrentTool = Converter;
         // A aba Conversor fica marcada na barra lateral enquanto está aberta.
         if (tool.Id == ToolCatalog.ConverterId) HighlightNav(ToolCatalog.ConverterId);
+    }
+
+    /// <summary>Tela das conversões pedidas pelo menu do Explorer (não é uma ferramenta do catálogo).</summary>
+    public void OpenQuick()
+    {
+        IsPaletteOpen = false;
+        HighlightNav(_selectedNav.Id);
+        CurrentToolName = "Conversões rápidas";
+        CurrentTool = Quick;
     }
 
     /// <summary>Marca um item da barra lateral sem trocar a seção (fechar a ferramenta volta para ela).</summary>

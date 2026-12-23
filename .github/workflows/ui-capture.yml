@@ -108,6 +108,8 @@ jobs:
             @{ name = 'img-juntar'; args = @('--open=combine-images', '--run', "$am\foto1.png", "$am\foto2.png") },
             # Conversor: --mode= escolhe o formato pelo id e --run converte.
             @{ name = 'conv-imagem-webp'; args = @('--open=convert-image', '--mode=webp', '--run', "$am\foto1.png") },
+            # Conversões rápidas (o que o menu do Explorer chama): uma imagem e um arquivo que já está no formato.
+            @{ name = 'conv-rapida'; args = @('--convert=webp', "$am\foto2.png", "$am\foto1.webp") },
             # Ferramentas de texto (abrem o arquivo da amostra)
             @{ name = 'txt-contar'; args = @('--open=word-count', "$am\texto.txt") },
             @{ name = 'txt-limpar'; args = @('--open=clean-text', "$am\texto.txt") },
@@ -175,7 +177,7 @@ jobs:
                       'foto1_marca_dagua.png', 'foto1_juntas.png',
                       'foto2_sem_metadados.png', 'foto1_e_outras_sem_metadados.pdf',
                       'video_aparado.mp4', 'video_comprimido.mp4', 'video.gif', 'voz_normalizado.wav',
-                      'foto1.webp', 'video.mp3',
+                      'foto1.webp', 'foto2.webp', 'video.mp3',
                       'foto1.jpg', 'video.m4a', 'foto1_e_outras_p1.png', 'foto1_e_outras_p2.png',
                       'foto1_e_outras_ocr.pdf', 'escaneado_ocr.pdf',
                       'relatorio.txt', 'relatorio_pdfa.pdf'
