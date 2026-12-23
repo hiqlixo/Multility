@@ -14,6 +14,9 @@ public sealed class UserPrefs
     /// <summary>Último formato escolhido no Conversor para cada tipo de arquivo (ex.: "Image" → "webp").</summary>
     public Dictionary<string, string> ConverterFormats { get; set; } = [];
 
+    /// <summary>Tecla que abre a roda ao arrastar arquivos: "shift", "ctrl", "alt" ou "off" (desligada).</summary>
+    public string WheelKey { get; set; } = "shift";
+
     public static string DefaultPath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Multility", "prefs.json");
 
@@ -49,6 +52,7 @@ public sealed class UserPrefs
                     prefs.ConverterFormats = (prefs.ConverterFormats ?? [])
                         .Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value))
                         .ToDictionary(kv => kv.Key, kv => kv.Value);
+                    if (prefs.WheelKey is not ("shift" or "ctrl" or "alt" or "off")) prefs.WheelKey = "shift";
                     if (prefs.Recents.Count > MaxRecents) prefs.Recents.RemoveRange(MaxRecents, prefs.Recents.Count - MaxRecents);
                     return prefs;
                 }

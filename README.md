@@ -21,6 +21,7 @@ Converte, comprime e organiza imagens, PDFs, áudio, vídeo e textos sem enviar 
 ## Destaques
 
 - **Solte qualquer arquivo**: o app reconhece o tipo e sugere as ferramentas certas.
+- **Roda de formatos**: ao arrastar arquivos no Explorer, toque Shift e solte no formato desejado. Converte sem abrir a janela.
 - **Busca universal com Ctrl+K**: digite "comprimir", "senha" ou "juntar pdf" e tecle Enter.
 - **Ctrl+V** cola arquivos copiados no Explorer ou um print direto no app.
 - **Nunca sobrescreve**: o resultado sai ao lado do original, com sufixo (`exame_juntado.pdf`, `foto_comprimida.png`).
@@ -132,6 +133,7 @@ Requer Windows 11 de 64 bits. O instalador já traz tudo de que o app precisa, n
 - **O Multility não acessa a internet.** Os arquivos são processados no computador e nunca são enviados; não há coleta de dados nem busca de atualizações.
 - FFmpeg, ImageMagick, WebView2 e os outros motores rodam com a rede bloqueada. Se um documento HTML ou Markdown citar uma imagem da internet, ela fica de fora do PDF e o app avisa.
 - A cada mudança no código, um teste no Windows registra as conexões durante a instalação e o uso, e falha se o Multility ou um dos motores abrir alguma.
+- A roda de formatos não usa gancho de teclado: o app consulta o botão do mouse e, só enquanto ele está apertado, a tecla escolhida.
 - Links clicados na prévia do editor Markdown abrem no seu navegador, fora do app.
 - Preferências ficam em `%APPDATA%\Multility\prefs.json` e erros inesperados, só em `%LOCALAPPDATA%\Multility\erros.log`.
 
@@ -153,7 +155,7 @@ dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -p:
 - **Instalador**: `installer/Multility.iss` ([Inno Setup](https://jrsoftware.org/isinfo.php)), compilado a partir da pasta `publish`.
 - **Workflow `build`**: testa, monta o pacote e o instalador, e no Windows instala, usa, atualiza e desinstala o app com auditoria de conexões.
 - **Nova versão**: mude `<Version>` em `src/Multility.App/Multility.App.csproj`, escreva `docs/versoes/<versão>.md` e rode o workflow `build` na `main` com **publicar** marcado. Ele cria o rascunho da Release com o instalador e os códigos-fonte; confira e publique.
-- **Workflow `ui-capture`**: abre as telas no Windows e publica as capturas na branch `ci-capturas`. As imagens deste README vêm de lá, recortadas na janela e com dados fictícios.
+- **Workflow `ui-capture`**: abre as telas no Windows e publica as capturas na branch `ci-capturas`. O job `roda` arrasta um arquivo no Explorer e solta na roda. As imagens deste README vêm de lá, recortadas na janela e com dados fictícios.
 
 ### Feito com
 

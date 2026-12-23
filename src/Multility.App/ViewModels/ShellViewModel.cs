@@ -73,7 +73,7 @@ public sealed class ShellViewModel : Observable
     private ToolCardViewModel? _paletteSelection;
     private string[] _droppedPaths = [];
     private string _dropTitle = "Solte qualquer arquivo aqui";
-    private string _dropSubtitle = "O Multility detecta o tipo e sugere as ferramentas certas. Nada sai do seu computador.";
+    private string _dropSubtitle = "";
     private string? _notice;
 
     public ShellViewModel(ConverterViewModel converter, string? prefsPath = null)
@@ -115,6 +115,7 @@ public sealed class ShellViewModel : Observable
             Categories.Add(new NavItemViewModel(c.Id, c.Name, Icons.ForCategory(c.Id), BrushFrom(c.Accent), () => count));
         }
 
+        _dropSubtitle = DefaultDropSubtitle;
         _selectedNav = Nav[0];
         SelectNavCommand = new RelayCommand(p =>
         {
@@ -369,12 +370,31 @@ public sealed class ShellViewModel : Observable
         CurrentTool = null;
     }
 
+    private string DefaultDropSubtitle =>
+        "O Multility detecta o tipo e sugere as ferramentas certas. Nada sai do seu computador."
+        + (Prefs.WheelKey == "off" ? "" : $" No Explorer, toque {Wheel.WheelController.KeyLabel(Prefs.WheelKey)} enquanto arrasta para abrir a roda de formatos.");
+
+    /// <summary>Troca (e salva) a tecla da roda; atualiza a dica do Início.</summary>
+    public void SetWheelKey(string key)
+    {
+        Prefs.WheelKey = key;
+        SavePrefs();
+        if (!HasDrop) DropSubtitle = DefaultDropSubtitle;
+    }
+
+    /// <summary>Fatia "Mais opções" da roda: mostra no Início todas as ferramentas que servem para os arquivos.</summary>
+    public void SuggestFor(IEnumerable<string> paths)
+    {
+        CurrentTool = null; // com uma ferramenta aberta, os arquivos iriam para a fila dela
+        HandleDrop(paths);
+    }
+
     private void ClearDrop()
     {
         _droppedPaths = [];
         Suggestions.Clear();
         DropTitle = "Solte qualquer arquivo aqui";
-        DropSubtitle = "O Multility detecta o tipo e sugere as ferramentas certas. Nada sai do seu computador.";
+        DropSubtitle = DefaultDropSubtitle;
         Raise(nameof(HasDrop));
     }
 

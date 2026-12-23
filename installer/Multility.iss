@@ -40,7 +40,7 @@ Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Tasks]
 Name: "desktop"; Description: "Criar atalho na Área de Trabalho"; Flags: unchecked
-Name: "iniciar"; Description: "Abrir com o Windows, já na bandeja"; Flags: unchecked
+Name: "iniciar"; Description: "Abrir com o Windows, já na bandeja (a roda de formatos só funciona com o Multility aberto)"; Flags: unchecked
 
 [Files]
 Source: "..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

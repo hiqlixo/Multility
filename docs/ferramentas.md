@@ -12,6 +12,15 @@ Referência completa do que cada ferramenta do Multility faz, com limites, padr�
 - Saída sempre **ao lado do original, com sufixo** (`exame_juntado.pdf`, `foto_comprimida.png`), sem sobrescrever nada.
 - Favoritos e recentes ficam em `%APPDATA%\Multility\prefs.json`; erros inesperados são registrados em `%LOCALAPPDATA%\Multility\erros.log` (nada é enviado).
 
+## Roda de formatos ao arrastar
+- **Abrir:** comece a arrastar arquivos ou pastas no Explorer (ou na Área de Trabalho) e **toque Shift**, com o botão do mouse apertado. A roda aparece no cursor e fica aberta até você soltar; não precisa segurar a tecla. O Multility precisa estar aberto ou na bandeja.
+- **Converter:** solte numa fatia. O arquivo novo sai ao lado do original, que não muda; valem a qualidade, os metadados e a pasta de saída escolhidos na aba Conversor. A janela não abre: um aviso no canto da tela mostra o andamento e o botão "Mostrar na pasta".
+- **Mais opções:** a última fatia abre o Multility com todas as ferramentas que servem para os arquivos (comprimir, juntar, OCR…).
+- **Cancelar:** solte no miolo, toque a tecla de novo ou tecle Esc. Soltar fora da roda funciona como um arrasto comum.
+- **Formatos:** até 7 por tipo, os mais usados; a lista completa fica no Conversor. Imagem e áudio não mostram o formato que o arquivo já tem. Com tipos misturados aparecem só os formatos que servem para todos (vídeo + áudio → MP3, WAV…).
+- **Tecla:** clique com o botão direito no ícone da bandeja → **Roda ao arrastar arquivos** → Shift, Ctrl, Alt ou Desligada. Com Shift ou Ctrl apertado, o Explorer também muda entre mover e copiar; basta soltar a tecla antes de soltar o arquivo.
+- **Limites:** arraste com o botão principal do mouse. Itens que não são arquivos do disco (anexos do Outlook, conteúdo de um .zip aberto, imagens do navegador) não abrem a roda. O Windows não deixa a roda reagir a programas executados como administrador.
+
 ## Conversor
 - **Aba Conversor** (logo abaixo de Início na barra lateral, ou "conversor" no Ctrl+K): solte um ou vários arquivos de qualquer tipo, misturados. O tipo de cada um é reconhecido sozinho e o painel mostra um bloco por tipo presente na fila, só com os formatos possíveis para ele — por exemplo "Imagens · 3 arquivos → PNG, JPG, WebP…", "Vídeo · 1 arquivo → MP4, WebM… / Só o áudio → MP3, M4A…", "PDF · 2 arquivos → PNG, JPG". Cada arquivo é convertido para o formato escolhido no bloco do seu tipo; arquivos de outros tipos ficam na fila como "Formato não suportado".
 - Formato inicial de cada tipo: a última escolha (lembrada em `prefs.json`); na primeira vez, imagem → JPG se houver HEIC ou foto RAW, senão PNG; áudio → MP3; vídeo → MP4; PDF → PNG.
