@@ -20,6 +20,9 @@ public static class SubtitleTargets
 
     private static readonly HashSet<string> Inputs = new(StringComparer.OrdinalIgnoreCase) { ".srt", ".vtt", ".ass", ".ssa" };
 
+    /// <summary>Extensões de legenda aceitas, com ponto.</summary>
+    public static IEnumerable<string> InputExtensions => Inputs;
+
     public static bool IsInput(string path) => Inputs.Contains(Path.GetExtension(path));
 
     public static OutputFormat? ById(string id) => Every.FirstOrDefault(f => f.Id.Equals(id, StringComparison.OrdinalIgnoreCase));

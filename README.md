@@ -26,6 +26,7 @@ Converte, comprime e organiza imagens, PDFs, áudio, vídeo e textos sem enviar 
 - **Ctrl+V** cola arquivos copiados no Explorer ou um print direto no app.
 - **Nunca sobrescreve**: o resultado sai ao lado do original, com sufixo (`exame_juntado.pdf`, `foto_comprimida.png`).
 - **Processamento em lote**, com fila e progresso por arquivo.
+- **Botão direito no Explorer**: converta sem abrir o app, em **Converter com o Multility** ([como ligar](docs/ferramentas.md#menu-do-botão-direito-do-explorer)).
 - **Favoritos, recentes e ícone na bandeja** para deixar o app sempre à mão.
 
 ## Conversor
@@ -124,7 +125,7 @@ Requer Windows 11 de 64 bits. O pacote já traz o .NET e os programas de que pre
 
 - **Abrir com o Windows, já na bandeja**: crie um atalho com `--tray` no fim do destino (`C:\Apps\Multility\Multility.exe --tray`) e coloque-o na pasta que abre com **Win+R → `shell:startup`**.
 - **Atualizar**: clique com o botão direito no ícone da bandeja → **Sair** (fechar a janela só a esconde), apague os arquivos antigos da pasta e descompacte a versão nova no mesmo lugar. Favoritos e recentes ficam em `%APPDATA%\Multility` e não se perdem.
-- **Desinstalar**: saia pela bandeja e apague a pasta. Se quiser, apague também `%APPDATA%\Multility` e `%LOCALAPPDATA%\Multility`.
+- **Desinstalar**: se ligou o menu do botão direito, desmarque-o no ícone da bandeja; depois saia pela bandeja e apague a pasta. Se quiser, apague também `%APPDATA%\Multility` e `%LOCALAPPDATA%\Multility`.
 
 </details>
 
@@ -159,4 +160,4 @@ dotnet publish src/Multility.App -c Release -r win-x64 --self-contained true -p:
 
 ### Próximos passos
 
-Menu do Explorer, instalador e pastas monitoradas.
+Instalador e pastas monitoradas.
