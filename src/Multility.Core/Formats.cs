@@ -96,6 +96,15 @@ public static class Formats
     /// <summary>Extensões de imagem, áudio e vídeo aceitas como entrada, com ponto.</summary>
     public static IEnumerable<string> InputExtensions => ImageInputs.Concat(CameraRawInputs).Concat(AudioInputs).Concat(VideoInputs);
 
+    /// <summary>Extensões de entrada de um tipo de mídia, com ponto.</summary>
+    public static IEnumerable<string> InputExtensionsOf(MediaKind kind) => kind switch
+    {
+        MediaKind.Image => ImageInputs.Concat(CameraRawInputs),
+        MediaKind.Audio => AudioInputs,
+        MediaKind.Video => VideoInputs,
+        _ => [],
+    };
+
     public static MediaKind KindOf(string path)
     {
         var ext = Path.GetExtension(path);

@@ -122,11 +122,12 @@ public sealed class PdfToolViewModel : FileToolViewModel
         ? "Solte PDFs ou imagens · ou "
         : base.DropHint;
 
-    public override string BrowseFilter => Tool.AcceptsKind(FileKind.Image) && !Tool.AcceptsKind(FileKind.Pdf)
-        ? "Imagens|*.jpg;*.jpeg;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.bmp;*.gif;*.avif|Todos os arquivos|*.*"
-        : Tool.AcceptsKind(FileKind.Image)
-            ? "PDFs e imagens|*.pdf;*.jpg;*.jpeg;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.bmp;*.gif;*.avif|Todos os arquivos|*.*"
-            : "PDF|*.pdf|Todos os arquivos|*.*";
+    public override string BrowseFilter => (Tool.AcceptsKind(FileKind.Image), Tool.AcceptsKind(FileKind.Pdf)) switch
+    {
+        (true, false) => FileKinds.BrowseFilter("Imagens", FileKind.Image),
+        (true, true) => FileKinds.BrowseFilter("PDFs e imagens", FileKind.Pdf, FileKind.Image),
+        _ => FileKinds.BrowseFilter("PDF", FileKind.Pdf),
+    };
 
     // ---- Opções ----
 

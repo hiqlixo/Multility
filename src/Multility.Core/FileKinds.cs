@@ -41,6 +41,24 @@ public static class FileKinds
         return Extra.TryGetValue(Path.GetExtension(path), out var kind) ? kind : FileKind.Other;
     }
 
+    /// <summary>Extensões reconhecidas como este tipo, com ponto.</summary>
+    public static IEnumerable<string> ExtensionsOf(FileKind kind) => kind switch
+    {
+        FileKind.Image => Formats.InputExtensionsOf(MediaKind.Image),
+        FileKind.Audio => Formats.InputExtensionsOf(MediaKind.Audio),
+        FileKind.Video => Formats.InputExtensionsOf(MediaKind.Video),
+        _ => Extra.Where(e => e.Value == kind).Select(e => e.Key),
+    };
+
+    /// <summary>
+    /// Filtro da janela "Abrir" com tudo o que os tipos aceitam (ex.: "Imagens|*.jpg;*.png|Todos os arquivos|*.*"):
+    /// sai das mesmas listas que reconhecem os arquivos soltos, para os dois caminhos aceitarem o mesmo.
+    /// </summary>
+    public static string BrowseFilter(string label, params FileKind[] kinds) => BrowseFilter(label, kinds.SelectMany(ExtensionsOf));
+
+    public static string BrowseFilter(string label, IEnumerable<string> extensions) =>
+        $"{label}|{string.Join(';', extensions.Select(e => "*" + e))}|Todos os arquivos|*.*";
+
     public static string Describe(FileKind kind, int count = 1)
     {
         var one = count == 1;

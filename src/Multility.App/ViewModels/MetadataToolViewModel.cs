@@ -18,8 +18,8 @@ public sealed class MetadataToolViewModel() : FileToolViewModel(ToolCatalog.ById
 
     public override string DropHint => "Solte fotos, PDFs ou documentos · ou ";
 
-    public override string BrowseFilter =>
-        "Imagens, PDF e Office|*.jpg;*.jpeg;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.avif;*.pdf;*.docx;*.xlsx;*.pptx;*.docm;*.xlsm;*.pptm|Todos os arquivos|*.*";
+    public override string BrowseFilter => FileKinds.BrowseFilter("Imagens, PDF e Office",
+        [.. FileKinds.ExtensionsOf(FileKind.Image), ".pdf", .. MetadataStripper.OfficeExtensions]);
 
     protected override Task<IReadOnlyList<string>> RunCombinedAsync(IReadOnlyList<string> inputs, IProgress<double> progress,
         CancellationToken ct) => throw new NotSupportedException();

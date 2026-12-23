@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Multility.Core;
 using Multility.Core.Images;
 using Img = Multility.Core.Images;
 using Multility.Core.Tools;
@@ -68,8 +69,7 @@ public sealed class ImageToolViewModel : FileToolViewModel
         _ => "Executar",
     };
 
-    public override string BrowseFilter =>
-        "Imagens|*.jpg;*.jpeg;*.jfif;*.png;*.webp;*.heic;*.heif;*.tif;*.tiff;*.bmp;*.gif;*.avif;*.svg;*.jxl;*.psd|Todos os arquivos|*.*";
+    public override string BrowseFilter => FileKinds.BrowseFilter("Imagens", FileKind.Image);
 
     public override string QueueHint => Tool.Id == "combine-images"
         ? "Na ordem da lista: da esquerda para a direita ou de cima para baixo."

@@ -61,13 +61,7 @@ public sealed class PdfPagesViewModel : Observable
         DeleteCommand = new RelayCommand(p => { if (p is PdfPageItem i && !IsBusy) { Pages.Remove(i); Changed(); } });
         RotateSelectedCommand = new RelayCommand(_ => { foreach (var i in Selected) i.Rotation += 90; Changed(); }, _ => Selected.Any());
         DeleteSelectedCommand = new RelayCommand(_ => DeleteSelected(), _ => Selected.Any() && !IsBusy);
-        RevealCommand = new RelayCommand(_ =>
-        {
-            if (ResultPath is { } p && File.Exists(p))
-            {
-                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{p}\"") { UseShellExecute = true });
-            }
-        });
+        RevealCommand = new RelayCommand(_ => ExplorerWindow.Reveal(ResultPath));
     }
 
     public ObservableCollection<PdfPageItem> Pages { get; } = [];

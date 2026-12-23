@@ -14,6 +14,19 @@ public class FormatsTests
     public void KindOf_detects_by_extension(string path, MediaKind expected) =>
         Assert.Equal(expected, Formats.KindOf(path));
 
+    /// <summary>"Procure no computador" oferece as mesmas extensões que arrastar e soltar.</summary>
+    [Fact]
+    public void Browse_filter_matches_what_can_be_dropped()
+    {
+        Assert.Equal("PDF|*.pdf|Todos os arquivos|*.*", FileKinds.BrowseFilter("PDF", FileKind.Pdf));
+        foreach (var kind in new[] { FileKind.Image, FileKind.Audio, FileKind.Video, FileKind.Document })
+        {
+            Assert.NotEmpty(FileKinds.ExtensionsOf(kind));
+            Assert.All(FileKinds.ExtensionsOf(kind), e => Assert.Equal(kind, FileKinds.Detect("arquivo" + e)));
+        }
+        Assert.Contains("*.cr3;", FileKinds.BrowseFilter("Imagens", FileKind.Image, FileKind.Pdf));
+    }
+
     [Fact]
     public void Audio_formats_accept_video_for_extraction()
     {

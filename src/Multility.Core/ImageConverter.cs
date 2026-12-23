@@ -34,7 +34,7 @@ public static class ImageConverter
                     frame.Quality = quality;
                 }
                 if (target == MagickFormat.Gif) frames.Optimize();
-                frames.Write(temp, target);
+                ImageOps.WriteFile(frames, temp, target);
             }
             else
             {
@@ -67,7 +67,7 @@ public static class ImageConverter
 
                 image.Quality = quality;
                 ct.ThrowIfCancellationRequested();
-                image.Write(temp, target);
+                ImageOps.WriteFile(image, temp, target);
             }
 
             ct.ThrowIfCancellationRequested();

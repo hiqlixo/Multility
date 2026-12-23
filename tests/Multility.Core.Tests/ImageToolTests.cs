@@ -45,6 +45,35 @@ public sealed class ImageToolTests : IDisposable
         Assert.True(new FileInfo(output).Length < new FileInfo(a).Length / 2);
     }
 
+    /// <summary>O ImageMagick troca "%d"/"%o" do caminho pelo número do quadro: "50%desconto" virava outra pasta.</summary>
+    [Fact]
+    public async Task Percent_in_the_folder_name_is_kept()
+    {
+        var dir = Directory.CreateDirectory(Out("50%desconto %03d")).FullName;
+        var a = Path.Combine(dir, "foto 100%o.jpg");
+        File.Move(MakeJpeg("foto.jpg", 200, 100), a);
+
+        Assert.Equal(dir, Path.GetDirectoryName(Assert.Single(await ImageToolRunner.RunPerFileAsync("rotate-image", a, new ImageToolSettings()))));
+        foreach (var format in new[] { "webp", "pdf", "ico", "gif" })
+        {
+            var result = await ConversionService.ConvertAsync(a, Formats.ById(format), new ConversionOptions());
+            Assert.Equal(Path.Combine(dir, "foto 100%o." + format), result.OutputPath);
+            Assert.True(new FileInfo(result.OutputPath).Length > 0, format);
+        }
+
+        // GIF animado passa pela gravação de vários quadros.
+        var gif = Path.Combine(dir, "anim%d.gif");
+        using (var frames = new MagickImageCollection())
+        {
+            foreach (var color in new[] { MagickColors.Red, MagickColors.Blue }) frames.Add(new MagickImage(color, 40, 30) { AnimationDelay = 10 });
+            using var stream = File.Create(gif);
+            frames.Write(stream, MagickFormat.Gif);
+        }
+        var turned = Assert.Single(await ImageToolRunner.RunPerFileAsync("rotate-image", gif, new ImageToolSettings()));
+        Assert.Equal(2, new MagickImageCollection(turned).Count);
+        Assert.Equal([dir], Directory.GetDirectories(_dir));
+    }
+
     [Fact]
     public async Task Compress_to_webp_and_skip_when_not_smaller()
     {

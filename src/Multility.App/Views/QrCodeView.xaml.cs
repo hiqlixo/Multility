@@ -31,7 +31,7 @@ public partial class QrCodeView : UserControl
         var dialog = new OpenFileDialog
         {
             Title = "Abrir imagem com QR Code",
-            Filter = "Imagens|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif;*.tif;*.tiff;*.heic;*.avif|Todos os arquivos|*.*",
+            Filter = Multility.Core.FileKinds.BrowseFilter("Imagens", Multility.Core.FileKind.Image),
         };
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) Vm?.LoadFiles([dialog.FileName]);
     }

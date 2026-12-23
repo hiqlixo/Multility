@@ -130,7 +130,7 @@ public static class ImageOps
         if (quality is { } q) image.Quality = q;
         else if (format is MagickFormat.Jpeg or MagickFormat.WebP && (image.Quality == 0 || image.Quality > 95)) image.Quality = 92;
 
-        WriteAtomically(output, temp => image.Write(temp, format));
+        WriteAtomically(output, temp => WriteFile(image, temp, format));
     }
 
     /// <summary>Grava uma animação (GIF ou WebP) mantendo atrasos e repetição dos quadros.</summary>
@@ -143,7 +143,34 @@ public static class ImageOps
             if (quality is { } q) frame.Quality = q;
         }
         if (format == MagickFormat.Gif) frames.Optimize(); // só grava o que muda de um quadro para o outro
-        WriteAtomically(output, temp => frames.Write(temp, format));
+        WriteAtomically(output, temp => WriteFile(frames, temp, format));
+    }
+
+    /// <summary>
+    /// Grava no caminho exato. O ImageMagick troca "%d", "%o" e "%x" do nome pelo número do quadro, também nas pastas:
+    /// "C:\50%desconto" virava "C:\500esconto". Com "%" no caminho, quem abre o arquivo é o .NET.
+    /// </summary>
+    internal static void WriteFile(IMagickImage image, string path, MagickFormat format)
+    {
+        if (!path.Contains('%'))
+        {
+            image.Write(path, format);
+            return;
+        }
+        using var stream = File.Create(path);
+        image.Write(stream, format);
+    }
+
+    /// <inheritdoc cref="WriteFile(IMagickImage, string, MagickFormat)"/>
+    internal static void WriteFile(MagickImageCollection frames, string path, MagickFormat format)
+    {
+        if (!path.Contains('%'))
+        {
+            frames.Write(path, format);
+            return;
+        }
+        using var stream = File.Create(path);
+        frames.Write(stream, format);
     }
 
     private static void WriteAtomically(string output, Action<string> write)

@@ -17,7 +17,7 @@ public sealed record LaunchRequest(string? ConvertTo, IReadOnlyList<string> File
         foreach (var arg in args)
         {
             if (arg.StartsWith(ConvertOption, StringComparison.OrdinalIgnoreCase)) format = arg[ConvertOption.Length..];
-            else if (!arg.StartsWith("--", StringComparison.Ordinal)) files.Add(arg);
+            else if (!string.IsNullOrWhiteSpace(arg) && !arg.StartsWith("--", StringComparison.Ordinal)) files.Add(arg);
         }
         return new(string.IsNullOrWhiteSpace(format) ? null : format, files);
     }

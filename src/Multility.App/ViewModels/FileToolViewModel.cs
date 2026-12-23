@@ -199,7 +199,11 @@ public abstract class FileToolViewModel : Observable
             else if (IsCombined)
             {
                 foreach (var job in jobs) { job.State = JobState.Running; job.Status = "Processando…"; }
-                var progress = new Progress<double>(v => { foreach (var job in jobs) job.Progress = v * 100; });
+                var progress = new Progress<double>(v =>
+                {
+                    // Aviso atrasado, depois de terminar: não mexe mais no item.
+                    foreach (var job in jobs) if (job.State == JobState.Running) job.Progress = v * 100;
+                });
                 try
                 {
                     var outputs = await RunCombinedAsync(jobs.Select(j => j.Path).ToList(), progress, ct);
@@ -241,7 +245,12 @@ public abstract class FileToolViewModel : Observable
                     }
                     job.State = JobState.Running;
                     job.Status = "Processando…";
-                    var progress = new Progress<double>(v => { job.Progress = v * 100; job.Status = $"{v:P0}"; });
+                    var progress = new Progress<double>(v =>
+                    {
+                        if (job.State != JobState.Running) return; // atrasado: trocaria "Concluído" por "100%"
+                        job.Progress = v * 100;
+                        job.Status = $"{v:P0}";
+                    });
                     try
                     {
                         var outputs = await RunOneAsync(job.Path, progress, ct);
@@ -341,14 +350,7 @@ public abstract class FileToolViewModel : Observable
             ShowError("O arquivo de saída não existe mais (foi movido, renomeado ou apagado).");
             return;
         }
-        try
-        {
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            ShowError("Não foi possível abrir o Explorador de Arquivos.");
-        }
+        if (!ExplorerWindow.Reveal(path)) ShowError("Não foi possível abrir o Explorador de Arquivos.");
     }
 
     private void RaiseQueue()
