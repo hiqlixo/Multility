@@ -34,7 +34,11 @@ internal sealed class WheelController : IDisposable
     public WheelController()
     {
         _timer.Tick += (_, _) => Poll();
-        _window.Dismissed += (_, _) => _gesture.Dismissed();
+        _window.Dismissed += (_, _) =>
+        {
+            _gesture.Dismissed();
+            Closed?.Invoke(this, EventArgs.Empty);
+        };
         _window.FormatChosen += (_, choice) => FormatChosen?.Invoke(this, choice);
         _window.MoreChosen += (_, paths) => MoreChosen?.Invoke(this, paths);
     }
@@ -44,6 +48,9 @@ internal sealed class WheelController : IDisposable
 
     /// <summary>Arquivos soltos em "Mais opções".</summary>
     public event EventHandler<IReadOnlyList<string>>? MoreChosen;
+
+    /// <summary>A roda saiu da tela, com ou sem escolha.</summary>
+    public event EventHandler? Closed;
 
     /// <param name="key">"shift", "ctrl", "alt" ou "off", como em <see cref="UserPrefs.WheelKey"/>.</param>
     public void SetKey(string key)

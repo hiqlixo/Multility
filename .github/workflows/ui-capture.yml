@@ -205,6 +205,14 @@ jobs:
           $json = Get-Content amostras\pacientes.json -Raw -Encoding utf8
           if ($json -notmatch '"Diagnóstico": "Pneumonia à direita"') { "::error::pacientes.json sem os acentos do CSV:`n$json"; exit 1 }
 
+      # O job "roda" é bem mais curto que este; se ele falhou antes de capturar, a branch sai sem essas imagens.
+      - uses: actions/download-artifact@v8
+        if: always()
+        continue-on-error: true
+        with:
+          name: capturas-roda
+          path: capturas/roda/
+
       - name: Publicar capturas na branch ci-capturas
         if: always()
         shell: pwsh

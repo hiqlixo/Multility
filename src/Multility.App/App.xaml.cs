@@ -163,6 +163,8 @@ public partial class App : Application
             _window?.ShowAndActivate();
         };
         _wheel.FormatChosen += async (_, choice) => await _wheelConversions.RunAsync(shell.Converter, choice.Files, choice.Option);
+        // Roda aberta sobre a própria janela: o arrasto termina na roda, e a janela não recebe o aviso para tirar o véu.
+        _wheel.Closed += (_, _) => _window?.HideDragOverlay();
         _wheel.SetKey(shell.Prefs.WheelKey);
     }
 
