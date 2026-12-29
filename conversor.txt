@@ -1,0 +1,6 @@
+1511|#|inicio
+1512||Uma foto, um vídeo e um PDF na mesma fila
+3014||Escolha o formato de cada tipo
+6494||Converta tudo de uma vez
+9060||Os originais continuam no lugar
+11273|#|fim

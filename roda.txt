@@ -1,0 +1,6 @@
+1520|#|inicio
+1522||Arraste o arquivo, como sempre
+3921|Shift|Um toque, e a roda abre no cursor
+7026||Solte no formato que quiser
+8461||Pronto: o JPG saiu ao lado do original
+12672|#|fim

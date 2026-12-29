@@ -1,0 +1,6 @@
+1503|#|inicio
+1503|Ctrl,K|Busque o que você quer fazer
+5438|Enter|A ferramenta abre na hora
+7843|Ctrl,K|De qualquer tela
+10241|Enter|Gerador de senhas
+12781|#|fim
