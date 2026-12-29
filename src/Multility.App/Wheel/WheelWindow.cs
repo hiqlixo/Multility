@@ -93,7 +93,9 @@ internal sealed class WheelWindow : Window
         _canvas.Children.Add(probe);
         _wheel.RenderTransform = _scale;
         _canvas.Children.Add(_wheel);
-        Content = new Viewbox { Child = _canvas, Stretch = Stretch.Uniform }; // o tamanho em pixels vem do monitor
+        // O tamanho em pixels vem do monitor. O desenho fica fora do teste de acerto para a janela ser o único alvo do
+        // arrasto: senão o WPF avisa "saiu" e "entrou" a cada ícone ou texto cruzado, e o destaque e o cursor piscam.
+        Content = new Viewbox { Child = _canvas, Stretch = Stretch.Uniform, IsHitTestVisible = false };
 
         _title.Foreground = Res("Text");
         _hint.Foreground = Res("TextMuted");
@@ -181,8 +183,7 @@ internal sealed class WheelWindow : Window
     protected override void OnDragEnter(DragEventArgs e)
     {
         base.OnDragEnter(e);
-        e.Handled = true;
-        e.Effects = DragDropEffects.None;
+        Track(e);
         if (_paths.Length > 0) return; // o cursor saiu e voltou
         if (!e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetData(DataFormats.FileDrop) is not string[] { Length: > 0 } paths)
         {
@@ -197,6 +198,12 @@ internal sealed class WheelWindow : Window
     protected override void OnDragOver(DragEventArgs e)
     {
         base.OnDragOver(e);
+        Track(e);
+    }
+
+    /// <summary>Marca a fatia sob o cursor e responde ao programa de origem com o efeito dela.</summary>
+    private void Track(DragEventArgs e)
+    {
         e.Handled = true;
         var p = e.GetPosition(_canvas);
         SetHover(WheelGeometry.SliceAt(p.X - Center, p.Y - Center, _slices.Count, Inner, Outer + Lift));
