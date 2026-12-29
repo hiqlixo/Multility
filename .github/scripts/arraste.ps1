@@ -11,6 +11,11 @@ public static class Entrada {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hgt, bool r);
+  [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+  [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+  [DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr dc, int x, int y);
+  // Cor de um ponto da tela, em 0xBBGGRR.
+  public static uint Cor(int x, int y) { var dc = GetDC(IntPtr.Zero); try { return GetPixel(dc, x, y); } finally { ReleaseDC(IntPtr.Zero, dc); } }
 }
 '@
 $zero = [UIntPtr]::Zero

@@ -1,5 +1,6 @@
 # Teste da roda de formatos com mouse e teclado simulados sobre o Explorer do runner:
-#   1. arrastar + Shift + soltar no topo  → converte (foto.png → foto.jpg) sem mexer no original
+#   1. arrastar + Shift + soltar no topo  → converte (foto.png → foto.jpg) sem mexer no original;
+#      antes de soltar, passeia dentro da fatia e confere que o destaque não pisca
 #   2. arrastar + Shift + Shift           → a roda fecha e nada é convertido
 #   3. arrastar + Shift + "Mais opções"   → abre a janela do Multility com os arquivos
 #   4. arrastar sem arquivo (seleção na área vazia) + Shift → a roda não fica na tela
@@ -51,6 +52,23 @@ try {
   if (-not (RodaVisivel)) { Falha 'A roda não abriu durante o arrasto do Explorer' }
   Mover $cx ($cy - 134); Start-Sleep -Milliseconds 300
   Capturar '2-fatia-jpg'
+  # O destaque não pode piscar enquanto o cursor passa sobre o ícone e o texto da mesma fatia.
+  $firme = [Entrada]::Cor($cx, $cy - 190); $piscadas = 0; $passos = 0
+  foreach ($dy in 165, 157, 149, 141, 133, 125, 117) {
+    foreach ($dx in -28, -20, -12, -4, 4, 12, 20, 28) {
+      [Entrada]::SetCursorPos($cx + $dx, $cy - $dy) | Out-Null
+      [Entrada]::mouse_event(1, 0, 0, 0, $zero)
+      $passos++; $piscou = $false; $relogio = [Diagnostics.Stopwatch]::StartNew()
+      while ($relogio.ElapsedMilliseconds -lt 60) {
+        if ([Entrada]::Cor($cx, $cy - 190) -ne $firme) { $piscou = $true }
+        Start-Sleep -Milliseconds 4
+      }
+      if ($piscou) { $piscadas++ }
+    }
+  }
+  "Destaque da fatia: cor $('{0:X6}' -f $firme), piscou em $piscadas de $passos passos"
+  if ($piscadas) { Falha "O destaque da fatia piscou em $piscadas de $passos passos dentro dela" }
+  Mover $cx ($cy - 134) 4; Start-Sleep -Milliseconds 200
   Soltar
   for ($i = 0; $i -lt 40 -and -not (Test-Path "$pasta\foto.jpg"); $i++) { Start-Sleep -Milliseconds 500 }
   Start-Sleep 1
